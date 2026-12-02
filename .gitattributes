@@ -1,4 +1,4 @@
-# JullBrain v0.4.0 — Atributos de Fin de Línea y Clasificación GitHub Linguist (100% Python)
+# JullBrain v1.0.0 — Atributos de Fin de Línea y Clasificación GitHub Linguist (100% Python)
 *.bat text eol=crlf
 *.sh text eol=lf
 *.py text eol=lf

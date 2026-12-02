@@ -1,433 +1,376 @@
-<svg width="100%" height="100%" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" style="font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #081118;">
-  <title>JullBrain — Mapeo Detallado de Intervención de IA en el Caso Penal Venezolano</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1920 1120" style="font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #FFFFFF;">
+  <title>JullBrain v1.0.0 — Mapeo de Intervención de IA en el Caso Penal Venezolano</title>
 
   <defs>
-    <!-- Gradientes de Fondo y Encabezado -->
+    <linearGradient id="gradIBM" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2861A8" />
+      <stop offset="100%" stop-color="#29A99F" />
+    </linearGradient>
+
     <linearGradient id="gradHeader" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0E1A24" />
-      <stop offset="50%" stop-color="#0E223A" />
-      <stop offset="100%" stop-color="#0E1A24" />
+      <stop offset="0%" stop-color="#F6FAFC" />
+      <stop offset="55%" stop-color="#ECF8F7" />
+      <stop offset="100%" stop-color="#EDF3FA" />
     </linearGradient>
 
-    <linearGradient id="gradCardDark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0E1A24" />
-      <stop offset="100%" stop-color="#132330" />
-    </linearGradient>
-
-    <!-- Gradientes por Pasos -->
-    <linearGradient id="gradStep1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0B2A36" />
-      <stop offset="100%" stop-color="#071A24" />
-    </linearGradient>
-
-    <linearGradient id="gradStep2" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0E223A" />
-      <stop offset="100%" stop-color="#0E1A24" />
-    </linearGradient>
-
-    <linearGradient id="gradStep3" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0B2E2C" />
-      <stop offset="100%" stop-color="#071D1C" />
-    </linearGradient>
-
-    <linearGradient id="gradStep4" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0B2E21" />
-      <stop offset="100%" stop-color="#071D15" />
-    </linearGradient>
-
-    <linearGradient id="gradStep5" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0E223A" />
-      <stop offset="100%" stop-color="#091626" />
-    </linearGradient>
-
-    <linearGradient id="gradStep6" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#10384A" />
-      <stop offset="100%" stop-color="#0B2A36" />
-    </linearGradient>
-
-    <linearGradient id="gradStep7" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#4c0519" />
-      <stop offset="100%" stop-color="#1f030a" />
-    </linearGradient>
-
-    <linearGradient id="gradStep8" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0F3C2B" />
-      <stop offset="100%" stop-color="#0B2E21" />
-    </linearGradient>
-
-    <!-- Filtros de Sombra y Brillo -->
-    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.6" />
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="108%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F2942" flood-opacity="0.08" />
     </filter>
 
-    <!-- Marcadores de Flechas -->
-    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="arrowCerulean" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#288AA8" />
     </marker>
-    <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#29A99F" />
     </marker>
-    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#28A872" />
     </marker>
-    <marker id="arrowMagenta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="arrowCobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#2861A8" />
-    </marker>
-    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#288AA8" />
     </marker>
   </defs>
 
-  <!-- HEADER BANNER -->
-  <rect x="0" y="0" width="1920" height="85" fill="url(#gradHeader)" />
-  <line x1="0" y1="85" x2="1920" y2="85" stroke="#1E3748" stroke-width="2" />
+  <!-- CANVAS BLANCO -->
+  <rect width="1920" height="1120" fill="#FFFFFF" />
 
-  <!-- Badge COPP / Legal RAG -->
-  <rect x="40" y="16" width="220" height="52" rx="8" fill="#2861A8" filter="url(#shadow)" />
-  <text x="52" y="38" fill="#FFFFFF" font-size="13" font-weight="900" letter-spacing="1">INTERVENCIÓN IA (RAG)</text>
-  <text x="52" y="56" fill="#6FD0EB" font-size="12" font-weight="700">CASO PENAL VENEZOLANO</text>
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- HEADER UX/UI                                                        -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <rect x="0" y="0" width="1920" height="96" fill="#F4F9FB" />
+  <rect x="0" y="0" width="1920" height="5" fill="#2861A8" />
+  <line x1="0" y1="96" x2="1920" y2="96" stroke="#C8DDE6" stroke-width="2" />
 
-  <!-- Main Title -->
-  <text x="280" y="38" fill="#EAF4F6" font-size="21" font-weight="800" letter-spacing="0.5">MAPEO ETAPA POR ETAPA: CÓMO JULLBRAIN LEGAL-RAG AGILIZA Y ASISTE EN EL CASO PENAL</text>
-  <text x="280" y="60" fill="#8FB1BF" font-size="13" font-weight="500">Puntos de intervención de IA, aceleración procesal y mecanismos de control humano desde la investigación hasta la ejecución</text>
+  <rect x="40" y="18" width="230" height="60" rx="10" fill="#2861A8" />
+  <text x="155" y="43" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800" letter-spacing="0.8">INTERVENCIÓN IA · RAG</text>
+  <text x="155" y="63" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">CASO PENAL VENEZOLANO</text>
 
-  <!-- Badges Normativos Ajustados -->
-  <g transform="translate(1380, 16)">
-    <rect x="0" y="0" width="150" height="24" rx="4" fill="#132330" stroke="#29A99F" stroke-width="1"/>
-    <text x="75" y="16" fill="#29A99F" font-size="10" font-weight="700" text-anchor="middle">CRBV Art. 49 (Debido Proceso)</text>
+  <text x="292" y="42" fill="#0F2438" font-size="20" font-weight="800" letter-spacing="0.3">MAPEO ETAPA POR ETAPA: JULLBRAIN LEGAL-RAG EN EL CASO PENAL</text>
+  <text x="292" y="66" fill="#4B6A7D" font-size="12.5" font-weight="500">Aceleración procesal CPU-Only, trazabilidad forense y supervisión humana desde la investigación hasta la ejecución</text>
 
-    <rect x="160" y="0" width="150" height="24" rx="4" fill="#132330" stroke="#28A872" stroke-width="1"/>
-    <text x="235" y="16" fill="#28A872" font-size="10" font-weight="700" text-anchor="middle">ISO 27037 (Evidencia Digital)</text>
+  <!-- Compliance 2x2 Pill Grid -->
+  <g transform="translate(1390, 16)">
+    <rect x="0" y="0" width="238" height="28" rx="6" fill="#FFFFFF" stroke="#29A99F" stroke-width="1.2" />
+    <text x="119" y="18" fill="#147A72" font-size="10" font-weight="700" text-anchor="middle">CRBV Art. 49 · Debido Proceso</text>
 
-    <rect x="320" y="0" width="170" height="24" rx="4" fill="#132330" stroke="#28A872" stroke-width="1"/>
-    <text x="405" y="16" fill="#28A872" font-size="10" font-weight="700" text-anchor="middle">COPP Decreto N.° 4.608</text>
+    <rect x="252" y="0" width="238" height="28" rx="6" fill="#FFFFFF" stroke="#28A872" stroke-width="1.2" />
+    <text x="371" y="18" fill="#157A50" font-size="10" font-weight="700" text-anchor="middle">ISO/IEC 27037 · Evidencia Digital</text>
 
-    <rect x="0" y="30" width="490" height="22" rx="4" fill="#0E1A24" stroke="#1E3748" stroke-width="1"/>
-    <text x="245" y="45" fill="#CFE4EA" font-size="9.5" font-weight="600" text-anchor="middle">CNJ 332/2020: Supervisión Humana Obligatoria en IA Penal</text>
+    <rect x="0" y="36" width="238" height="28" rx="6" fill="#FFFFFF" stroke="#288AA8" stroke-width="1.2" />
+    <text x="119" y="54" fill="#1B6982" font-size="10" font-weight="700" text-anchor="middle">COPP Vigente · Fases 1–8</text>
+
+    <rect x="252" y="36" width="238" height="28" rx="6" fill="#EDF3FA" stroke="#2861A8" stroke-width="1.2" />
+    <text x="371" y="54" fill="#2861A8" font-size="10" font-weight="700" text-anchor="middle">CNJ 332/2020 · Control Humano</text>
   </g>
 
-  <!-- SECCIÓN 1: PRIMERAS 4 ETAPAS -->
-  <text x="40" y="116" fill="#29A99F" font-size="13" font-weight="800" letter-spacing="1">ETAPAS 1 A 4: INVESTIGACIÓN, PERITAJES, ACUSACIÓN FISCAL Y AUDIENCIA PRELIMINAR</text>
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- FILA 1: ETAPAS 1 A 4                                                -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <text x="40" y="128" fill="#147A72" font-size="12.5" font-weight="800" letter-spacing="0.8">ETAPAS 1 A 4: INVESTIGACIÓN, PERITAJES, ACUSACIÓN FISCAL Y AUDIENCIA PRELIMINAR</text>
 
-  <!-- FLECHAS CONEXIÓN PASOS 1-4 -->
-  <line x1="435" y1="285" x2="455" y2="285" stroke="#288AA8" stroke-width="3" marker-end="url(#arrowCyan)" />
-  <line x1="895" y1="285" x2="915" y2="285" stroke="#288AA8" stroke-width="3" stroke-dasharray="6,4" />
-  <line x1="1355" y1="285" x2="1375" y2="285" stroke="#29A99F" stroke-width="3" marker-end="url(#arrowGold)" />
+  <!-- Conectores Fila 1 -->
+  <line x1="472" y1="308" x2="504" y2="308" stroke="#288AA8" stroke-width="2.5" marker-end="url(#arrowCerulean)" />
+  <line x1="942" y1="308" x2="974" y2="308" stroke="#2861A8" stroke-width="2.5" marker-end="url(#arrowCobalt)" />
+  <line x1="1412" y1="308" x2="1444" y2="308" stroke="#29A99F" stroke-width="2.5" marker-end="url(#arrowTeal)" />
 
-  <!-- PASO 1 -->
-  <g transform="translate(40, 128)">
-    <rect x="0" y="0" width="385" height="325" rx="10" fill="url(#gradStep1)" stroke="#288AA8" stroke-width="2" filter="url(#shadow)" />
-    <rect x="0" y="0" width="385" height="42" rx="10" fill="#288AA8" opacity="0.2" />
-    <circle cx="26" cy="21" r="14" fill="#288AA8" />
-    <text x="26" y="26" fill="#081118" font-size="13" font-weight="900" text-anchor="middle">1</text>
-    <text x="50" y="26" fill="#29A99F" font-size="14" font-weight="800">INGESTA DE DENUNCIA Y ACTAS</text>
+  <!-- ETAPA 1 -->
+  <g transform="translate(40, 142)">
+    <rect x="0" y="0" width="430" height="332" rx="12" fill="#FFFFFF" stroke="#288AA8" stroke-width="2" filter="url(#shadow)" />
+    <rect x="0" y="0" width="430" height="44" rx="12" fill="#ECF5FA" />
+    <circle cx="28" cy="22" r="14" fill="#288AA8" />
+    <text x="28" y="27" fill="#FFFFFF" font-size="13" font-weight="800" text-anchor="middle">1</text>
+    <text x="54" y="27" fill="#1B6982" font-size="13.5" font-weight="800">INGESTA DE DENUNCIA Y ACTAS</text>
 
-    <text x="14" y="62" fill="#6FD0EB" font-size="10.5" font-weight="700">HITO DEL CASO PENAL (COPP Art. 265):</text>
-    <text x="14" y="78" fill="#EAF4F6" font-size="10">• Recepción de denuncias, querellas y actas policiales.</text>
+    <text x="18" y="66" fill="#1B6982" font-size="10.5" font-weight="800">HITO DEL CASO PENAL (COPP ART. 265)</text>
+    <text x="18" y="84" fill="#0F2438" font-size="10.5">• Recepción de denuncias, querellas y actas policiales.</text>
+    <line x1="18" y1="96" x2="412" y2="96" stroke="#C8DDE6" stroke-width="1" />
 
-    <line x1="14" y1="88" x2="371" y2="88" stroke="#10384A" stroke-width="1" />
+    <text x="18" y="114" fill="#1B6982" font-size="10.5" font-weight="800">INTERVENCIÓN JULLBRAIN v1.0.0 (CPU-ONLY)</text>
+    <text x="18" y="132" fill="#0F2438" font-size="10.5">• Ingesta con IBM Docling CPU + auto-OCR español.</text>
+    <text x="18" y="149" fill="#0F2438" font-size="10.5">• Extracción de metadata YAML (Partes, Delito, Folio).</text>
+    <text x="18" y="166" fill="#0F2438" font-size="10.5">• Validación %PDF- y huella SHA-256 (ISO/IEC 27037).</text>
+    <line x1="18" y1="178" x2="412" y2="178" stroke="#C8DDE6" stroke-width="1" />
 
-    <text x="14" y="104" fill="#6FD0EB" font-size="10.5" font-weight="700">🤖 INTERVENCIÓN DE LA IA (JULLBRAIN):</text>
-    <text x="14" y="120" fill="#EAF4F6" font-size="10">• OCR ultra-rápido de expedientes escaneados (Docling).</text>
-    <text x="14" y="134" fill="#EAF4F6" font-size="10">• Extracción de metadatos (Partes, Delito, Fecha, Folio).</text>
-    <text x="14" y="148" fill="#EAF4F6" font-size="10">• Cómputo de Hash SHA-256 (Cadena Custodia ISO 27037).</text>
+    <text x="18" y="196" fill="#1B6982" font-size="10.5" font-weight="800">IMPACTO PROCESAL</text>
+    <text x="18" y="213" fill="#1E3A4C" font-size="10.5">Expediente indexado en el cuaderno OpenRAG en</text>
+    <text x="18" y="227" fill="#1E3A4C" font-size="10.5"><tspan font-weight="700" fill="#147A72">segundos</tspan>, ahorrando días de lectura manual inicial.</text>
 
-    <line x1="14" y1="158" x2="371" y2="158" stroke="#10384A" stroke-width="1" />
-
-    <text x="14" y="174" fill="#6FD0EB" font-size="10.5" font-weight="700">⚡ IMPACTO EN LA AGILIZACIÓN DEL CASO:</text>
-    <text x="14" y="190" fill="#CFE4EA" font-size="10">Disponibilidad del expediente digitalizado e indexado</text>
-    <text x="14" y="204" fill="#CFE4EA" font-size="10">para búsqueda semántica en <tspan font-weight="700" fill="#29A99F">segundos</tspan> (ahorra días de revisión).</text>
-
-    <rect x="14" y="218" width="357" height="92" rx="6" fill="#10384A" opacity="0.85" />
-    <text x="22" y="235" fill="#A8EAE4" font-size="10" font-weight="700">🛡️ Control Humano (Human-in-the-Loop):</text>
-    <text x="22" y="250" fill="#FFFFFF" font-size="9.5">El Fiscal revisa y valida la integridad de datos.</text>
-    <text x="22" y="265" fill="#29A99F" font-size="9.5" font-weight="700">Auditabilidad: Hash SHA-256 en metadata.</text>
-    <text x="22" y="280" fill="#EAF4F6" font-size="9">Roles: R2 (Fullstack) + R7 (IA Forense)</text>
+    <rect x="16" y="238" width="398" height="80" rx="8" fill="#ECF5FA" stroke="#288AA8" stroke-width="1" />
+    <text x="28" y="256" fill="#1B6982" font-size="10.5" font-weight="800">CONTROL HUMANO (HUMAN-IN-THE-LOOP)</text>
+    <text x="28" y="274" fill="#0F2438" font-size="10">El Fiscal revisa y valida integridad de los folios.</text>
+    <text x="28" y="291" fill="#147A72" font-size="10" font-weight="700">Auditoría: Hash SHA-256 · HMAC-SHA256</text>
+    <text x="28" y="308" fill="#4B6A7D" font-size="9.5">Roles: R2 (Full-Stack) + R7 (IA Forense)</text>
   </g>
 
-  <!-- PASO 2 -->
-  <g transform="translate(470, 128)">
-    <rect x="0" y="0" width="385" height="325" rx="10" fill="url(#gradStep2)" stroke="#288AA8" stroke-width="2" filter="url(#shadow)" />
-    <rect x="0" y="0" width="385" height="42" rx="10" fill="#288AA8" opacity="0.2" />
-    <circle cx="26" cy="21" r="14" fill="#288AA8" />
-    <text x="26" y="26" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">2</text>
-    <text x="50" y="26" fill="#7BB8E8" font-size="14" font-weight="800">ANÁLISIS DE PERITAJES Y EVIDENCIAS</text>
+  <!-- ETAPA 2 -->
+  <g transform="translate(510, 142)">
+    <rect x="0" y="0" width="430" height="332" rx="12" fill="#FFFFFF" stroke="#2861A8" stroke-width="2" filter="url(#shadow)" />
+    <rect x="0" y="0" width="430" height="44" rx="12" fill="#EDF3FA" />
+    <circle cx="28" cy="22" r="14" fill="#2861A8" />
+    <text x="28" y="27" fill="#FFFFFF" font-size="13" font-weight="800" text-anchor="middle">2</text>
+    <text x="54" y="27" fill="#2861A8" font-size="13.5" font-weight="800">ANÁLISIS DE PERITAJES Y EVIDENCIAS</text>
 
-    <text x="14" y="62" fill="#7BB8E8" font-size="10.5" font-weight="700">HITO DEL CASO PENAL (COPP Art. 223):</text>
-    <text x="14" y="78" fill="#EAF4F6" font-size="10">• Dictámenes periciales (Balística, Forense, Informática).</text>
+    <text x="18" y="66" fill="#2861A8" font-size="10.5" font-weight="800">HITO DEL CASO PENAL (COPP ART. 223)</text>
+    <text x="18" y="84" fill="#0F2438" font-size="10.5">• Dictámenes periciales (Balística, Forense, Digital).</text>
+    <line x1="18" y1="96" x2="412" y2="96" stroke="#C8DDE6" stroke-width="1" />
 
-    <line x1="14" y1="88" x2="371" y2="88" stroke="#132D4C" stroke-width="1" />
+    <text x="18" y="114" fill="#2861A8" font-size="10.5" font-weight="800">INTERVENCIÓN JULLBRAIN v1.0.0 (CPU-ONLY)</text>
+    <text x="18" y="132" fill="#0F2438" font-size="10.5">• Cruce híbrido BM25 + Embedding R2 768d (RRF).</text>
+    <text x="18" y="149" fill="#0F2438" font-size="10.5">• Detección de discrepancias en fechas y folios.</text>
+    <text x="18" y="166" fill="#0F2438" font-size="10.5">• Síntesis extractiva anclada en cada dictamen.</text>
+    <line x1="18" y1="178" x2="412" y2="178" stroke="#C8DDE6" stroke-width="1" />
 
-    <text x="14" y="104" fill="#7BB8E8" font-size="10.5" font-weight="700">🤖 INTERVENCIÓN DE LA IA (JULLBRAIN):</text>
-    <text x="14" y="120" fill="#EAF4F6" font-size="10">• Cruzamiento semántico de declaraciones vs. peritajes.</text>
-    <text x="14" y="134" fill="#EAF4F6" font-size="10">• Detección automática de contradicciones en fechas/folios.</text>
-    <text x="14" y="148" fill="#EAF4F6" font-size="10">• Resumen ejecutivo atómico de evidencia científica.</text>
+    <text x="18" y="196" fill="#2861A8" font-size="10.5" font-weight="800">IMPACTO PROCESAL</text>
+    <text x="18" y="213" fill="#1E3A4C" font-size="10.5">Detecta vacíos probatorios o contradicciones técnicas</text>
+    <text x="18" y="227" fill="#1E3A4C" font-size="10.5">al instante, evitando sobreseimientos tardíos.</text>
 
-    <line x1="14" y1="158" x2="371" y2="158" stroke="#132D4C" stroke-width="1" />
-
-    <text x="14" y="174" fill="#7BB8E8" font-size="10.5" font-weight="700">⚡ IMPACTO EN LA AGILIZACIÓN DEL CASO:</text>
-    <text x="14" y="190" fill="#CFE4EA" font-size="10">Identifica vacíos de prueba o contradicciones</text>
-    <text x="14" y="204" fill="#CFE4EA" font-size="10">técnicas al instante, evitando sobreseimientos tardíos.</text>
-
-    <rect x="14" y="218" width="357" height="92" rx="6" fill="#132D4C" opacity="0.85" />
-    <text x="22" y="235" fill="#7BB8E8" font-size="10" font-weight="700">🛡️ Control Humano (Human-in-the-Loop):</text>
-    <text x="22" y="250" fill="#FFFFFF" font-size="9.5">El Perito Forense y Fiscal verifican coincidencias.</text>
-    <text x="22" y="265" fill="#7BB8E8" font-size="9.5" font-weight="700">Auditabilidad: Principio Espejo Documental.</text>
-    <text x="22" y="280" fill="#EAF4F6" font-size="9">Roles: R7 (IA Forense) + R3 (Legaltech)</text>
+    <rect x="16" y="238" width="398" height="80" rx="8" fill="#EDF3FA" stroke="#2861A8" stroke-width="1" />
+    <text x="28" y="256" fill="#2861A8" font-size="10.5" font-weight="800">CONTROL HUMANO (HUMAN-IN-THE-LOOP)</text>
+    <text x="28" y="274" fill="#0F2438" font-size="10">El Perito Forense y Fiscal verifican coincidencias.</text>
+    <text x="28" y="291" fill="#2861A8" font-size="10" font-weight="700">Auditoría: Principio de Espejo Documental</text>
+    <text x="28" y="308" fill="#4B6A7D" font-size="9.5">Roles: R7 (IA Forense) + R3 (Legaltech VE)</text>
   </g>
 
-  <!-- PASO 3 -->
-  <g transform="translate(930, 128)">
-    <rect x="0" y="0" width="385" height="325" rx="10" fill="url(#gradStep3)" stroke="#29A99F" stroke-width="2" filter="url(#shadow)" />
-    <rect x="0" y="0" width="385" height="42" rx="10" fill="#29A99F" opacity="0.2" />
-    <circle cx="26" cy="21" r="14" fill="#29A99F" />
-    <text x="26" y="26" fill="#081118" font-size="13" font-weight="900" text-anchor="middle">3</text>
-    <text x="50" y="26" fill="#5EE0A4" font-size="14" font-weight="800">FUNDAMENTACIÓN DE LA ACUSACIÓN</text>
+  <!-- ETAPA 3 -->
+  <g transform="translate(980, 142)">
+    <rect x="0" y="0" width="430" height="332" rx="12" fill="#FFFFFF" stroke="#29A99F" stroke-width="2" filter="url(#shadow)" />
+    <rect x="0" y="0" width="430" height="44" rx="12" fill="#ECF8F7" />
+    <circle cx="28" cy="22" r="14" fill="#29A99F" />
+    <text x="28" y="27" fill="#0F2438" font-size="13" font-weight="800" text-anchor="middle">3</text>
+    <text x="54" y="27" fill="#147A72" font-size="13.5" font-weight="800">FUNDAMENTACIÓN DE LA ACUSACIÓN</text>
 
-    <text x="14" y="62" fill="#A7F0CE" font-size="10.5" font-weight="700">HITO DEL CASO PENAL (COPP Art. 308):</text>
-    <text x="14" y="78" fill="#EAF4F6" font-size="10">• Redacción de la Acusación por el Fiscal del MP.</text>
+    <text x="18" y="66" fill="#147A72" font-size="10.5" font-weight="800">HITO DEL CASO PENAL (COPP ART. 308)</text>
+    <text x="18" y="84" fill="#0F2438" font-size="10.5">• Redacción de la Acusación por el Fiscal del MP.</text>
+    <line x1="18" y1="96" x2="412" y2="96" stroke="#C8DDE6" stroke-width="1" />
 
-    <line x1="14" y1="88" x2="371" y2="88" stroke="#113F3C" stroke-width="1" />
+    <text x="18" y="114" fill="#147A72" font-size="10.5" font-weight="800">INTERVENCIÓN JULLBRAIN v1.0.0 (CPU-ONLY)</text>
+    <text x="18" y="132" fill="#0F2438" font-size="10.5">• Búsqueda atómica por artículo (LegalArticleChunker).</text>
+    <text x="18" y="149" fill="#0F2438" font-size="10.5">• Citas literales verificadas (verify_groundedness).</text>
+    <text x="18" y="166" fill="#0F2438" font-size="10.5">• Notas forenses fijadas (Pin to Notes en /ui).</text>
+    <line x1="18" y1="178" x2="412" y2="178" stroke="#C8DDE6" stroke-width="1" />
 
-    <text x="14" y="104" fill="#A7F0CE" font-size="10.5" font-weight="700">🤖 INTERVENCIÓN DE LA IA (JULLBRAIN):</text>
-    <text x="14" y="120" fill="#EAF4F6" font-size="10">• Búsqueda atómica de tipos penales y agravantes.</text>
-    <text x="14" y="134" fill="#EAF4F6" font-size="10">• Inyección asistida de citas normativas verificadas.</text>
-    <text x="14" y="148" fill="#EAF4F6" font-size="10">• Recuperación de jurisprudencia relevante del TSJ.</text>
+    <text x="18" y="196" fill="#147A72" font-size="10.5" font-weight="800">IMPACTO PROCESAL</text>
+    <text x="18" y="213" fill="#1E3A4C" font-size="10.5">Reduce el tiempo de fundamentación normativa de días</text>
+    <text x="18" y="227" fill="#1E3A4C" font-size="10.5">a <tspan font-weight="700" fill="#157A50">minutos</tspan> con citas verificadas en el corpus.</text>
 
-    <line x1="14" y1="158" x2="371" y2="158" stroke="#113F3C" stroke-width="1" />
-
-    <text x="14" y="174" fill="#A7F0CE" font-size="10.5" font-weight="700">⚡ IMPACTO EN LA AGILIZACIÓN DEL CASO:</text>
-    <text x="14" y="190" fill="#CFE4EA" font-size="10">Reduce el tiempo de elaboración de acusación</text>
-    <text x="14" y="204" fill="#CFE4EA" font-size="10">de días a <tspan font-weight="700" fill="#5EE0A4">minutos</tspan> con fundamentación sólida.</text>
-
-    <rect x="14" y="218" width="357" height="92" rx="6" fill="#113F3C" opacity="0.85" />
-    <text x="22" y="235" fill="#A7F0CE" font-size="10" font-weight="700">🛡️ Control Humano (Human-in-the-Loop):</text>
-    <text x="22" y="250" fill="#FFFFFF" font-size="9.5">El Fiscal del MP revisa y firma la acusación.</text>
-    <text x="22" y="265" fill="#5EE0A4" font-size="9.5" font-weight="700">Auditabilidad: Semáforo Verde (Anclado 100%).</text>
-    <text x="22" y="280" fill="#EAF4F6" font-size="9">Roles: R3 (Legaltech) + R1 (Arquitecto IA)</text>
+    <rect x="16" y="238" width="398" height="80" rx="8" fill="#ECF8F7" stroke="#29A99F" stroke-width="1" />
+    <text x="28" y="256" fill="#147A72" font-size="10.5" font-weight="800">CONTROL HUMANO (HUMAN-IN-THE-LOOP)</text>
+    <text x="28" y="274" fill="#0F2438" font-size="10">El Fiscal del MP revisa y firma la acusación.</text>
+    <text x="28" y="291" fill="#157A50" font-size="10" font-weight="700">Auditoría: Semáforo Verde (GROUNDED_OK)</text>
+    <text x="28" y="308" fill="#4B6A7D" font-size="9.5">Roles: R3 (Legaltech) + R1 (Arquitecto IA IBM)</text>
   </g>
 
-  <!-- PASO 4 -->
-  <g transform="translate(1390, 128)">
-    <rect x="0" y="0" width="385" height="325" rx="10" fill="url(#gradStep4)" stroke="#28A872" stroke-width="2" filter="url(#shadow)" />
-    <rect x="0" y="0" width="385" height="42" rx="10" fill="#28A872" opacity="0.2" />
-    <circle cx="26" cy="21" r="14" fill="#28A872" />
-    <text x="26" y="26" fill="#081118" font-size="13" font-weight="900" text-anchor="middle">4</text>
-    <text x="50" y="26" fill="#5EE0A4" font-size="14" font-weight="800">AUDIENCIA PRELIMINAR Y CONTROL</text>
+  <!-- ETAPA 4 -->
+  <g transform="translate(1450, 142)">
+    <rect x="0" y="0" width="430" height="332" rx="12" fill="#FFFFFF" stroke="#28A872" stroke-width="2" filter="url(#shadow)" />
+    <rect x="0" y="0" width="430" height="44" rx="12" fill="#ECF8F2" />
+    <circle cx="28" cy="22" r="14" fill="#28A872" />
+    <text x="28" y="27" fill="#FFFFFF" font-size="13" font-weight="800" text-anchor="middle">4</text>
+    <text x="54" y="27" fill="#157A50" font-size="13.5" font-weight="800">AUDIENCIA PRELIMINAR Y CONTROL</text>
 
-    <text x="14" y="62" fill="#5EE0A4" font-size="10.5" font-weight="700">HITO DEL CASO PENAL (COPP Art. 309):</text>
-    <text x="14" y="78" fill="#EAF4F6" font-size="10">• Depuración de pruebas y control por Juez de Control.</text>
+    <text x="18" y="66" fill="#157A50" font-size="10.5" font-weight="800">HITO DEL CASO PENAL (COPP ART. 309)</text>
+    <text x="18" y="84" fill="#0F2438" font-size="10.5">• Depuración de pruebas ante el Juez de Control.</text>
+    <line x1="18" y1="96" x2="412" y2="96" stroke="#C8DDE6" stroke-width="1" />
 
-    <line x1="14" y1="88" x2="371" y2="88" stroke="#0F3C2B" stroke-width="1" />
+    <text x="18" y="114" fill="#157A50" font-size="10.5" font-weight="800">INTERVENCIÓN JULLBRAIN v1.0.0 (CPU-ONLY)</text>
+    <text x="18" y="132" fill="#0F2438" font-size="10.5">• Doble Validación Cruzada (MD vs PyMuPDF).</text>
+    <text x="18" y="149" fill="#0F2438" font-size="10.5">• Verificación de ilicitud o nulidades probatorias.</text>
+    <text x="18" y="166" fill="#0F2438" font-size="10.5">• Alerta temprana de saltos o vicios de foliatura.</text>
+    <line x1="18" y1="178" x2="412" y2="178" stroke="#C8DDE6" stroke-width="1" />
 
-    <text x="14" y="104" fill="#5EE0A4" font-size="10.5" font-weight="700">🤖 INTERVENCIÓN DE LA IA (JULLBRAIN):</text>
-    <text x="14" y="120" fill="#EAF4F6" font-size="10">• Doble Validación Cruzada (Regex vs PyMuPDF).</text>
-    <text x="14" y="134" fill="#EAF4F6" font-size="10">• Verificación de ilicitud o nulidades de prueba.</text>
-    <text x="14" y="148" fill="#EAF4F6" font-size="10">• Reporte automático de inconsistencias de folios.</text>
+    <text x="18" y="196" fill="#157A50" font-size="10.5" font-weight="800">IMPACTO PROCESAL</text>
+    <text x="18" y="213" fill="#1E3A4C" font-size="10.5">Previene diferimientos y nulidades en Juicio Oral</text>
+    <text x="18" y="227" fill="#1E3A4C" font-size="10.5">validando integridad documental con error cero.</text>
 
-    <line x1="14" y1="158" x2="371" y2="158" stroke="#0F3C2B" stroke-width="1" />
-
-    <text x="14" y="174" fill="#5EE0A4" font-size="10.5" font-weight="700">⚡ IMPACTO EN LA AGILIZACIÓN DEL CASO:</text>
-    <text x="14" y="190" fill="#CFE4EA" font-size="10">Previene nulidades en el Juicio Oral detectando</text>
-    <text x="14" y="204" fill="#CFE4EA" font-size="10">vicios de forma o faltas de foliado con error cero.</text>
-
-    <rect x="14" y="218" width="357" height="92" rx="6" fill="#0F3C2B" opacity="0.85" />
-    <text x="22" y="235" fill="#5EE0A4" font-size="10" font-weight="700">🛡️ Control Humano (Human-in-the-Loop):</text>
-    <text x="22" y="250" fill="#FFFFFF" font-size="9.5">El Juez de Control decide admisión o sobreseimiento.</text>
-    <text x="22" y="265" fill="#5EE0A4" font-size="9.5" font-weight="700">Auditabilidad: validator.py (Reporte OK/ERROR).</text>
-    <text x="22" y="280" fill="#EAF4F6" font-size="9">Roles: R3 (Legaltech) + R5 (Agile Verification)</text>
+    <rect x="16" y="238" width="398" height="80" rx="8" fill="#ECF8F2" stroke="#28A872" stroke-width="1" />
+    <text x="28" y="256" fill="#157A50" font-size="10.5" font-weight="800">CONTROL HUMANO (HUMAN-IN-THE-LOOP)</text>
+    <text x="28" y="274" fill="#0F2438" font-size="10">El Juez de Control decide admisión o sobreseimiento.</text>
+    <text x="28" y="291" fill="#157A50" font-size="10" font-weight="700">Auditoría: validator.py (Estado MATCH / OK)</text>
+    <text x="28" y="308" fill="#4B6A7D" font-size="9.5">Roles: R3 (Legaltech) + R5 (QA Anti-Alucinación)</text>
   </g>
 
-  <!-- SECCIÓN 2: SEGUNDAS 4 ETAPAS -->
-  <text x="40" y="476" fill="#29A99F" font-size="13" font-weight="800" letter-spacing="1">ETAPAS 5 A 8: JUICIO ORAL, REDACCIÓN DE SENTENCIA, RECURSOS Y CÓMPUTO DE PENA</text>
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- FILA 2: ETAPAS 5 A 8                                                -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <text x="40" y="504" fill="#147A72" font-size="12.5" font-weight="800" letter-spacing="0.8">ETAPAS 5 A 8: JUICIO ORAL, PROYECTO DE SENTENCIA, RECURSOS ANTE TSJ Y CÓMPUTO DE PENA</text>
 
-  <!-- FLECHAS CONEXIÓN PASOS 5-8 -->
-  <line x1="435" y1="645" x2="455" y2="645" stroke="#2861A8" stroke-width="3" marker-end="url(#arrowMagenta)" />
-  <line x1="895" y1="645" x2="915" y2="645" stroke="#288AA8" stroke-width="3" marker-end="url(#arrowBlue)" />
-  <line x1="1355" y1="645" x2="1375" y2="645" stroke="#F43F5E" stroke-width="3" stroke-dasharray="6,4" />
+  <!-- Conectores Fila 2 -->
+  <line x1="472" y1="686" x2="504" y2="686" stroke="#2861A8" stroke-width="2.5" marker-end="url(#arrowCobalt)" />
+  <line x1="942" y1="686" x2="974" y2="686" stroke="#288AA8" stroke-width="2.5" marker-end="url(#arrowCerulean)" />
+  <line x1="1412" y1="686" x2="1444" y2="686" stroke="#28A872" stroke-width="2.5" marker-end="url(#arrowEmerald)" />
 
-  <!-- PASO 5 -->
-  <g transform="translate(40, 488)">
-    <rect x="0" y="0" width="385" height="325" rx="10" fill="url(#gradStep5)" stroke="#2861A8" stroke-width="2" filter="url(#shadow)" />
-    <rect x="0" y="0" width="385" height="42" rx="10" fill="#2861A8" opacity="0.2" />
-    <circle cx="26" cy="21" r="14" fill="#2861A8" />
-    <text x="26" y="26" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">5</text>
-    <text x="50" y="26" fill="#7BB8E8" font-size="14" font-weight="800">CONSULTA EN AUDIENCIA DE JUICIO</text>
+  <!-- ETAPA 5 -->
+  <g transform="translate(40, 520)">
+    <rect x="0" y="0" width="430" height="332" rx="12" fill="#FFFFFF" stroke="#2861A8" stroke-width="2" filter="url(#shadow)" />
+    <rect x="0" y="0" width="430" height="44" rx="12" fill="#EDF3FA" />
+    <circle cx="28" cy="22" r="14" fill="#2861A8" />
+    <text x="28" y="27" fill="#FFFFFF" font-size="13" font-weight="800" text-anchor="middle">5</text>
+    <text x="54" y="27" fill="#2861A8" font-size="13.5" font-weight="800">CONSULTA EN AUDIENCIA DE JUICIO</text>
 
-    <text x="14" y="62" fill="#FDA4AF" font-size="10.5" font-weight="700">HITO DEL CASO PENAL (COPP Art. 315):</text>
-    <text x="14" y="78" fill="#EAF4F6" font-size="10">• Debate oral, interrogatorios y evacuación de pruebas.</text>
+    <text x="18" y="66" fill="#2861A8" font-size="10.5" font-weight="800">HITO DEL CASO PENAL (COPP ART. 315)</text>
+    <text x="18" y="84" fill="#0F2438" font-size="10.5">• Debate oral, interrogatorios y evacuación de pruebas.</text>
+    <line x1="18" y1="96" x2="412" y2="96" stroke="#C8DDE6" stroke-width="1" />
 
-    <line x1="14" y1="88" x2="371" y2="88" stroke="#132D4C" stroke-width="1" />
+    <text x="18" y="114" fill="#2861A8" font-size="10.5" font-weight="800">INTERVENCIÓN JULLBRAIN v1.0.0 (CPU-ONLY)</text>
+    <text x="18" y="132" fill="#0F2438" font-size="10.5">• Búsqueda híbrida instantánea por cuaderno (/ui).</text>
+    <text x="18" y="149" fill="#0F2438" font-size="10.5">• Ubicación inmediata de artículos y folios citados.</text>
+    <text x="18" y="166" fill="#0F2438" font-size="10.5">• Tarjetas de cita literal con página y confianza.</text>
+    <line x1="18" y1="178" x2="412" y2="178" stroke="#C8DDE6" stroke-width="1" />
 
-    <text x="14" y="104" fill="#FDA4AF" font-size="10.5" font-weight="700">🤖 INTERVENCIÓN DE LA IA (JULLBRAIN):</text>
-    <text x="14" y="120" fill="#EAF4F6" font-size="10">• Búsqueda vectorial instantánea en audiencia (&lt; 3s).</text>
-    <text x="14" y="134" fill="#EAF4F6" font-size="10">• Ubicación inmediata del folio penal citado por las partes.</text>
-    <text x="14" y="148" fill="#EAF4F6" font-size="10">• Visor dual interactivo con resaltado en PDF original.</text>
+    <text x="18" y="196" fill="#2861A8" font-size="10.5" font-weight="800">IMPACTO PROCESAL</text>
+    <text x="18" y="213" fill="#1E3A4C" font-size="10.5">Elimina recesos para ubicar folios físicos en sala;</text>
+    <text x="18" y="227" fill="#1E3A4C" font-size="10.5">agiliza la resolución de incidencias en vivo.</text>
 
-    <line x1="14" y1="158" x2="371" y2="158" stroke="#132D4C" stroke-width="1" />
-
-    <text x="14" y="174" fill="#FDA4AF" font-size="10.5" font-weight="700">⚡ IMPACTO EN LA AGILIZACIÓN DEL CASO:</text>
-    <text x="14" y="190" fill="#CFE4EA" font-size="10">Elimina recesos de audiencia para buscar documentos</text>
-    <text x="14" y="204" fill="#CFE4EA" font-size="10">físicos; resolución inmediata de incidencias.</text>
-
-    <rect x="14" y="218" width="357" height="92" rx="6" fill="#132D4C" opacity="0.85" />
-    <text x="22" y="235" fill="#7BB8E8" font-size="10" font-weight="700">🛡️ Control Humano (Human-in-the-Loop):</text>
-    <text x="22" y="250" fill="#FFFFFF" font-size="9.5">El Juez de Juicio constata la cita en pantalla.</text>
-    <text x="22" y="265" fill="#7BB8E8" font-size="9.5" font-weight="700">Auditabilidad: Indicador Semáforo en Vivo.</text>
-    <text x="22" y="280" fill="#EAF4F6" font-size="9">Roles: R4 (UX/UI DCU) + R1 (Arquitecto IA)</text>
+    <rect x="16" y="238" width="398" height="80" rx="8" fill="#EDF3FA" stroke="#2861A8" stroke-width="1" />
+    <text x="28" y="256" fill="#2861A8" font-size="10.5" font-weight="800">CONTROL HUMANO (HUMAN-IN-THE-LOOP)</text>
+    <text x="28" y="274" fill="#0F2438" font-size="10">El Juez de Juicio constata cada cita en pantalla.</text>
+    <text x="28" y="291" fill="#2861A8" font-size="10" font-weight="700">Auditoría: Semáforo Guardian en Tiempo Real</text>
+    <text x="28" y="308" fill="#4B6A7D" font-size="9.5">Roles: R4 (UX/UI OpenRAG) + R1 (Arquitecto IA)</text>
   </g>
 
-  <!-- PASO 6 -->
-  <g transform="translate(470, 488)">
-    <rect x="0" y="0" width="385" height="325" rx="10" fill="url(#gradStep6)" stroke="#288AA8" stroke-width="2" filter="url(#shadow)" />
-    <rect x="0" y="0" width="385" height="42" rx="10" fill="#288AA8" opacity="0.2" />
-    <circle cx="26" cy="21" r="14" fill="#288AA8" />
-    <text x="26" y="26" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">6</text>
-    <text x="50" y="26" fill="#6FD0EB" font-size="14" font-weight="800">REDACCIÓN PROYECTO SENTENCIA</text>
+  <!-- ETAPA 6 -->
+  <g transform="translate(510, 520)">
+    <rect x="0" y="0" width="430" height="332" rx="12" fill="#FFFFFF" stroke="#288AA8" stroke-width="2" filter="url(#shadow)" />
+    <rect x="0" y="0" width="430" height="44" rx="12" fill="#ECF5FA" />
+    <circle cx="28" cy="22" r="14" fill="#288AA8" />
+    <text x="28" y="27" fill="#FFFFFF" font-size="13" font-weight="800" text-anchor="middle">6</text>
+    <text x="54" y="27" fill="#1B6982" font-size="13.5" font-weight="800">REDACCIÓN PROYECTO SENTENCIA</text>
 
-    <text x="14" y="62" fill="#A8EAE4" font-size="10.5" font-weight="700">HITO DEL CASO PENAL (COPP Art. 346):</text>
-    <text x="14" y="78" fill="#EAF4F6" font-size="10">• Pronunciamiento de la Sentencia (Absolución/Condena).</text>
+    <text x="18" y="66" fill="#1B6982" font-size="10.5" font-weight="800">HITO DEL CASO PENAL (COPP ART. 346)</text>
+    <text x="18" y="84" fill="#0F2438" font-size="10.5">• Pronunciamiento motivado de Absolución o Condena.</text>
+    <line x1="18" y1="96" x2="412" y2="96" stroke="#C8DDE6" stroke-width="1" />
 
-    <line x1="14" y1="88" x2="371" y2="88" stroke="#2861A8" stroke-width="1" />
+    <text x="18" y="114" fill="#1B6982" font-size="10.5" font-weight="800">INTERVENCIÓN JULLBRAIN v1.0.0 (CPU-ONLY)</text>
+    <text x="18" y="132" fill="#0F2438" font-size="10.5">• Borrador con Granite 3.3 8B (T=0.0, seed=42).</text>
+    <text x="18" y="149" fill="#0F2438" font-size="10.5">• Coherencia entre hechos probados y normas citadas.</text>
+    <text x="18" y="166" fill="#0F2438" font-size="10.5">• Abstención obligatoria si falta evidencia en corpus.</text>
+    <line x1="18" y1="178" x2="412" y2="178" stroke="#C8DDE6" stroke-width="1" />
 
-    <text x="14" y="104" fill="#A8EAE4" font-size="10.5" font-weight="700">🤖 INTERVENCIÓN DE LA IA (JULLBRAIN):</text>
-    <text x="14" y="120" fill="#EAF4F6" font-size="10">• Generación del borrador lógico-jurídico del fallo.</text>
-    <text x="14" y="134" fill="#EAF4F6" font-size="10">• Verificación de coherencia en valoración de pruebas.</text>
-    <text x="14" y="148" fill="#EAF4F6" font-size="10">• Anclaje estricto de artículos normativos venezolanos.</text>
+    <text x="18" y="196" fill="#1B6982" font-size="10.5" font-weight="800">IMPACTO PROCESAL</text>
+    <text x="18" y="213" fill="#1E3A4C" font-size="10.5">Acelera la estructuración del fallo manteniendo</text>
+    <text x="18" y="227" fill="#1E3A4C" font-size="10.5">anclaje normativo estricto sin alucinaciones.</text>
 
-    <line x1="14" y1="158" x2="371" y2="158" stroke="#2861A8" stroke-width="1" />
-
-    <text x="14" y="174" fill="#A8EAE4" font-size="10.5" font-weight="700">⚡ IMPACTO EN LA AGILIZACIÓN DEL CASO:</text>
-    <text x="14" y="190" fill="#CFE4EA" font-size="10">Garantiza motivación adecuada y acelera el tipejo</text>
-    <text x="14" y="204" fill="#CFE4EA" font-size="10">del texto definitivo sin riesgo de desanclaje.</text>
-
-    <rect x="14" y="218" width="357" height="92" rx="6" fill="#2861A8" opacity="0.85" />
-    <text x="22" y="235" fill="#6FD0EB" font-size="10" font-weight="700">🛡️ Control Humano (Human-in-the-Loop):</text>
-    <text x="22" y="250" fill="#FFFFFF" font-size="9.5">Firma y decisión 100% exclusiva del Juez.</text>
-    <text x="22" y="265" fill="#6FD0EB" font-size="9.5" font-weight="700">Principio CNJ 332/2020: La IA asiste, no decide.</text>
-    <text x="22" y="280" fill="#EAF4F6" font-size="9">Roles: R1 (Arquitecto) + R3 (Legaltech)</text>
+    <rect x="16" y="238" width="398" height="80" rx="8" fill="#2861A8" />
+    <text x="28" y="256" fill="#FFFFFF" font-size="10.5" font-weight="800">CONTROL HUMANO (HUMAN-IN-THE-LOOP)</text>
+    <text x="28" y="274" fill="#FFFFFF" font-size="10">Firma y decisión 100% exclusiva del Juez.</text>
+    <text x="28" y="291" fill="#FFFFFF" font-size="10" font-weight="700">Res. CNJ 332/2020: La IA asiste, nunca sustituye.</text>
+    <text x="28" y="308" fill="#FFFFFF" font-size="9.5">Roles: R1 (Arquitecto IA) + R3 (Legaltech VE)</text>
   </g>
 
-  <!-- PASO 7 -->
-  <g transform="translate(930, 488)">
-    <rect x="0" y="0" width="385" height="325" rx="10" fill="url(#gradStep7)" stroke="#F43F5E" stroke-width="2" filter="url(#shadow)" />
-    <rect x="0" y="0" width="385" height="42" rx="10" fill="#F43F5E" opacity="0.2" />
-    <circle cx="26" cy="21" r="14" fill="#F43F5E" />
-    <text x="26" y="26" fill="#FFFFFF" font-size="13" font-weight="900" text-anchor="middle">7</text>
-    <text x="50" y="26" fill="#FDA4AF" font-size="14" font-weight="800">ANÁLISIS EN CASACIÓN Y RECURSOS</text>
+  <!-- ETAPA 7 -->
+  <g transform="translate(980, 520)">
+    <rect x="0" y="0" width="430" height="332" rx="12" fill="#FFFFFF" stroke="#DC2626" stroke-width="2" filter="url(#shadow)" />
+    <rect x="0" y="0" width="430" height="44" rx="12" fill="#FEF2F2" />
+    <circle cx="28" cy="22" r="14" fill="#DC2626" />
+    <text x="28" y="27" fill="#FFFFFF" font-size="13" font-weight="800" text-anchor="middle">7</text>
+    <text x="54" y="27" fill="#B91C1C" font-size="13.5" font-weight="800">ANÁLISIS EN CASACIÓN Y RECURSOS</text>
 
-    <text x="14" y="62" fill="#FECDD3" font-size="10.5" font-weight="700">HITO DEL CASO PENAL (COPP Art. 423 / 451):</text>
-    <text x="14" y="78" fill="#EAF4F6" font-size="10">• Apelación o Recurso de Casación ante el TSJ.</text>
+    <text x="18" y="66" fill="#B91C1C" font-size="10.5" font-weight="800">HITO DEL CASO PENAL (COPP ART. 423 / 451)</text>
+    <text x="18" y="84" fill="#0F2438" font-size="10.5">• Apelación o Recurso de Casación ante el TSJ.</text>
+    <line x1="18" y1="96" x2="412" y2="96" stroke="#C8DDE6" stroke-width="1" />
 
-    <line x1="14" y1="88" x2="371" y2="88" stroke="#881337" stroke-width="1" />
+    <text x="18" y="114" fill="#B91C1C" font-size="10.5" font-weight="800">INTERVENCIÓN JULLBRAIN v1.0.0 (CPU-ONLY)</text>
+    <text x="18" y="132" fill="#0F2438" font-size="10.5">• Detección de falta de motivación o citas erróneas.</text>
+    <text x="18" y="149" fill="#0F2438" font-size="10.5">• Cotejo de normas en grafo JullBrainLightRAG.</text>
+    <text x="18" y="166" fill="#0F2438" font-size="10.5">• Verificación anti-alucinación post-generación.</text>
+    <line x1="18" y1="178" x2="412" y2="178" stroke="#C8DDE6" stroke-width="1" />
 
-    <text x="14" y="104" fill="#FECDD3" font-size="10.5" font-weight="700">🤖 INTERVENCIÓN DE LA IA (JULLBRAIN):</text>
-    <text x="14" y="120" fill="#EAF4F6" font-size="10">• Detección automática de inmotivación en la sentencia.</text>
-    <text x="14" y="134" fill="#EAF4F6" font-size="10">• Cotejo comparativo con jurisprudencia del TSJ.</text>
-    <text x="14" y="148" fill="#EAF4F6" font-size="10">• Auditoría Stanford RegLab de desanclaje.</text>
+    <text x="18" y="196" fill="#B91C1C" font-size="10.5" font-weight="800">IMPACTO PROCESAL</text>
+    <text x="18" y="213" fill="#1E3A4C" font-size="10.5">Agiliza el examen de admisibilidad y detecta</text>
+    <text x="18" y="227" fill="#1E3A4C" font-size="10.5">violaciones directas de ley en fallos impugnados.</text>
 
-    <line x1="14" y1="158" x2="371" y2="158" stroke="#881337" stroke-width="1" />
-
-    <text x="14" y="174" fill="#FECDD3" font-size="10.5" font-weight="700">⚡ IMPACTO EN LA AGILIZACIÓN DEL CASO:</text>
-    <text x="14" y="190" fill="#CFE4EA" font-size="10">Acelera la admisión/desestimación de recursos</text>
-    <text x="14" y="204" fill="#CFE4EA" font-size="10">al verificar la violación directa de la norma.</text>
-
-    <rect x="14" y="218" width="357" height="92" rx="6" fill="#881337" opacity="0.85" />
-    <text x="22" y="235" fill="#FECDD3" font-size="10" font-weight="700">🛡️ Control Humano (Human-in-the-Loop):</text>
-    <text x="22" y="250" fill="#FFFFFF" font-size="9.5">Magistrados / Jueces Superiores emiten el fallo.</text>
-    <text x="22" y="265" fill="#FECDD3" font-size="9.5" font-weight="700">Auditabilidad: Cuadro comparativo TSJ.</text>
-    <text x="22" y="280" fill="#EAF4F6" font-size="9">Roles: R3 (Legaltech) + R1 (Arquitecto IA)</text>
+    <rect x="16" y="238" width="398" height="80" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1" />
+    <text x="28" y="256" fill="#B91C1C" font-size="10.5" font-weight="800">CONTROL HUMANO (HUMAN-IN-THE-LOOP)</text>
+    <text x="28" y="274" fill="#0F2438" font-size="10">Magistrados y Jueces Superiores emiten el fallo.</text>
+    <text x="28" y="291" fill="#B91C1C" font-size="10" font-weight="700">Auditoría: Trazabilidad HMAC-SHA256</text>
+    <text x="28" y="308" fill="#4B6A7D" font-size="9.5">Roles: R3 (Legaltech) + R1 (Arquitecto IA IBM)</text>
   </g>
 
-  <!-- PASO 8 -->
-  <g transform="translate(1390, 488)">
-    <rect x="0" y="0" width="385" height="325" rx="10" fill="url(#gradStep8)" stroke="#28A872" stroke-width="2" filter="url(#shadow)" />
-    <rect x="0" y="0" width="385" height="42" rx="10" fill="#28A872" opacity="0.2" />
-    <circle cx="26" cy="21" r="14" fill="#28A872" />
-    <text x="26" y="26" fill="#081118" font-size="13" font-weight="900" text-anchor="middle">8</text>
-    <text x="50" y="26" fill="#5EE0A4" font-size="14" font-weight="800">CÓMPUTO Y BENEFICIOS PENALES</text>
+  <!-- ETAPA 8 -->
+  <g transform="translate(1450, 520)">
+    <rect x="0" y="0" width="430" height="332" rx="12" fill="#FFFFFF" stroke="#28A847" stroke-width="2" filter="url(#shadow)" />
+    <rect x="0" y="0" width="430" height="44" rx="12" fill="#ECF8F2" />
+    <circle cx="28" cy="22" r="14" fill="#28A847" />
+    <text x="28" y="27" fill="#FFFFFF" font-size="13" font-weight="800" text-anchor="middle">8</text>
+    <text x="54" y="27" fill="#187A30" font-size="13.5" font-weight="800">CÓMPUTO Y BENEFICIOS PENALES</text>
 
-    <text x="14" y="62" fill="#A7F0CE" font-size="10.5" font-weight="700">HITO DEL CASO PENAL (COPP Art. 471 / 501):</text>
-    <text x="14" y="78" fill="#EAF4F6" font-size="10">• Ejecución de sentencia y cómputo ante Juez de Ejecución.</text>
+    <text x="18" y="66" fill="#187A30" font-size="10.5" font-weight="800">HITO DEL CASO PENAL (COPP ART. 471 / 501)</text>
+    <text x="18" y="84" fill="#0F2438" font-size="10.5">• Ejecución de sentencia y cómputo ante Tribunal.</text>
+    <line x1="18" y1="96" x2="412" y2="96" stroke="#C8DDE6" stroke-width="1" />
 
-    <line x1="14" y1="88" x2="371" y2="88" stroke="#0F3C2B" stroke-width="1" />
+    <text x="18" y="114" fill="#187A30" font-size="10.5" font-weight="800">INTERVENCIÓN JULLBRAIN v1.0.0 (CPU-ONLY)</text>
+    <text x="18" y="132" fill="#0F2438" font-size="10.5">• Asistencia verificada en cómputo de pena y Art. 375.</text>
+    <text x="18" y="149" fill="#0F2438" font-size="10.5">• Consulta de lapsos y requisitos de redención penal.</text>
+    <text x="18" y="166" fill="#0F2438" font-size="10.5">• Sellado SHA-256 final del cuaderno procesal.</text>
+    <line x1="18" y1="178" x2="412" y2="178" stroke="#C8DDE6" stroke-width="1" />
 
-    <text x="14" y="104" fill="#A7F0CE" font-size="10.5" font-weight="700">🤖 INTERVENCIÓN DE LA IA (JULLBRAIN):</text>
-    <text x="14" y="120" fill="#EAF4F6" font-size="10">• Cómputo automatizado auditado de física pena cumplida.</text>
-    <text x="14" y="134" fill="#EAF4F6" font-size="10">• Alertas RAG de vencimiento de lapsos para beneficios.</text>
-    <text x="14" y="148" fill="#EAF4F6" font-size="10">• Sellado definitivo del expediente procesal en Hash.</text>
+    <text x="18" y="196" fill="#187A30" font-size="10.5" font-weight="800">IMPACTO PROCESAL</text>
+    <text x="18" y="213" fill="#1E3A4C" font-size="10.5">Previene reclusiones indebidas por retrasos</text>
+    <text x="18" y="227" fill="#1E3A4C" font-size="10.5">administrativos en el cálculo de beneficios.</text>
 
-    <line x1="14" y1="158" x2="371" y2="158" stroke="#0F3C2B" stroke-width="1" />
-
-    <text x="14" y="174" fill="#A7F0CE" font-size="10.5" font-weight="700">⚡ IMPACTO EN LA AGILIZACIÓN DEL CASO:</text>
-    <text x="14" y="190" fill="#CFE4EA" font-size="10">Previene la reclusión indebida por retraso administrativo</text>
-    <text x="14" y="204" fill="#CFE4EA" font-size="10">en el cálculo de redenciones de pena.</text>
-
-    <rect x="14" y="218" width="357" height="92" rx="6" fill="#0F3C2B" opacity="0.85" />
-    <text x="22" y="235" fill="#A7F0CE" font-size="10" font-weight="700">🛡️ Control Humano (Human-in-the-Loop):</text>
-    <text x="22" y="250" fill="#FFFFFF" font-size="9.5">El Juez de Ejecución firma el Auto de Cómputo.</text>
-    <text x="22" y="265" fill="#A7F0CE" font-size="9.5" font-weight="700">Auditabilidad: Certificado de Cómputo Trazable.</text>
-    <text x="22" y="280" fill="#EAF4F6" font-size="9">Roles: R2 (Fullstack) + R7 (IA Forense)</text>
+    <rect x="16" y="238" width="398" height="80" rx="8" fill="#ECF8F2" stroke="#28A847" stroke-width="1" />
+    <text x="28" y="256" fill="#187A30" font-size="10.5" font-weight="800">CONTROL HUMANO (HUMAN-IN-THE-LOOP)</text>
+    <text x="28" y="274" fill="#0F2438" font-size="10">El Juez de Ejecución firma el Auto de Cómputo.</text>
+    <text x="28" y="291" fill="#187A30" font-size="10" font-weight="700">Auditoría: Cadena Inmutable logs/audit_forensic.jsonl</text>
+    <text x="28" y="308" fill="#4B6A7D" font-size="9.5">Roles: R2 (Full-Stack) + R7 (IA Forense)</text>
   </g>
 
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- BANDA TRANSVERSAL DE CONTROL Y GARANTÍAS (3 COLUMNAS AISLADAS)      -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <text x="40" y="878" fill="#147A72" font-size="12.5" font-weight="800" letter-spacing="0.8">CAPA TRANSVERSAL DE CONTROL: GARANTÍAS ANTI-ALUCINACIÓN, CUSTODIA DIGITAL Y SOBERANÍA CPU-ONLY</text>
 
-  <!-- SECCIÓN 3: CONTROL TRANSVERSAL -->
-  <text x="40" y="835" fill="#29A99F" font-size="13" font-weight="800" letter-spacing="1">RESUMEN DE CAPA DE CONTROL TRANSVERSAL: CÓMO SE LOGRA EL CONTROL TOTAL SIN ALUCINACIONES</text>
+  <g transform="translate(40, 892)">
+    <rect x="0" y="0" width="1840" height="184" rx="12" fill="#FFFFFF" stroke="#2861A8" stroke-width="1.8" filter="url(#shadow)" />
+    <rect x="0" y="0" width="1840" height="36" rx="12" fill="#2861A8" />
+    <text x="20" y="23" fill="#FFFFFF" font-size="12.5" font-weight="800">MECANISMOS TRANSVERSALES DE SEGURIDAD, PRECISIÓN Y TRANSPARENCIA EN JULLBRAIN v1.0.0</text>
+    <text x="1820" y="23" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="end">ISO/IEC 27037 · 27042 · 42001 · NIST AI RMF</text>
 
-  <g transform="translate(40, 850)">
-    <rect x="0" y="0" width="1840" height="195" rx="12" fill="url(#gradCardDark)" stroke="#2861A8" stroke-width="1.5" filter="url(#shadow)" />
-    <rect x="0" y="0" width="1840" height="35" rx="12" fill="#2861A8" />
-    <text x="20" y="22" fill="#FFFFFF" font-size="13" font-weight="800">⚙️ MECANISMOS TRANSVERSALES DE SEGURIDAD, PRECISIÓN Y TRANSPARENCIA EN JULLBRAIN</text>
-    <text x="1820" y="22" fill="#6FD0EB" font-size="11" font-weight="700" text-anchor="end">ESTÁNDARES ISO/IEC 42001, 27037 Y REGLA DE ORO DEL PROYECTO</text>
-
+    <!-- Columna 1 aislada -->
     <g transform="translate(20, 48)">
-      <!-- GARANTÍA 1 -->
-      <rect x="0" y="0" width="580" height="132" rx="8" fill="#0B2A36" stroke="#29A99F" stroke-width="1" />
-      <text x="15" y="22" fill="#29A99F" font-size="11.5" font-weight="800">1. SEMÁFORO DE CONFIANZA VISUAL (LLM-AS-A-JUDGE)</text>
-      
-      <text x="15" y="42" fill="#EAF4F6" font-size="9.5">• <tspan font-weight="700" fill="#28A872">🟢 VERDE (Score &gt; 90%):</tspan> Cita legal totalmente verificada en corpus.</text>
-      <text x="25" y="54" fill="#EAF4F6" font-size="9.5">Copia e inyección directa en el borrador.</text>
+      <rect x="0" y="0" width="586" height="122" rx="8" fill="#ECF8F7" stroke="#29A99F" stroke-width="1.2" />
+      <text x="16" y="22" fill="#147A72" font-size="11.5" font-weight="800">1. SEMÁFORO DE CONFIANZA (GRANITE GUARDIAN 6D)</text>
 
-      <text x="15" y="70" fill="#EAF4F6" font-size="9.5">• <tspan font-weight="700" fill="#FBBF24">🟡 ÁMBAR (Score 70%-89%):</tspan> Ambigüedad o divergencia jurisprudencial.</text>
-      <text x="25" y="82" fill="#EAF4F6" font-size="9.5">Obliga a auditar el contexto original en el visor dual PDF.</text>
+      <circle cx="22" cy="43" r="5" fill="#28A847" />
+      <text x="34" y="47" fill="#0F2438" font-size="10"><tspan font-weight="700" fill="#187A30">GROUNDED_OK:</tspan> Todas las citas verificadas en los chunks del cuaderno.</text>
 
-      <text x="15" y="98" fill="#EAF4F6" font-size="9.5">• <tspan font-weight="700" fill="#FCA5A5">🔴 ROJO (Desanclado):</tspan> Sin sustento en el expediente. Bloqueo automático.</text>
-      
-      <text x="15" y="118" fill="#6FD0EB" font-size="9" font-weight="700">Evita que afirmaciones no verificables ingresen a la sentencia penal.</text>
+      <circle cx="22" cy="67" r="5" fill="#D97706" />
+      <text x="34" y="71" fill="#0F2438" font-size="10"><tspan font-weight="700" fill="#9A5800">ABSTENTION_VERIFIED:</tspan> Sin evidencia suficiente; abstención obligatoria.</text>
 
-      <!-- GARANTÍA 2 -->
-      <rect x="605" y="0" width="580" height="132" rx="8" fill="#132D4C" stroke="#288AA8" stroke-width="1" />
-      <text x="15" y="22" fill="#7BB8E8" font-size="11.5" font-weight="800">2. CADENA DE CUSTODIA DIGITAL &amp; DOBLE VALIDACIÓN (R7)</text>
-      
-      <text x="15" y="42" fill="#EAF4F6" font-size="9.5">• <tspan font-weight="700" fill="#7BB8E8">Hash SHA-256 Imputable:</tspan> Certifica la integridad inalterada del acta.</text>
-      <text x="25" y="54" fill="#EAF4F6" font-size="9.5">Garantiza inalterabilidad probatoria desde la ingesta.</text>
+      <circle cx="22" cy="91" r="5" fill="#DC2626" />
+      <text x="34" y="95" fill="#0F2438" font-size="10"><tspan font-weight="700" fill="#B91C1C">GUARDIAN_BLOCKED:</tspan> Bloqueo por Prompt Injection, HAP o cita no respaldada.</text>
 
-      <text x="15" y="70" fill="#EAF4F6" font-size="9.5">• <tspan font-weight="700" fill="#7BB8E8">Doble Validación Cruzada:</tspan> Regex legalizer vs extraction PyMuPDF.</text>
-      <text x="25" y="82" fill="#EAF4F6" font-size="9.5">Garantiza Error Cero en conteo de folios y artículos.</text>
+      <text x="16" y="113" fill="#1B6982" font-size="9.5" font-weight="700">Verificación determinista post-generación (verify_groundedness).</text>
+    </g>
 
-      <text x="15" y="98" fill="#EAF4F6" font-size="9.5">• <tspan font-weight="700" fill="#7BB8E8">Alerta de Foliatura:</tspan> Reporta saltos de folio o fechas anómalas.</text>
+    <!-- Columna 2 aislada -->
+    <g transform="translate(627, 48)">
+      <rect x="0" y="0" width="586" height="122" rx="8" fill="#EDF3FA" stroke="#2861A8" stroke-width="1.2" />
+      <text x="16" y="22" fill="#2861A8" font-size="11.5" font-weight="800">2. CADENA DE CUSTODIA &amp; DOBLE VALIDACIÓN (R7)</text>
 
-      <text x="15" y="118" fill="#7BB8E8" font-size="9" font-weight="700">Asegura la admisibilidad probatoria bajo norma ISO/IEC 27037.</text>
+      <text x="16" y="47" fill="#0F2438" font-size="10">• <tspan font-weight="700" fill="#2861A8">HMAC-SHA256 Inmutable:</tspan> Bitácora encadenada en logs/audit_forensic.jsonl.</text>
+      <text x="16" y="71" fill="#0F2438" font-size="10">• <tspan font-weight="700" fill="#2861A8">Doble Validación Cruzada:</tspan> Conteo de artículos MD vs PDF vía PyMuPDF.</text>
+      <text x="16" y="95" fill="#0F2438" font-size="10">• <tspan font-weight="700" fill="#2861A8">Sellado de Cuadernos:</tspan> Integridad SHA-256 en RAG/notebooks_db/.</text>
 
-      <!-- GARANTÍA 3 -->
-      <rect x="1210" y="0" width="590" height="132" rx="8" fill="#0F3C2B" stroke="#28A872" stroke-width="1" />
-      <text x="15" y="22" fill="#28A872" font-size="11.5" font-weight="800">3. ENTORNO ON-PREMISE AIR-GAPPED &amp; CERO INTERNET</text>
-      
-      <text x="15" y="42" fill="#EAF4F6" font-size="9.5">• <tspan font-weight="700" fill="#28A872">Modelos Locales Granite:</tspan> Granite 3B/8B/30B ejecutados en servidores.</text>
-      <text x="25" y="54" fill="#EAF4F6" font-size="9.5">Operatividad 100% interna sin conexión externa.</text>
+      <text x="16" y="113" fill="#2861A8" font-size="9.5" font-weight="700">Asegura admisibilidad probatoria bajo ISO/IEC 27037 y 27042.</text>
+    </g>
 
-      <text x="15" y="70" fill="#EAF4F6" font-size="9.5">• <tspan font-weight="700" fill="#28A872">Privacidad Absoluta:</tspan> Ningún dato del expediente sale a la nube.</text>
+    <!-- Columna 3 aislada -->
+    <g transform="translate(1234, 48)">
+      <rect x="0" y="0" width="586" height="122" rx="8" fill="#ECF8F2" stroke="#28A872" stroke-width="1.2" />
+      <text x="16" y="22" fill="#157A50" font-size="11.5" font-weight="800">3. ENTORNO AIR-GAPPED CPU-ONLY &amp; PRIVACIDAD VE</text>
 
-      <text x="15" y="86" fill="#EAF4F6" font-size="9.5">• <tspan font-weight="700" fill="#28A872">Garantía Constitucional:</tspan> Resguardo del Secreto de Sumario.</text>
+      <text x="16" y="47" fill="#0F2438" font-size="10">• <tspan font-weight="700" fill="#157A50">100% IBM CPU-Only:</tspan> Granite 3.3 8B (T=0.0) en Local o OCI ARM64 Podman.</text>
+      <text x="16" y="71" fill="#0F2438" font-size="10">• <tspan font-weight="700" fill="#157A50">Bóveda Soberana:</tspan> Pesos locales en RAG/modelos_ia/ (trust_remote_code=False).</text>
+      <text x="16" y="95" fill="#0F2438" font-size="10">• <tspan font-weight="700" fill="#157A50">Redacción PII Venezolana:</tspan> Protección de Cédulas V-/E-, RIF y teléfonos.</text>
 
-      <text x="15" y="118" fill="#A7F0CE" font-size="9" font-weight="700">Cumplimiento pleno con la Ley de Infogobierno y Decreto Ley sobre Mensajes.</text>
+      <text x="16" y="113" fill="#157A50" font-size="9.5" font-weight="700">Cumplimiento con Ley de Infogobierno y Secreto Sumarial.</text>
     </g>
   </g>
 
-  <!-- FOOTER BAR -->
-  <rect x="0" y="1055" width="1920" height="25" fill="#0E1A24" />
-  <line x1="0" y1="1055" x2="1920" y2="1055" stroke="#132330" stroke-width="1" />
-  <text x="40" y="1072" fill="#5E8394" font-size="11" font-weight="500">JullBrain Legal-RAG Framework © 2026 — Intervención de IA en la Arquitectura del Juicio Penal Venezolano</text>
-  <text x="1880" y="1072" fill="#5E8394" font-size="11" font-weight="500" text-anchor="end">Modelos Granite 3B/8B/30B | IBM Docling | RAGFlow Vector DB | ISO 27037 &amp; ISO 42001</text>
-
+  <!-- FOOTER -->
+  <rect x="0" y="1090" width="1920" height="30" fill="#F6FAFC" />
+  <line x1="0" y1="1090" x2="1920" y2="1090" stroke="#C8DDE6" stroke-width="1" />
+  <text x="40" y="1109" fill="#4B6A7D" font-size="11" font-weight="600">JullBrain &amp; UMIF Legal-RAG v1.0.0 — Mapeo de Intervención de IA en el Caso Penal Venezolano</text>
+  <text x="1880" y="1109" fill="#4B6A7D" font-size="11" font-weight="600" text-anchor="end">IBM Docling CPU · IBM DPK · Granite 3.3 8B · Embedding R2 · Guardian 6D · OpenRAG Workspace</text>
 </svg>

@@ -22,7 +22,7 @@
 
 chcp 65001 >nul 2>nul
 cd /d "%~dp0"
-title JullBrain ^& UMIF v0.4.0 - Centro de Control Legal-RAG (100%% IBM CPU-Only)
+title JullBrain ^& UMIF v1.0.0 - Centro de Control Legal-RAG (100%% IBM CPU-Only)
 
 :: ── FASE 1: Auto-Elevación de Privilegios con Fallback Seguro ──
 if not "%~1"=="" goto SKIP_ELEVATION
@@ -50,7 +50,7 @@ echo %COLOR_H1%   ██║██║   ██║██║     ██║     █�
 echo %COLOR_H1%   ╚█████╔╝╚██████╔╝███████╗███████╗██████╔╝██║  ██║██║  ██║██║██║ ╚████║%COLOR_RESET%
 echo %COLOR_H1%    ╚════╝  ╚═════╝ ╚══════╝╚══════╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
-echo %COLOR_TXT%   JullBrain ^& UMIF v0.4.0 - Pipeline Forense Legal-RAG [IBM Docling CPU-Only + IBM OpenRAG]%COLOR_RESET%
+echo %COLOR_TXT%   JullBrain ^& UMIF v1.0.0 - Pipeline Forense Legal-RAG [IBM Docling CPU-Only + IBM OpenRAG]%COLOR_RESET%
 echo %COLOR_CYAN%   Entorno Local Windows CPU | Boveda IA en .\RAG\modelos_ia | Workspace en http://127.0.0.1:8080/ui%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
 
@@ -147,7 +147,7 @@ if errorlevel 1 (
     "docling_env\Scripts\python.exe" -m pip install -r requirements.txt
 )
 
-echo %COLOR_CYAN%  [4/4] Iniciando Orquestador Principal JullBrain v0.4.0...%COLOR_RESET%
+echo %COLOR_CYAN%  [4/4] Iniciando Orquestador Principal JullBrain v1.0.0...%COLOR_RESET%
 echo.
 if "%~1"=="ELEVATED" (
     "docling_env\Scripts\python.exe" orquestador.py

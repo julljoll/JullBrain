@@ -1,4 +1,4 @@
-# Fase 05 — Indexación Híbrida Local e IBM OpenRAG (`v0.4.0`)
+# Fase 05 — Indexación Híbrida Local e IBM OpenRAG (`v1.0.0`)
 
 ## 1. Rol responsable
 **R1 (diseño de la estrategia de recuperación) + R2 (implementación de `jullbrain/granite/` y `jullbrain/retrieval/`)**.

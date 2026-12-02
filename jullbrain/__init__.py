@@ -1,9 +1,9 @@
 """
 jullbrain — Paquete Modular Senior (IBM Data Prep Kit, IBM Docling CPU-Only & IBM OpenRAG)
 ===========================================================================================
-Organiza el ecosistema JullBrain v0.4.0 bajo la arquitectura oficial de IBM Research:
+Organiza el ecosistema JullBrain v1.0.0 bajo la arquitectura oficial de IBM Research:
 - `jullbrain.config`        : Configuración soberana, rutas `RAG/` y gobernanza 100% IBM.
-- `jullbrain.version`       : Fuente Única de Verdad (SSOT) SemVer 2.0.0 (`0.4.0`).
+- `jullbrain.version`       : Fuente Única de Verdad (SSOT) SemVer 2.0.0 (`1.0.0`).
 - `jullbrain.dpk_framework` : Motor de Transformaciones Deterministas (IBM Data Prep Kit - DPK).
 - `jullbrain.transforms`    : Etapa 1 — Ingesta Docling (CPU-Only), Jerarquía, Metadata, Chunker y Validación.
 - `jullbrain.granite`       : Etapa 2 — Embeddings Granite R2 (768d), RAG Engine, OpenRAG Adapter y LightRAG.

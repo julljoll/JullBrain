@@ -1,10 +1,10 @@
-# Fase 11 — Despliegue Exclusivo: Local (Windows CPU) y Oracle Cloud Always Free Tier (`v0.4.0`)
+# Fase 11 — Despliegue Exclusivo: Local (Windows CPU) y Oracle Cloud Always Free Tier (`v1.0.0`)
 
 ## 1. Rol responsable
 **R2 — Desarrollador/a Python, Podman Rootless & Oracle Cloud Always Free Tier**.
 
 ## 2. Propósito
-Aprovisionar **JullBrain & UMIF `v0.4.0`** (`IBM Docling CPU-Only` + `IBM DPK` + `IBM Granite 3.3` + `Granite Embedding 311M Multilingual R2` + `IBM Granite Guardian 6D` + **IBM OpenRAG Workspace `/ui`**) exclusivamente en los **2 únicos entornos autorizados**:
+Aprovisionar **JullBrain & UMIF `v1.0.0`** (`IBM Docling CPU-Only` + `IBM DPK` + `IBM Granite 3.3` + `Granite Embedding 311M Multilingual R2` + `IBM Granite Guardian 6D` + **IBM OpenRAG Workspace `/ui`**) exclusivamente en los **2 únicos entornos autorizados**:
 1. **Entorno Local (Windows 64-bit, CPU-Only):** vía [`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat).
 2. **Nube (Oracle Cloud Infrastructure Always Free Tier):** instancia gratuita `VM.Standard.A1.Flex` (`4 OCPUs ARM64`, `24 GB RAM`, **CPU-Only**) en **Podman Rootless**.
 

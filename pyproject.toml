@@ -32,7 +32,7 @@ keywords = [
     "oracle-cloud-free-tier"
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Legal Industry",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: Apache Software License",

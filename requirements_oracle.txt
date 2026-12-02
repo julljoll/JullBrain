@@ -1,5 +1,5 @@
 # ==============================================================================
-# JullBrain v0.4.0 — Dependencias Oracle Cloud Always Free Tier (ARM64 CPU-Only)
+# JullBrain v1.0.0 — Dependencias Oracle Cloud Always Free Tier (ARM64 CPU-Only)
 # ==============================================================================
 --extra-index-url https://download.pytorch.org/whl/cpu
 

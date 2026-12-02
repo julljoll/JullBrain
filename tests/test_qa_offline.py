@@ -1,6 +1,6 @@
 """
 tests/test_qa_offline.py — Suite Exhaustiva de Control de Calidad (QA) & OpenRAG Workspace
-JullBrain v0.4.0 — 100% Aislada en TempDir (Sin contaminar RAG/ ni logs/)
+JullBrain v1.0.0 — 100% Aislada en TempDir (Sin contaminar RAG/ ni logs/)
 """
 
 from __future__ import annotations
@@ -99,7 +99,7 @@ class TestOpenRAGWorkspaceE2E(_IsolatedAPIMixin, unittest.TestCase):
         root = self.client.get("/")
         self.assertEqual(root.status_code, 200)
         root_json = root.json()
-        self.assertEqual(root_json["version"], "0.4.0")
+        self.assertEqual(root_json["version"], "1.0.0")
         self.assertEqual(root_json["workspace_ui"], "/ui")
 
         ui_resp = self.client.get("/ui")

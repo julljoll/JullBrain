@@ -1,4 +1,4 @@
-# 🎭 Rol de Agente Unificado y Directrices de Comportamiento — JullBrain `v0.4.0` (Google Antigravity)
+# 🎭 Rol de Agente Unificado y Directrices de Comportamiento — JullBrain `v1.0.0` (Google Antigravity)
 
 > **Agente Exclusivo del Proyecto:** **Google Antigravity** (Ningún agente externo autorizado).
 > **Tecnología IA (100% IBM CPU-Only):** `IBM Docling (CPU)` · `IBM DPK` · `IBM Granite 3.3` · `IBM Granite Embedding 311M Multilingual R2 (768d)` · `IBM Granite Guardian 3.2/3.3 (6D)` · `IBM OpenRAG Workspace`

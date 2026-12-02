@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "1.0.0",
   "semver_spec": "2.0.0",
   "ocr_activo": true,
   "generar_chunks": true,

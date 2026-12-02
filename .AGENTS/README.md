@@ -1,4 +1,4 @@
-# JullBrain v0.4.0 — Arquitectura de Agentes, Fases y Skills (Google Antigravity + Stack IBM CPU-Only)
+# JullBrain v1.0.0 — Arquitectura de Agentes, Fases y Skills (Google Antigravity + Stack IBM CPU-Only)
 
 > **Agente Exclusivo:** **Google Antigravity**
 > **Stack IA (100% IBM CPU-Only):** **IBM Docling (CPU)** · **IBM DPK** · **IBM Granite 3.3** · **IBM Granite Embedding 311M Multilingual R2 (768d)** · **IBM Granite Guardian 3.2/3.3 (6D)** · **IBM OpenRAG Workspace (`/ui`)**

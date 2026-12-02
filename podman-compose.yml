@@ -1,5 +1,5 @@
 # ==============================================================================
-# JullBrain v0.4.0 — Orquestación Podman Rootless para Oracle Cloud Always Free Tier
+# JullBrain v1.0.0 — Orquestación Podman Rootless para Oracle Cloud Always Free Tier
 # Perfil base (24 GB RAM ARM64): jullbrain-core + jullbrain-ollama
 # Perfil opcional OpenRAG Server completo: podman compose --profile openrag-full up -d
 # ==============================================================================
@@ -10,7 +10,7 @@ services:
     build:
       context: .
       dockerfile: Containerfile
-    image: localhost/jullbrain-ibm:0.4.0
+    image: localhost/jullbrain-ibm:1.0.0
     container_name: jullbrain-core
     restart: unless-stopped
     mem_limit: 6g

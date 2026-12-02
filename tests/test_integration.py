@@ -1,5 +1,5 @@
 """
-tests/test_integration.py — Pruebas de Integración Docling CPU-Only & OpenRAG Adapter (v0.4.0)
+tests/test_integration.py — Pruebas de Integración Docling CPU-Only & OpenRAG Adapter (v1.0.0)
 """
 
 from __future__ import annotations

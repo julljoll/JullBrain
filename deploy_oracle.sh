@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# JullBrain v0.4.0 — Despliegue Soberano en Oracle Cloud Always Free Tier (OCI)
+# JullBrain v1.0.0 — Despliegue Soberano en Oracle Cloud Always Free Tier (OCI)
 # Perfil Único Cloud: VM.Standard.A1.Flex (4 OCPUs ARM64, 24 GB RAM, CPU-Only)
 # Motor de Contenedores: Podman Nativo (Rootless) + Bóveda Local IBM
 # ==============================================================================
@@ -12,7 +12,7 @@ MODEL_VAULT="${RAG_DIR}/modelos_ia"
 PORT="${JULLBRAIN_PORT:-8080}"
 
 echo "======================================================================"
-echo "  JullBrain v0.4.0 — Oracle Cloud Always Free Tier (ARM64 CPU-Only)"
+echo "  JullBrain v1.0.0 — Oracle Cloud Always Free Tier (ARM64 CPU-Only)"
 echo "  Stack Exclusivo IBM: Docling CPU + DPK + Granite 3.3 + OpenRAG"
 echo "======================================================================"
 
@@ -49,7 +49,7 @@ sudo chown -R "$(id -u):$(id -g)" "${APP_DIR}"
 
 echo "[3/5] Construyendo imagen JullBrain CPU-Only con Podman (Containerfile)..."
 cd "${APP_DIR}"
-podman build -f Containerfile -t localhost/jullbrain-ibm:0.4.0 .
+podman build -f Containerfile -t localhost/jullbrain-ibm:1.0.0 .
 
 echo "[4/5] Iniciando enclave Podman Rootless (Always Free 24 GB RAM)..."
 if command -v podman-compose >/dev/null 2>&1; then
@@ -72,7 +72,7 @@ else
         -e TORCH_HOME=/app/RAG/modelos_ia/torch \
         -v "${RAG_DIR}:/app/RAG:Z" \
         -v "${APP_DIR}/logs:/app/logs:Z" \
-        localhost/jullbrain-ibm:0.4.0
+        localhost/jullbrain-ibm:1.0.0
 fi
 
 if podman ps --format "{{.Names}}" | grep -q "jullbrain-ollama"; then

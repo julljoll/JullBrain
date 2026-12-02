@@ -3,9 +3,9 @@ name: JullBrain-openrag-workspace
 description: Skill para el JullBrain OpenRAG Workspace (/ui estilo AnythingLLM), el motor GraniteLegalRAGEngine, OpenRAGAdapter, LocalHybridIndexer, NotebookManager y los endpoints REST Zero-Trust en jullbrain/interfaces/api.py. Úsalo al modificar la interfaz web de cuadernos, el panel de Control IA Local IBM, el semáforo anti-alucinación o la indexación híbrida BM25 + k-NN RRF.
 ---
 
-# 🧠 JullBrain — OpenRAG Workspace (Cuadernos estilo AnythingLLM — `v0.4.0`)
+# 🧠 JullBrain — OpenRAG Workspace (Cuadernos estilo AnythingLLM — `v1.0.0`)
 
-Este skill gobierna la interfaz web y capa de orquestación RAG de **JullBrain v0.4.0** sobre el puerto `:8080`.
+Este skill gobierna la interfaz web y capa de orquestación RAG de **JullBrain v1.0.0** sobre el puerto `:8080`.
 
 ---
 

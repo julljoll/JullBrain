@@ -5,9 +5,9 @@ description: Skill para administrar, proteger y modificar la lógica visual, est
 
 # 🚀 JullBrain — Controlador del Iniciador Maestro (`orquestador_JullBrain.bat`)
 
-Este skill define las reglas para mantener [`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat) y [`header_canonico.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/Idea-Principal/header_canonico.bat) en **JullBrain v0.4.0**.
+Este skill define las reglas para mantener [`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat) y [`header_canonico.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/Idea-Principal/header_canonico.bat) en **JullBrain v1.0.0**.
 
-## 1. Arquitectura CPU-Only (`v0.4.0`)
+## 1. Arquitectura CPU-Only (`v1.0.0`)
 - Fuerza `CUDA_VISIBLE_DEVICES=` (vacío), `PYTORCH_ENABLE_MPS_FALLBACK=0`, `JULLBRAIN_ENV=local` y `JULLBRAIN_PORT=8080`.
 - Configura hilos CPU (`OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `TORCH_NUM_THREADS`, `DOCLING_NUM_THREADS`) y variables de bóveda (`HF_HOME`, `SENTENCE_TRANSFORMERS_HOME`, `DOCLING_ARTIFACTS_PATH`, `TORCH_HOME`, `OLLAMA_MODELS`).
 - Verifica `docling_env` sobre Python 3.12–3.14 e instala `requirements.txt` (PyTorch CPU-only) si falta alguna dependencia.

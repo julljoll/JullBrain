@@ -1,4 +1,4 @@
-# 🧠 Instrucciones Maestras para Google Antigravity — JullBrain v0.4.0
+# 🧠 Instrucciones Maestras para Google Antigravity — JullBrain v1.0.0
 
 Este repositorio está configurado y optimizado **exclusivamente para Google Antigravity** como único agente de ingeniería y orquestación.
 

@@ -1,6 +1,6 @@
-# ⚖️ JullBrain & UMIF `v0.4.0` — Sistema Legal-RAG Soberano (100% IBM · CPU-Only)
+# ⚖️ JullBrain & UMIF `v1.0.0` — Sistema Legal-RAG Soberano (100% IBM · CPU-Only)
 
-[![SemVer 2.0.0](https://img.shields.io/badge/SemVer-2.0.0--v0.4.0-blue)](https://semver.org/lang/es/)
+[![SemVer 2.0.0](https://img.shields.io/badge/SemVer-2.0.0--v1.0.0-blue)](https://semver.org/lang/es/)
 [![Stack IBM](https://img.shields.io/badge/IBM%20AI-Docling%20CPU%20%7C%20DPK%20%7C%20Granite%203.3%20%7C%20OpenRAG-052FAD)](https://github.com/ibm-granite)
 [![Python 3.12-3.14](https://img.shields.io/badge/Python-3.12%20--%203.14-3776AB)](https://www.python.org/)
 
@@ -8,7 +8,7 @@
 > **Principio Rector:** *"El sistema acelera, nunca decide ni sustituye el criterio jurisdiccional."*
 > **Stack IA Exclusivo IBM (100% CPU-Only):** `IBM Docling (CPU)` · `IBM Data Prep Kit (DPK)` · `IBM Granite 3.3 8B` · `IBM Granite Embedding 311M Multilingual R2 (768d)` · `IBM Granite Guardian 3.2/3.3 (6D)` · `IBM OpenRAG Workspace`
 > **Únicos 2 Entornos Soportados:** **1. Local (Windows CPU)** · **2. Oracle Cloud Always Free Tier (`VM.Standard.A1.Flex` ARM64)**
-> **Versionado:** **[Semantic Versioning 2.0.0 (`v0.4.0`)](https://semver.org/)** desde [`jullbrain/version.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/version.py)
+> **Versionado:** **[Semantic Versioning 2.0.0 (`v1.0.0`)](https://semver.org/)** desde [`jullbrain/version.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/version.py)
 
 ---
 
@@ -33,7 +33,7 @@ JullBrain/
 │
 ├── jullbrain/                            [FRAMEWORK SENIOR: IBM DPK + GRANITE + OPENRAG]
 │   ├── config.py                         Configuración soberana y gobernanza de modelos IBM
-│   ├── version.py                        SSOT Semantic Versioning 2.0.0 (v0.4.0)
+│   ├── version.py                        SSOT Semantic Versioning 2.0.0 (v1.0.0)
 │   ├── dpk_framework.py                  Pipeline IBM Data Prep Kit (5 Transforms con huella SHA-256)
 │   ├── transforms/                       Docling CPU-Only, Legalizer VE, Metadata OKF, LegalChunker, Validator
 │   ├── granite/                          Embedder Multilingual R2 (768d), RAG Engine, OpenRAG Adapter, LightRAG

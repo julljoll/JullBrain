@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "1.0.0",
   "cloud_provider": "oracle_cloud_infrastructure",
   "tier": "always_free_tier",
   "container_engine": "podman",

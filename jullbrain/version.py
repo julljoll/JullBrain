@@ -7,8 +7,8 @@ Cumplimiento de las 11 Reglas de la Especificación SemVer 2.0.0:
 - Regla 1 (API Pública): Declarada formalmente en `PUBLIC_API_DECLARATION`.
 - Regla 2 (Formato X.Y.Z): Enteros no negativos sin ceros a la izquierda (`MAJOR.MINOR.PATCH`).
 - Regla 3 (Inmutabilidad): Una vez publicada una versión, su contenido no se modifica.
-- Regla 4 (Fase 0.y.z): Desarrollo inicial; incremento `MINOR` ante nuevas capacidades o
-  reestructuraciones arquitectónicas (`0.4.0`) y `PATCH` ante correcciones compatibles.
+- Regla 4 (Fase 0.y.z): Desarrollo inicial completado (`0.1.0` -> `0.4.0`).
+- Regla 5 (Versión 1.0.0): Define la primera versión pública estable y congela la API Pública declarada.
 - Reglas 6, 7 y 8: Incrementos deterministas de `PATCH`, `MINOR` y `MAJOR`.
 - Reglas 9, 10 y 11: Soporte completo para `pre-release`, `build metadata` y precedencia.
 """
@@ -131,7 +131,7 @@ class SemanticVersion:
 
     @property
     def git_tag(self) -> str:
-        """Retorna la etiqueta Git canónica con prefijo `v` (ej. `v0.4.0`)."""
+        """Retorna la etiqueta Git canónica con prefijo `v` (ej. `v1.0.0`)."""
         return f"v{self}"
 
     @classmethod
@@ -200,7 +200,7 @@ class SemanticVersion:
 
 
 # ── Versión Activa del Sistema (Fuente Única de Verdad) ──
-CURRENT_SEMVER = SemanticVersion(major=0, minor=4, patch=0)
+CURRENT_SEMVER = SemanticVersion(major=1, minor=0, patch=0)
 
 __version__: str = str(CURRENT_SEMVER)
 __version_info__: Tuple[int, int, int] = CURRENT_SEMVER.tuple_xyz

@@ -1,6 +1,6 @@
-# Documento Canónico Maestro — JullBrain & UMIF `v0.4.0`
+# Documento Canónico Maestro — JullBrain & UMIF `v1.0.0`
 
-> **Estado:** CANÓNICO OFICIAL (`v0.4.0` — SemVer 2.0.0)
+> **Estado:** CANÓNICO OFICIAL (`v1.0.0` — SemVer 2.0.0)
 > **Proyecto:** **JullBrain / UMIF (Unidad Móvil Informática Forense)**
 > **Idea Principal:** Laboratorio Móvil con IA Local para análisis de expedientes penales, agilización de audiencias preliminares y descongestión judicial.
 > **Autor:** Jull Ortiz — Abogado · Diseñador UX/UI Especializado en LegalTech & Forense Digital · IBM Enterprise Design Thinking / IBM UX Design Professional (`http://www.sha256.us/`)

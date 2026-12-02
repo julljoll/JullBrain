@@ -1,5 +1,5 @@
 # ==============================================================================
-# JullBrain v0.4.0 — Stack Tecnológico Exclusivo IBM (CPU-Only Local)
+# JullBrain v1.0.0 — Stack Tecnológico Exclusivo IBM (CPU-Only Local)
 # Compatible con Python 3.12 / 3.13 / 3.14 (64-bit)
 # ==============================================================================
 --extra-index-url https://download.pytorch.org/whl/cpu

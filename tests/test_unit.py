@@ -1,5 +1,5 @@
 """
-tests/test_unit.py — Suite de Pruebas Unitarias e Integridad IBM CPU-Only (JullBrain v0.4.0)
+tests/test_unit.py — Suite de Pruebas Unitarias e Integridad IBM CPU-Only (JullBrain v1.0.0)
 100% aislada en directorios temporales para no contaminar RAG/ ni logs/.
 """
 
@@ -251,7 +251,7 @@ class TestLegalParsingDPKAndSemVer(unittest.TestCase):
         self.assertEqual(bad_res["status"], "MISGROUNDING_DETECTED")
         self.assertEqual(bad_res["semaforo_color"], "#FF3B30")
 
-    def test_canonical_bat_headers_and_semver_0_4_0(self):
+    def test_canonical_bat_headers_and_semver_1_0_0(self):
         sys.path.insert(0, str(BASE_DIR / "Idea-Principal"))
         from parser_header_canonico import validate_bat_header
 
@@ -259,15 +259,17 @@ class TestLegalParsingDPKAndSemVer(unittest.TestCase):
         self.assertEqual(validate_bat_header(BASE_DIR / "Idea-Principal" / "header_canonico.bat"), [])
 
         self.assertEqual(SEMVER_SPEC_VERSION, "2.0.0")
-        self.assertEqual(__version__, "0.4.0")
-        self.assertEqual(__version_info__, (0, 4, 0))
-        self.assertEqual(__git_tag__, "v0.4.0")
+        self.assertEqual(__version__, "1.0.0")
+        self.assertEqual(__version_info__, (1, 0, 0))
+        self.assertEqual(__git_tag__, "v1.0.0")
         self.assertGreaterEqual(len(PUBLIC_API_DECLARATION["package_domains"]), 9)
-        self.assertEqual(str(CURRENT_SEMVER.bump_patch()), "0.4.1")
-        self.assertEqual(str(CURRENT_SEMVER.bump_minor()), "0.5.0")
-        self.assertEqual(str(CURRENT_SEMVER.bump_major()), "1.0.0")
+        self.assertEqual(str(CURRENT_SEMVER.bump_patch()), "1.0.1")
+        self.assertEqual(str(CURRENT_SEMVER.bump_minor()), "1.1.0")
+        self.assertEqual(str(CURRENT_SEMVER.bump_major()), "2.0.0")
         self.assertFalse(SemanticVersion.is_valid("01.2.0"))
-        self.assertEqual(get_version_metadata()["version"], "0.4.0")
+        meta = get_version_metadata()
+        self.assertEqual(meta["version"], "1.0.0")
+        self.assertFalse(meta["is_initial_development"])
 
 
 if __name__ == "__main__":

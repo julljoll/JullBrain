@@ -5,7 +5,7 @@ description: Pipeline maestro para convertir PDFs de leyes y normativas venezola
 
 # 📄 JullBrain — Conversor PDF a RAG 100% IBM CPU-Only (`jullbrain/transforms/docling_converter.py`)
 
-Este skill gobierna el pipeline de conversión documental de **JullBrain v0.4.0** operado desde **Google Antigravity**.
+Este skill gobierna el pipeline de conversión documental de **JullBrain v1.0.0** operado desde **Google Antigravity**.
 
 ## 1. Arquitectura `RAG/` y Ejecución CPU-Only
 - `CUDA_VISIBLE_DEVICES=""` y `AcceleratorOptions(device=AcceleratorDevice.CPU)` obligatorio en [`cpu_profiler.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/runtime/cpu_profiler.py) y [`docling_converter.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/docling_converter.py).

@@ -6,6 +6,19 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
+## [1.0.0] - 2026-12-02
+
+### 🚀 Primera Versión Pública Estable (`MAJOR` — Regla 5 de SemVer 2.0.0)
+- **Definición y Estabilización de la API Pública (`is_initial_development: false`, `Development Status :: 5 - Production/Stable`):**
+  - Incremento a `1.0.0` (`v1.0.0`) conforme a la **Regla 5 de Semantic Versioning 2.0.0** (`https://semver.org/`), declarando estable la superficie pública de [`jullbrain/version.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/version.py) (`PUBLIC_API_DECLARATION`: 9 dominios `jullbrain.*`, 8 contratos IBM DPK, 21 endpoints REST Zero-Trust y 9 flags CLI).
+- **Sistema Visual Corporativo y Rediseño UX/UI (`Blanco + Paleta Corporativa`):**
+  - Aplicación integral de la paleta corporativa (`#29A99F`, `#28A872`, `#288AA8`, `#28A847`, `#2861A8`) en la interfaz web **OpenRAG Workspace** (`/ui`), la consola terminal TUI Rich ([`jullbrain/interfaces/cli.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/cli.py), [`cpu_profiler.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/runtime/cpu_profiler.py)), el lanzador Windows ([`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat)) y los **12 diagramas SVG vigentes** en `docs/` (tema Blanco + paleta corporativa, contraste WCAG verificado y cero solapamientos).
+  - Rediseño UX/UI completo de [`docs/jullbrain_architecture.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_architecture.svg), [`docs/jullbrain_pipeline_tecnologico.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_pipeline_tecnologico.svg) e [`docs/intervencion_ia_caso_penal.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/intervencion_ia_caso_penal.svg) alineados al 100% con la arquitectura CPU-Only (`Local Windows` + `OCI Always Free ARM64 Podman`).
+- **Depuración de Activos Obsoletos:**
+  - Eliminación de 7 diagramas SVG duplicados/heredados de la arquitectura `V3.0` (`docs/jullbrain_arquitectura_*.svg`) y actualización de enlaces en [`docs/ARCHITECTURE.md`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/ARCHITECTURE.md).
+
+---
+
 ## [0.4.0] - 2026-12-01
 
 ### ✨ Añadido (Added) — Incremento `MINOR` según SemVer 2.0.0

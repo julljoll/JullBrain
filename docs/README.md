@@ -1,4 +1,4 @@
-# 📚 Centro de Documentación — JullBrain & UMIF `v0.4.0`
+# 📚 Centro de Documentación — JullBrain & UMIF `v1.0.0`
 
 > **Stack IA Exclusivo IBM (CPU-Only):** `IBM Docling (CPU)` · `IBM Data Prep Kit (DPK)` · `IBM Granite 3.3 8B` · `IBM Granite Embedding 311M Multilingual R2 (768d)` · `IBM Granite Guardian 3.2/3.3 (6D)` · `IBM OpenRAG Workspace (/ui)`
 > **Únicos 2 Entornos:** **1. Local (Windows CPU)** · **2. Oracle Cloud Always Free Tier (`VM.Standard.A1.Flex` ARM64)**
@@ -11,7 +11,7 @@
 | :--- | :--- |
 | [`Idea-Principal/CANONICO.md`](file:///c:/VS%20CODE/CODIGO/JullBrain/Idea-Principal/CANONICO.md) | Documento Canónico Maestro (UMIF, marco legal venezolano, estándares ISO/NIST, Workspace OpenRAG y campos `.bat`). |
 | [`README.md`](file:///c:/VS%20CODE/CODIGO/JullBrain/README.md) | Guía ejecutiva, flujo anti-alucinación y arranque rápido Local / OCI Always Free. |
-| [`docs/CHANGELOG.md`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/CHANGELOG.md) | Historial de versiones bajo Semantic Versioning 2.0.0 (`v0.4.0`). |
+| [`docs/CHANGELOG.md`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/CHANGELOG.md) | Historial de versiones bajo Semantic Versioning 2.0.0 (`v1.0.0`). |
 
 ---
 

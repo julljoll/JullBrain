@@ -1,10 +1,10 @@
-# Manual Técnico — JullBrain `v0.4.0` (100% IBM · CPU-Only)
+# Manual Técnico — JullBrain `v1.0.0` (100% IBM · CPU-Only)
 
 ---
 
 ## 🏛️ 1. Arquitectura del Sistema
 
-**JullBrain & UMIF `v0.4.0`** es una plataforma soberana de Inteligencia Documental Jurídica e Informática Forense diseñada exclusivamente para **1. Local (Windows CPU)** y **2. Oracle Cloud Always Free Tier (`VM.Standard.A1.Flex` ARM64 CPU-Only con Podman)**.
+**JullBrain & UMIF `v1.0.0`** es una plataforma soberana de Inteligencia Documental Jurídica e Informática Forense diseñada exclusivamente para **1. Local (Windows CPU)** y **2. Oracle Cloud Always Free Tier (`VM.Standard.A1.Flex` ARM64 CPU-Only con Podman)**.
 
 ### Componentes Principales:
 
@@ -39,7 +39,7 @@
 
 ---
 
-## 📊 3. Presupuesto de Recursos y Gobernanza IBM (`v0.4.0`)
+## 📊 3. Presupuesto de Recursos y Gobernanza IBM (`v1.0.0`)
 
 | Entorno | Perfil | Límites / Hilos CPU | Modo OpenRAG por Defecto |
 | :--- | :--- | :--- | :--- |

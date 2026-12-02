@@ -5,7 +5,7 @@ description: Skill especializado en jullbrain/transforms/legalizer.py y legal_ch
 
 # ⚖️ JullBrain — Analizador de Jerarquía Legal Venezolana (`legalizer.py` & `legal_chunker.py`)
 
-Gobierna [`jullbrain/transforms/legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legalizer.py) y [`jullbrain/transforms/legal_chunker.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legal_chunker.py) en **JullBrain v0.4.0**.
+Gobierna [`jullbrain/transforms/legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legalizer.py) y [`jullbrain/transforms/legal_chunker.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legal_chunker.py) en **JullBrain v1.0.0**.
 
 ## 1. Reglas de Espejo Documental y Anti-Alucinación
 1. **Limpieza de Encabezados Repetidos de Gaceta Oficial (`strip_repeated_running_headers`)**: elimina cabeceras repetidas entre saltos de página sin suprimir contenido normativo.

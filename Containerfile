@@ -1,12 +1,12 @@
 # ==============================================================================
-# JullBrain v0.4.0 — Containerfile Oracle Cloud Always Free Tier (ARM64/x86_64 CPU-Only)
+# JullBrain v1.0.0 — Containerfile Oracle Cloud Always Free Tier (ARM64/x86_64 CPU-Only)
 # Stack Exclusivo IBM (Docling CPU + DPK + Granite 3.3 + Embedding R2 + Guardian + OpenRAG)
 # ==============================================================================
 FROM docker.io/library/python:3.12-slim
 
 LABEL maintainer="Jullierms (Jull) — JullBrain Legal-RAG"
 LABEL org.opencontainers.image.title="JullBrain Legal-RAG (IBM Stack CPU-Only)"
-LABEL org.opencontainers.image.version="0.4.0"
+LABEL org.opencontainers.image.version="1.0.0"
 LABEL org.opencontainers.image.vendor="JullBrain"
 LABEL io.containers.autoupdate="local"
 

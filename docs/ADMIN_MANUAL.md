@@ -1,4 +1,4 @@
-# Manual de Administración y Operaciones — JullBrain `v0.4.0`
+# Manual de Administración y Operaciones — JullBrain `v1.0.0`
 
 > **Stack IA:** Exclusivamente **IBM** (`IBM Docling` CPU-Only · `IBM DPK` · `IBM Granite 3.3 8B` · `IBM Granite Embedding 311M Multilingual R2` · `IBM Granite Guardian 3.2/3.3` · `IBM OpenRAG`)
 > **Agente de Ingeniería:** Exclusivamente **Google Antigravity**

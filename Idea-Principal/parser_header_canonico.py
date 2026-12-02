@@ -1,5 +1,5 @@
 """
-parser_header_canonico.py — Validador del Encabezado Canónico de JullBrain & UMIF v0.4.0
+parser_header_canonico.py — Validador del Encabezado Canónico de JullBrain & UMIF v1.0.0
 Verifica que los archivos `.bat` contengan todos los campos obligatorios del estándar
 canónico oficial, utilicen exclusivamente Google Antigravity + tecnología IBM (CPU-Only),
 no mencionen tecnologías prohibidas ni dependencias GPU, y estén codificados en UTF-8
@@ -77,7 +77,7 @@ def parse_bat_header(filepath: str | Path) -> Dict[str, str]:
 
 
 def validate_bat_header(filepath: str | Path) -> List[str]:
-    """Valida que el encabezado cumpla con el estándar canónico v0.4.0."""
+    """Valida que el encabezado cumpla con el estándar canónico v1.0.0."""
     errors: List[str] = []
     parsed = parse_bat_header(filepath)
 

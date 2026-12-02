@@ -5,7 +5,7 @@ description: Skill para validator.py, audit_logger.py y guardian_guardrail.py de
 
 # 🛡️ JullBrain — Validador Forense y Ciberseguridad IBM (`jullbrain/transforms/validator.py` · `jullbrain/security/`)
 
-Integra validación documental (Principio 10: Error Cero) con ciberseguridad forense IBM en **JullBrain v0.4.0**.
+Integra validación documental (Principio 10: Error Cero) con ciberseguridad forense IBM en **JullBrain v1.0.0**.
 
 1. **Doble Validación Cruzada ([`validator.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/validator.py))**: `validate_md_file()` + `cross_validate_against_pdf()` (PyMuPDF).
 2. **Cadena Inmutable `HMAC-SHA256` ([`audit_logger.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/audit_logger.py))**: registros en `logs/audit_forensic.jsonl`, verificación `verify_log_integrity()`, sellado `seal_and_verify_model_vault()` y magic bytes `%PDF-`.

@@ -5,7 +5,7 @@ description: Skill para jullbrain/transforms/metadata_extractor.py de JullBrain.
 
 # 🏛️ JullBrain — Extractor de Metadata Legal y Forense (`metadata_extractor.py`)
 
-Gobierna [`jullbrain/transforms/metadata_extractor.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/metadata_extractor.py) en **JullBrain v0.4.0**.
+Gobierna [`jullbrain/transforms/metadata_extractor.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/metadata_extractor.py) en **JullBrain v1.0.0**.
 
 ## Reglas de Extracción y Trazabilidad
 1. **Hash Criptográfico Obligatorio (`SHA-256`)** del PDF original en `RAG/datos_brutos/`.

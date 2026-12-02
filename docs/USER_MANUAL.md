@@ -1,4 +1,4 @@
-# Manual de Usuario — JullBrain & UMIF `v0.4.0` (IBM OpenRAG Workspace)
+# Manual de Usuario — JullBrain & UMIF `v1.0.0` (IBM OpenRAG Workspace)
 
 > **Principio Rector:** *"El sistema acelera, nunca decide ni sustituye el criterio jurisdiccional."*
 > **Stack IA:** Exclusivamente **IBM** (`IBM Docling CPU-Only` · `IBM DPK` · `IBM Granite 3.3 8B` · `IBM Granite Embedding 311M Multilingual R2` · `IBM Granite Guardian 6D` · `IBM OpenRAG Workspace`)

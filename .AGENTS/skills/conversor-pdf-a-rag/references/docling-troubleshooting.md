@@ -1,4 +1,4 @@
-# IBM Docling (CPU-Only) — Guía de Troubleshooting para JullBrain `v0.4.0`
+# IBM Docling (CPU-Only) — Guía de Troubleshooting para JullBrain `v1.0.0`
 
 > **Entorno Local (Windows CPU) y Oracle Cloud Always Free Tier (`VM.Standard.A1.Flex`)**: JullBrain ejecuta `IBM Docling` exclusivamente en procesador (**CPU-Only**, `CUDA_VISIBLE_DEVICES=""`) con afinidad dinámica de hilos y pesos locales en `RAG/modelos_ia/docling`.
 
