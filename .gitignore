@@ -1,8 +1,8 @@
 # ==============================================================================
-# JullBrain v0.2.0 — Reglas de Exclusión Git
+# JullBrain v1.0.0 — Reglas de Exclusión Git (Compatibles con GitHub <= 100 MB)
 # ==============================================================================
 
-# Entorno Virtual Python
+# Entorno Virtual Python (contiene binarios > 100 MB rechazados por GitHub)
 docling_env/
 venv/
 .venv/
@@ -10,17 +10,12 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Variables de entorno y secretos
+# Variables de entorno y secretos privados
 .env
 *.pem
 *.key
 
-# Logs y reportes de sesión
-logs/
-*.log
-pipeline_report_*.json
-
-# Pesos binarios de Modelos IA Locales (se preservan los directorios con .gitkeep)
+# Pesos binarios pesados de Modelos IA Locales (se preservan manifiestos y .gitkeep)
 RAG/modelos_ia/**/*.bin
 RAG/modelos_ia/**/*.safetensors
 RAG/modelos_ia/**/*.gguf
@@ -30,13 +25,7 @@ RAG/modelos_ia/**/*.pth
 RAG/modelos_ia/huggingface/hub/
 RAG/modelos_ia/ollama/blobs/
 
-# Bases de datos dinámicas locales
-RAG/notebooks_db/*
-!RAG/notebooks_db/.gitkeep
-RAG/lightrag_db/*
-!RAG/lightrag_db/.gitkeep
-
-# Archivos del Sistema Operativo / IDE
+# Archivos temporales del Sistema Operativo / IDE
 .DS_Store
 Thumbs.db
 *.swp
