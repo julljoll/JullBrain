@@ -36,9 +36,9 @@ if %errorlevel% neq 0 (
 
 :: ── FASE 2: Interfaz Gráfica (Colores ANSI y Arte ASCII JullBrain) ──
 for /F "tokens=1,2 delims=#" %%a in ('"prompt #$H#$E# & echo on & for %%b in (1) do rem"') do set "ESC=%%b"
-set "COLOR_H1=%ESC%[1;33m"
-set "COLOR_TXT=%ESC%[1;32m"
-set "COLOR_CYAN=%ESC%[1;36m"
+set "COLOR_H1=%ESC%[1;38;2;41;169;159m"
+set "COLOR_TXT=%ESC%[1;38;2;40;168;114m"
+set "COLOR_CYAN=%ESC%[1;38;2;40;138;168m"
 set "COLOR_ERR=%ESC%[1;31m"
 set "COLOR_RESET=%ESC%[0m"
 

@@ -49,13 +49,20 @@ from jullbrain.security.audit_logger import compute_file_sha256, default_audit_l
 from jullbrain.transforms.docling_converter import get_pdf_page_count
 from jullbrain.version import __version__
 
+THEME_BG = "#081118"
+THEME_TEAL = "#29A99F"
+THEME_EMERALD = "#28A872"
+THEME_CERULEAN = "#288AA8"
+THEME_GREEN = "#28A847"
+THEME_COBALT = "#2861A8"
+
 
 class JullBrainOrquestador:
     """Orquestador terminal principal para JullBrain & UMIF."""
 
     def __init__(self) -> None:
         ensure_rag_directories()
-        self.console = Console(style="on #12161A", force_terminal=True, force_interactive=True)
+        self.console = Console(style=f"on {THEME_BG}", force_terminal=True, force_interactive=True)
         self.config = load_pipeline_config()
         self.entorno = detect_runtime_env()
         self.host_info: Dict[str, Any] = {}
@@ -66,7 +73,7 @@ class JullBrainOrquestador:
             self.host_info = cpu_profiler.mostrar_diagnostico_cpu(self.console)
             vault_info = default_audit_logger.seal_and_verify_model_vault()
             status_vault = vault_info.get("status", "UNKNOWN")
-            color = "bold green" if vault_info.get("valid", False) else "bold red"
+            color = f"bold {THEME_GREEN}" if vault_info.get("valid", False) else "bold red"
             self.console.print(
                 f"  [{color}]🔒 Bóveda Criptográfica IBM (RAG/modelos_ia): {status_vault} "
                 f"({vault_info.get('total_artifacts', 0)} artefactos verificados con SHA-256)[/]\n"
@@ -83,41 +90,41 @@ class JullBrainOrquestador:
    | |_| | |_| | | | | |_) | | | (_| | | | | |                                             
     \___/ \__,_|_|_| |____/|_|  \__,_|_|_| |_|                                             
   ========================================================================================="""
-        self.console.print(f"[bold #FECF06]{banner_ascii}[/]")
+        self.console.print(f"[bold {THEME_TEAL}]{banner_ascii}[/]")
         self.console.print(
-            f"\n[bold #FECF06]   JullBrain & UMIF Legal-RAG — Versión v{__version__} "
-            f"(Entorno: {self.entorno.upper()} | 100% IBM CPU-Only)[/]"
+            f"\n[bold {THEME_CERULEAN}]   JullBrain & UMIF Legal-RAG — Versión v{__version__} "
+            f"[{THEME_TEAL}](Entorno: {self.entorno.upper()} | 100% IBM CPU-Only)[/][/]"
         )
         self.console.print(
-            """
-[#00FF41]   Laboratorio Móvil de IA Local e Informática Forense (Descongestión Judicial)
-   Desarrollado por: Jull Ortiz — Abogado & Diseñador UX/UI LegalTech & Forense Digital
+            f"""
+[{THEME_EMERALD}]   Laboratorio Móvil de IA Local e Informática Forense (Descongestión Judicial)
+   Desarrollado por: [{THEME_TEAL}]Jull Ortiz — Abogado & Diseñador UX/UI LegalTech & Forense Digital[/]
 
-   Stack IBM    : IBM Docling (CPU-Only) + IBM DPK + Granite 3.3 + Granite Embedding R2 + Guardian 6D
-   Workspace    : IBM OpenRAG Cuadernos (Estilo AnythingLLM) -> http://127.0.0.1:8080/ui
-   Despliegue   : Local (Windows CPU) | Oracle Cloud Always Free Tier (VM.Standard.A1.Flex ARM64)
-   Licencia     : Apache 2.0 — Web Oficial: http://www.sha256.us/[/]
-[bold #FECF06]  =========================================================================================[/]\n"""
+   [{THEME_TEAL}]Stack IBM[/]    : IBM Docling (CPU-Only) + IBM DPK + Granite 3.3 + Granite Embedding R2 + Guardian 6D
+   [{THEME_TEAL}]Workspace[/]    : IBM OpenRAG Cuadernos (Estilo AnythingLLM) -> http://127.0.0.1:8080/ui
+   [{THEME_TEAL}]Despliegue[/]   : Local (Windows CPU) | Oracle Cloud Always Free Tier (VM.Standard.A1.Flex ARM64)
+   [{THEME_TEAL}]Licencia[/]     : Apache 2.0 — Web Oficial: http://www.sha256.us/[/]
+[bold {THEME_TEAL}]  =========================================================================================[/]\n"""
         )
 
     def mostrar_menu(self) -> str:
         """Muestra el menú de operaciones y solicita opción al usuario."""
-        self.console.print("[bold #FECF06]  SELECCIONE UNA OPCIÓN DEL CENTRO DE OPERACIONES JULLBRAIN:[/]\n")
-        self.console.print("    [bold #00FF00][1][/] [white]Ver Estado del Núcleo ./RAG/ (Documentos Brutos vs Procesados)[/]")
-        self.console.print("    [bold #00FF41][2][/] [white]Convertir UN Archivo Específico con IBM Docling CPU (Modo Seguro)[/]")
-        self.console.print("    [bold #00FF41][3][/] [white]Convertir Todos los Archivos Pendientes (Secuencial CPU-Only)[/]")
-        self.console.print("    [bold #00FF41][4][/] [white]Verificación QA de Integridad Cruzada (PDF vs Markdown)[/]")
-        self.console.print("    [bold #00FF41][5][/] [white]Verificar / Generar Embeddings IBM Granite Multilingual R2 (768d)[/]")
-        self.console.print("    [bold #00FF41][6][/] [white]Solo Post-Procesado Legal (IBM DPK + Legalizer + Frontmatter OKF)[/]")
-        self.console.print("    [bold #00FF41][7][/] [white]Ejecutar Suite Exhaustiva de QA Testing & Ciberseguridad Offline[/]")
-        self.console.print("    [bold #00FF41][8][/] [white]Sellar Bóveda Local de Modelos IBM (RAG/modelos_ia) y Limpiar Caché[/]")
-        self.console.print("    [bold #FECF06][9][/] [white]Ver Registro Forense Criptográfico (logs/audit_forensic.jsonl)[/]")
-        self.console.print("    [bold #00FF41][10][/] [cyan]Iniciar Interfaz Web OpenRAG Workspace (Cuadernos estilo AnythingLLM :8080/ui)[/]")
-        self.console.print("    [bold #00FF41][0][/] [dim white]Salir[/]\n")
-        self.console.print("[bold #FECF06]  =========================================================================================[/]")
+        self.console.print(f"[bold {THEME_TEAL}]  SELECCIONE UNA OPCIÓN DEL CENTRO DE OPERACIONES JULLBRAIN:[/]\n")
+        self.console.print(f"    [bold {THEME_EMERALD}][1][/] [white]Ver Estado del Núcleo ./RAG/ (Documentos Brutos vs Procesados)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][2][/] [white]Convertir UN Archivo Específico con IBM Docling CPU (Modo Seguro)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][3][/] [white]Convertir Todos los Archivos Pendientes (Secuencial CPU-Only)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][4][/] [white]Verificación QA de Integridad Cruzada (PDF vs Markdown)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][5][/] [white]Verificar / Generar Embeddings IBM Granite Multilingual R2 (768d)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][6][/] [white]Solo Post-Procesado Legal (IBM DPK + Legalizer + Frontmatter OKF)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][7][/] [white]Ejecutar Suite Exhaustiva de QA Testing & Ciberseguridad Offline[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][8][/] [white]Sellar Bóveda Local de Modelos IBM (RAG/modelos_ia) y Limpiar Caché[/]")
+        self.console.print(f"    [bold {THEME_CERULEAN}][9][/] [white]Ver Registro Forense Criptográfico (logs/audit_forensic.jsonl)[/]")
+        self.console.print(f"    [bold {THEME_TEAL}][10][/] [{THEME_TEAL}]Iniciar Interfaz Web OpenRAG Workspace (Cuadernos estilo AnythingLLM :8080/ui)[/]")
+        self.console.print(f"    [bold {THEME_COBALT}][0][/] [dim white]Salir[/]\n")
+        self.console.print(f"[bold {THEME_TEAL}]  =========================================================================================[/]")
 
         return Prompt.ask(
-            "  [bold #FECF06]Ingrese el número de la opción deseada [0-10][/]",
+            f"  [bold {THEME_TEAL}]Ingrese el número de la opción deseada [0-10][/]",
             choices=[str(i) for i in range(11)],
             default="10",
         )
@@ -168,14 +175,15 @@ class JullBrainOrquestador:
 
         tabla = Table(
             title="📂 Núcleo ./RAG/ — Estado de Documentos Jurídicos (datos_brutos → Informacion_docling_rag)",
-            title_style="bold #FECF06",
+            title_style=f"bold {THEME_TEAL}",
+            border_style=THEME_COBALT,
             box=box.ROUNDED,
-            header_style="bold cyan",
+            header_style=f"bold {THEME_TEAL}",
         )
-        tabla.add_column("#", justify="center", style="cyan", width=4)
+        tabla.add_column("#", justify="center", style=THEME_CERULEAN, width=4)
         tabla.add_column("Categoría", style="bold white", width=18)
         tabla.add_column("Documento Fuente", style="white")
-        tabla.add_column("Tipo", justify="center", style="yellow", width=8)
+        tabla.add_column("Tipo", justify="center", style=THEME_EMERALD, width=8)
         tabla.add_column("Págs", justify="center", style="dim white", width=6)
         tabla.add_column("Estado de Conversión", justify="center", width=22)
 
@@ -183,7 +191,7 @@ class JullBrainOrquestador:
         for item in archivos:
             if item["convertido"]:
                 total_convertidos += 1
-                estado_str = "[bold green]🟢 Ya convertido [OK][/]"
+                estado_str = f"[bold {THEME_GREEN}]🟢 Ya convertido [OK][/]"
             else:
                 estado_str = "[bold yellow]🔴 Pendiente [..][/]"
             tabla.add_row(
@@ -200,8 +208,8 @@ class JullBrainOrquestador:
         resumen = Text()
         resumen.append("\n  Resumen del Núcleo RAG: ", style="bold")
         resumen.append(f"{len(archivos)} documentos totales  |  ", style="white")
-        resumen.append(f"{total_convertidos} convertidos  |  ", style="bold green")
-        resumen.append(f"{pendientes} pendientes\n", style="bold yellow" if pendientes > 0 else "bold green")
+        resumen.append(f"{total_convertidos} convertidos  |  ", style=f"bold {THEME_EMERALD}")
+        resumen.append(f"{pendientes} pendientes\n", style="bold yellow" if pendientes > 0 else f"bold {THEME_GREEN}")
         self.console.print(resumen)
         return archivos
 
@@ -211,7 +219,7 @@ class JullBrainOrquestador:
             self.console.print(f"[bold red][ERROR] El archivo no existe: {archivo}[/]")
             return False
 
-        self.console.print(f"\n[bold cyan]─── Conversión Forense IBM Docling (CPU-Only): {archivo.name} ───[/]")
+        self.console.print(f"\n[bold {THEME_TEAL}]─── Conversión Forense IBM Docling (CPU-Only): {archivo.name} ───[/]")
         sha_antes = compute_file_sha256(archivo)
         inicio = datetime.now()
         cmd = [sys.executable, str(BASE_DIR / "convert_normativas.py"), "--single-file", str(archivo)]
@@ -240,7 +248,7 @@ class JullBrainOrquestador:
             self.console.print("[bold red]  [ALERTA FORENSE CRÍTICA] El archivo fuente fue alterado.[/]")
             return False
         if resultado.returncode == 0:
-            self.console.print(f"  [bold green]✅ Conversión completada en {duracion:.2f}s (Espejo Documental OK).[/]\n")
+            self.console.print(f"  [bold {THEME_EMERALD}]✅ Conversión completada en {duracion:.2f}s (Espejo Documental OK).[/]\n")
             return True
         self.console.print(f"  [bold red]❌ Error en conversión (código {resultado.returncode}).[/]\n")
         return False
@@ -265,15 +273,15 @@ class JullBrainOrquestador:
     def _convertir_todos_pendientes(self) -> None:
         pendientes = [a for a in self.escanear_archivos() if not a["convertido"]]
         if not pendientes:
-            self.console.print("[bold green]✅ No hay archivos pendientes.[/]\n")
+            self.console.print(f"[bold {THEME_GREEN}]✅ No hay archivos pendientes.[/]\n")
             return
-        if not Confirm.ask(f"Se detectaron [bold cyan]{len(pendientes)}[/] pendientes. ¿Convertir en CPU secuencialmente?"):
+        if not Confirm.ask(f"Se detectaron [bold {THEME_TEAL}]{len(pendientes)}[/] pendientes. ¿Convertir en CPU secuencialmente?"):
             return
 
         exitos = fallos = 0
         with Progress(
             SpinnerColumn(),
-            TextColumn("[bold cyan]{task.description}"),
+            TextColumn(f"[bold {THEME_TEAL}]{{task.description}}"),
             BarColumn(),
             MofNCompleteColumn(),
             TimeRemainingColumn(),
@@ -287,7 +295,7 @@ class JullBrainOrquestador:
                 else:
                     fallos += 1
                 progress.advance(tarea)
-        self.console.print(f"\n[bold green]Proceso finalizado: {exitos} exitosos, {fallos} errores.[/]\n")
+        self.console.print(f"\n[bold {THEME_EMERALD}]Proceso finalizado: {exitos} exitosos, {fallos} errores.[/]\n")
 
     def _ver_audit_log(self, ultimas: int = 20) -> None:
         lineas = list(reversed(default_audit_logger.read_recent_events(limit=ultimas)))
@@ -299,14 +307,15 @@ class JullBrainOrquestador:
 
         tabla = Table(
             title=f"📜 Cadena Criptográfica HMAC-SHA256 (`logs/audit_forensic.jsonl` — {integrity['status']})",
-            title_style="bold #FECF06",
+            title_style=f"bold {THEME_TEAL}",
+            border_style=THEME_COBALT,
             box=box.ROUNDED,
-            header_style="bold cyan",
+            header_style=f"bold {THEME_TEAL}",
         )
         tabla.add_column("Timestamp (UTC)", style="dim white", width=20)
         tabla.add_column("Evento / Archivo", style="bold white")
-        tabla.add_column("HMAC-SHA256", style="cyan", width=18)
-        tabla.add_column("Actor", style="green", width=18)
+        tabla.add_column("HMAC-SHA256", style=THEME_CERULEAN, width=18)
+        tabla.add_column("Actor", style=THEME_EMERALD, width=18)
 
         for e in lineas:
             ts = str(e.get("timestamp_utc", ""))[:19].replace("T", " ")
@@ -317,20 +326,20 @@ class JullBrainOrquestador:
 
         self.console.print(tabla)
         self.console.print(
-            f"Integridad de cadena: [bold {'green' if integrity['valid'] else 'red'}]{integrity['status']}[/] "
+            f"Integridad de cadena: [bold {THEME_GREEN if integrity['valid'] else 'red'}]{integrity['status']}[/] "
             f"(Total eventos: {integrity['total_events']})\n"
         )
 
     def _ejecutar_subproceso(self, cmd: List[str], titulo: str) -> int:
-        self.console.rule(f"[bold cyan]{titulo}[/]")
+        self.console.rule(f"[bold {THEME_TEAL}]{titulo}[/]", style=THEME_COBALT)
         res = subprocess.run(cmd, cwd=str(BASE_DIR))
-        self.console.rule()
+        self.console.rule(style=THEME_COBALT)
         return res.returncode
 
     def _iniciar_workspace_web(self) -> None:
         port = get_server_port()
         self.console.print(
-            f"\n[bold green][OPENRAG WORKSPACE] Iniciando interfaz estilo AnythingLLM en http://127.0.0.1:{port}/ui[/]"
+            f"\n[bold {THEME_EMERALD}][OPENRAG WORKSPACE] Iniciando interfaz estilo AnythingLLM en http://127.0.0.1:{port}/ui[/]"
         )
         self.console.print("[dim]Presione Ctrl+C para detener el servidor y regresar al menú.[/]\n")
         try:
@@ -375,13 +384,13 @@ class JullBrainOrquestador:
             )
             pyc = cleanup.purge_pycache()
             cc = cleanup.purge_conversion_cache()
-            self.console.print(f"[green][OK] Caché depurada: {pyc} __pycache__, {cc} artefactos temporales.[/]\n")
+            self.console.print(f"[{THEME_EMERALD}][OK] Caché depurada: {pyc} __pycache__, {cc} artefactos temporales.[/]\n")
         elif opcion == "9":
             self._ver_audit_log(ultimas=25)
         elif opcion == "10":
             self._iniciar_workspace_web()
         elif opcion == "0":
-            self.console.print("[bold green]  Sesión de JullBrain finalizada de forma segura.[/]")
+            self.console.print(f"[bold {THEME_EMERALD}]  Sesión de JullBrain finalizada de forma segura.[/]")
             sys.exit(0)
 
     def ejecutar(self) -> None:

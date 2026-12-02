@@ -1,32 +1,32 @@
-<svg width="100%" height="100%" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" style="font-family: 'Consolas', 'Courier New', sans-serif; background-color: #080b12;">
+<svg width="100%" height="100%" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" style="font-family: 'Consolas', 'Courier New', sans-serif; background-color: #081118;">
   <title>JullBrain V3.0 — Diapositiva 1: Visión General &amp; Mapa Ejecutivo de Capas</title>
 
   <defs>
     <!-- Gradientes de Fondo y Tarjetas -->
     <linearGradient id="gradHeader" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#161c27" />
-      <stop offset="50%" stop-color="#241e07" />
-      <stop offset="100%" stop-color="#161c27" />
+      <stop offset="0%" stop-color="#132330" />
+      <stop offset="50%" stop-color="#0B2E2C" />
+      <stop offset="100%" stop-color="#132330" />
     </linearGradient>
 
     <linearGradient id="gradCardDark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0e1726" />
-      <stop offset="100%" stop-color="#121a29" />
+      <stop offset="0%" stop-color="#0E1A24" />
+      <stop offset="100%" stop-color="#132330" />
     </linearGradient>
 
     <linearGradient id="gradCardGold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#241e07" />
-      <stop offset="100%" stop-color="#151206" />
+      <stop offset="0%" stop-color="#0B2E2C" />
+      <stop offset="100%" stop-color="#071D1C" />
     </linearGradient>
 
     <linearGradient id="gradCardCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#051c2c" />
-      <stop offset="100%" stop-color="#0a2b42" />
+      <stop offset="0%" stop-color="#0B2A36" />
+      <stop offset="100%" stop-color="#10384A" />
     </linearGradient>
 
     <linearGradient id="gradCardGreen" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0b2416" />
-      <stop offset="100%" stop-color="#06140b" />
+      <stop offset="0%" stop-color="#0B2E21" />
+      <stop offset="100%" stop-color="#071D15" />
     </linearGradient>
 
     <!-- Filtro de Sombra -->
@@ -36,219 +36,219 @@
 
     <!-- Marcadores de Flechas -->
     <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#00FF41" />
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#28A872" />
     </marker>
     <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#FECF06" />
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#29A99F" />
     </marker>
     <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#00CFFF" />
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#288AA8" />
     </marker>
   </defs>
 
   <!-- HEADER BAR -->
-  <rect x="40" y="30" width="1840" height="90" rx="14" fill="url(#gradHeader)" stroke="#FECF06" stroke-width="2" filter="url(#shadow)" />
+  <rect x="40" y="30" width="1840" height="90" rx="14" fill="url(#gradHeader)" stroke="#29A99F" stroke-width="2" filter="url(#shadow)" />
   
-  <text x="70" y="68" font-size="24" font-weight="bold" fill="#FECF06" letter-spacing="0.5">JULLBRAIN LEGAL-RAG — V3.0 ENTERPRISE</text>
-  <text x="70" y="94" font-size="14" fill="#00FF41">Visión General y Mapa Ejecutivo de Capas del Pipeline Dual: Local Air-Gapped + Google Colab GPU</text>
+  <text x="70" y="68" font-size="24" font-weight="bold" fill="#29A99F" letter-spacing="0.5">JULLBRAIN LEGAL-RAG — V3.0 ENTERPRISE</text>
+  <text x="70" y="94" font-size="14" fill="#28A872">Visión General y Mapa Ejecutivo de Capas del Pipeline Dual: Local Air-Gapped + Google Colab GPU</text>
 
   <!-- Pill de Diapositiva -->
-  <rect x="1650" y="52" width="200" height="46" rx="23" fill="#241e07" stroke="#FECF06" stroke-width="1.5" />
-  <text x="1750" y="80" text-anchor="middle" font-size="14" font-weight="bold" fill="#FECF06">Diapositiva 1 / 7</text>
+  <rect x="1650" y="52" width="200" height="46" rx="23" fill="#0B2E2C" stroke="#29A99F" stroke-width="1.5" />
+  <text x="1750" y="80" text-anchor="middle" font-size="14" font-weight="bold" fill="#29A99F">Diapositiva 1 / 7</text>
 
   <!-- LIMITE ENTORNO VIRTUAL NATIVO -->
-  <rect x="40" y="145" width="1840" height="630" rx="16" fill="#0b0e17" stroke="#253246" stroke-width="2" stroke-dasharray="8,4" filter="url(#shadow)"/>
-  <text x="70" y="175" font-size="14" font-weight="bold" fill="#FECF06">ENTORNO NATIVO AISLADO — docling_env (Python 3.12 · IBM Docling + PyTorch + Granite Embedding R2 + Colab GPU)</text>
+  <rect x="40" y="145" width="1840" height="630" rx="16" fill="#0E1A24" stroke="#1E3748" stroke-width="2" stroke-dasharray="8,4" filter="url(#shadow)"/>
+  <text x="70" y="175" font-size="14" font-weight="bold" fill="#29A99F">ENTORNO NATIVO AISLADO — docling_env (Python 3.12 · IBM Docling + PyTorch + Granite Embedding R2 + Colab GPU)</text>
 
   <!-- 5 CAPAS PRINCIPALES DEL PIPELINE -->
 
   <!-- CAPA 1: Control Dual & Web Center -->
   <g transform="translate(70, 200)" filter="url(#shadow)">
-    <rect width="320" height="540" rx="14" fill="url(#gradCardGold)" stroke="#FECF06" stroke-width="2"/>
-    <rect x="15" y="15" width="290" height="35" rx="8" fill="#382d03" />
-    <text x="160" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#FECF06">CAPA 1: CONTROL DUAL &amp; WEB</text>
+    <rect width="320" height="540" rx="14" fill="url(#gradCardGold)" stroke="#29A99F" stroke-width="2"/>
+    <rect x="15" y="15" width="290" height="35" rx="8" fill="#113F3C" />
+    <text x="160" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#29A99F">CAPA 1: CONTROL DUAL &amp; WEB</text>
     
     <!-- Subbloques -->
-    <rect x="20" y="65" width="280" height="110" rx="8" fill="#121824" stroke="#FECF06" stroke-width="1"/>
-    <text x="35" y="90" font-size="12" font-weight="bold" fill="#FECF06">orquestador_JullBrain.bat</text>
-    <text x="35" y="112" font-size="10" fill="#00FF41">• Menú CMD 9 opciones</text>
-    <text x="35" y="128" font-size="10" fill="#00FF41">• Activa entorno docling_env</text>
-    <text x="35" y="144" font-size="10" fill="#00FF41">• Auto-launch http://localhost:8050</text>
+    <rect x="20" y="65" width="280" height="110" rx="8" fill="#132330" stroke="#29A99F" stroke-width="1"/>
+    <text x="35" y="90" font-size="12" font-weight="bold" fill="#29A99F">orquestador_JullBrain.bat</text>
+    <text x="35" y="112" font-size="10" fill="#28A872">• Menú CMD 9 opciones</text>
+    <text x="35" y="128" font-size="10" fill="#28A872">• Activa entorno docling_env</text>
+    <text x="35" y="144" font-size="10" fill="#28A872">• Auto-launch http://localhost:8050</text>
 
-    <rect x="20" y="190" width="280" height="210" rx="8" fill="#121824" stroke="#00FF41" stroke-width="1.5"/>
-    <text x="35" y="215" font-size="12" font-weight="bold" fill="#00FF41">app.py (FastAPI Port 8050)</text>
-    <text x="35" y="235" font-size="10" fill="#a0aec0">Centro de Control Web Cyber-Legal:</text>
-    <text x="35" y="255" font-size="10" fill="#00FF41">• Drag &amp; Drop de Documentos</text>
-    <text x="35" y="271" font-size="10" fill="#00FF41">• Hash SHA-256 en Navegador</text>
-    <text x="35" y="287" font-size="10" fill="#00FF41">• WebSockets Tail Live Stream</text>
-    <text x="35" y="303" font-size="10" fill="#00FF41">• Asistente RAG Jurídico</text>
-    <text x="35" y="319" font-size="10" fill="#00FF41">• Auditoría ISO/IEC 27037</text>
-    <text x="35" y="335" font-size="10" fill="#FECF06">• Google Colab GPU Sync</text>
-    <text x="35" y="355" font-size="10" fill="#00CFFF">📡 Live logs Stream (conversion.log)</text>
-    <text x="35" y="375" font-size="9" fill="#a0aec0">100% Nativo (Sin Docker/Podman)</text>
+    <rect x="20" y="190" width="280" height="210" rx="8" fill="#132330" stroke="#28A872" stroke-width="1.5"/>
+    <text x="35" y="215" font-size="12" font-weight="bold" fill="#28A872">app.py (FastAPI Port 8050)</text>
+    <text x="35" y="235" font-size="10" fill="#8FB1BF">Centro de Control Web Cyber-Legal:</text>
+    <text x="35" y="255" font-size="10" fill="#28A872">• Drag &amp; Drop de Documentos</text>
+    <text x="35" y="271" font-size="10" fill="#28A872">• Hash SHA-256 en Navegador</text>
+    <text x="35" y="287" font-size="10" fill="#28A872">• WebSockets Tail Live Stream</text>
+    <text x="35" y="303" font-size="10" fill="#28A872">• Asistente RAG Jurídico</text>
+    <text x="35" y="319" font-size="10" fill="#28A872">• Auditoría ISO/IEC 27037</text>
+    <text x="35" y="335" font-size="10" fill="#29A99F">• Google Colab GPU Sync</text>
+    <text x="35" y="355" font-size="10" fill="#288AA8">📡 Live logs Stream (conversion.log)</text>
+    <text x="35" y="375" font-size="9" fill="#8FB1BF">100% Nativo (Sin Docker/Podman)</text>
 
-    <rect x="20" y="415" width="280" height="105" rx="8" fill="#121824" stroke="#FF4B4B" stroke-width="1"/>
+    <rect x="20" y="415" width="280" height="105" rx="8" fill="#132330" stroke="#FF4B4B" stroke-width="1"/>
     <text x="35" y="440" font-size="12" font-weight="bold" fill="#FF4B4B">cleanup.py (Handler Exit)</text>
-    <text x="35" y="462" font-size="10" fill="#00FF41">• Captura eventos de cierre</text>
-    <text x="35" y="478" font-size="10" fill="#00FF41">• Purga .conversion_cache/</text>
-    <text x="35" y="494" font-size="10" fill="#00FF41">• Liberación RAM (gc.collect)</text>
+    <text x="35" y="462" font-size="10" fill="#28A872">• Captura eventos de cierre</text>
+    <text x="35" y="478" font-size="10" fill="#28A872">• Purga .conversion_cache/</text>
+    <text x="35" y="494" font-size="10" fill="#28A872">• Liberación RAM (gc.collect)</text>
   </g>
 
   <!-- Flecha Capa 1 -> Capa 2 -->
-  <path d="M 390 470 L 430 470" fill="none" stroke="#FECF06" stroke-width="3" marker-end="url(#arrowGold)" />
+  <path d="M 390 470 L 430 470" fill="none" stroke="#29A99F" stroke-width="3" marker-end="url(#arrowGold)" />
 
   <!-- CAPA 2: Ingesta & Docling Engine -->
   <g transform="translate(430, 200)" filter="url(#shadow)">
-    <rect width="320" height="540" rx="14" fill="url(#gradCardDark)" stroke="#00FF41" stroke-width="2"/>
-    <rect x="15" y="15" width="290" height="35" rx="8" fill="#062412" />
-    <text x="160" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#00FF41">CAPA 2: INGESTA &amp; DOCLING</text>
+    <rect width="320" height="540" rx="14" fill="url(#gradCardDark)" stroke="#28A872" stroke-width="2"/>
+    <rect x="15" y="15" width="290" height="35" rx="8" fill="#0B2E21" />
+    <text x="160" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#28A872">CAPA 2: INGESTA &amp; DOCLING</text>
 
-    <rect x="20" y="65" width="280" height="150" rx="8" fill="#09101a" stroke="#00FF41" stroke-width="1"/>
-    <text x="35" y="90" font-size="12" font-weight="bold" fill="#FECF06">📥 Fuentes Origen</text>
-    <text x="35" y="112" font-size="10" fill="#00FF41">RAG/datos_brutos/</text>
-    <text x="35" y="128" font-size="9" fill="#a0aec0">• PDFs Leyes Venezolanas</text>
-    <text x="35" y="142" font-size="9" fill="#a0aec0">• PDFs Escaneados &amp; Img (OCR)</text>
-    <text x="35" y="162" font-size="10" fill="#00FF41">formatos_word/</text>
-    <text x="35" y="178" font-size="9" fill="#a0aec0">• Documentos .doc / .docx</text>
+    <rect x="20" y="65" width="280" height="150" rx="8" fill="#0E1A24" stroke="#28A872" stroke-width="1"/>
+    <text x="35" y="90" font-size="12" font-weight="bold" fill="#29A99F">📥 Fuentes Origen</text>
+    <text x="35" y="112" font-size="10" fill="#28A872">RAG/datos_brutos/</text>
+    <text x="35" y="128" font-size="9" fill="#8FB1BF">• PDFs Leyes Venezolanas</text>
+    <text x="35" y="142" font-size="9" fill="#8FB1BF">• PDFs Escaneados &amp; Img (OCR)</text>
+    <text x="35" y="162" font-size="10" fill="#28A872">formatos_word/</text>
+    <text x="35" y="178" font-size="9" fill="#8FB1BF">• Documentos .doc / .docx</text>
 
-    <rect x="20" y="230" width="280" height="290" rx="8" fill="#09101a" stroke="#00FF41" stroke-width="1.5"/>
-    <text x="35" y="255" font-size="12" font-weight="bold" fill="#00FF41">IBM Docling Engine 2.x</text>
-    <text x="35" y="275" font-size="10" fill="#a0aec0">Motor de Visión &amp; Estructura:</text>
-    <text x="35" y="300" font-size="10" fill="#FECF06">• Reconocimiento de Layout</text>
-    <text x="35" y="320" font-size="10" fill="#FECF06">• Extracción de Tablas</text>
-    <text x="35" y="340" font-size="10" fill="#FECF06">• EasyOCR / Tesseract OCR</text>
-    <text x="35" y="360" font-size="10" fill="#FECF06">• HierarchicalChunker Nativo</text>
-    <line x1="35" y1="380" x2="285" y2="380" stroke="#253246" />
-    <text x="35" y="405" font-size="11" font-weight="bold" fill="#00CFFF">Caché SHA-256 Manifest</text>
-    <text x="35" y="425" font-size="9" fill="#a0aec0">• .conversion_cache/manifest.json</text>
-    <text x="35" y="445" font-size="9" fill="#00FF41">• Salta PDFs procesados idénticos</text>
+    <rect x="20" y="230" width="280" height="290" rx="8" fill="#0E1A24" stroke="#28A872" stroke-width="1.5"/>
+    <text x="35" y="255" font-size="12" font-weight="bold" fill="#28A872">IBM Docling Engine 2.x</text>
+    <text x="35" y="275" font-size="10" fill="#8FB1BF">Motor de Visión &amp; Estructura:</text>
+    <text x="35" y="300" font-size="10" fill="#29A99F">• Reconocimiento de Layout</text>
+    <text x="35" y="320" font-size="10" fill="#29A99F">• Extracción de Tablas</text>
+    <text x="35" y="340" font-size="10" fill="#29A99F">• EasyOCR / Tesseract OCR</text>
+    <text x="35" y="360" font-size="10" fill="#29A99F">• HierarchicalChunker Nativo</text>
+    <line x1="35" y1="380" x2="285" y2="380" stroke="#1E3748" />
+    <text x="35" y="405" font-size="11" font-weight="bold" fill="#288AA8">Caché SHA-256 Manifest</text>
+    <text x="35" y="425" font-size="9" fill="#8FB1BF">• .conversion_cache/manifest.json</text>
+    <text x="35" y="445" font-size="9" fill="#28A872">• Salta PDFs procesados idénticos</text>
     <text x="35" y="465" font-size="9" fill="#FF4B4B">• Reintento automático sin OCR</text>
   </g>
 
   <!-- Flecha Capa 2 -> Capa 3 -->
-  <path d="M 750 470 L 790 470" fill="none" stroke="#00FF41" stroke-width="3" marker-end="url(#arrowGreen)" />
+  <path d="M 750 470 L 790 470" fill="none" stroke="#28A872" stroke-width="3" marker-end="url(#arrowGreen)" />
 
   <!-- CAPA 3: Pipeline Jurídico -->
   <g transform="translate(790, 200)" filter="url(#shadow)">
-    <rect width="320" height="540" rx="14" fill="url(#gradCardDark)" stroke="#FECF06" stroke-width="2"/>
-    <rect x="15" y="15" width="290" height="35" rx="8" fill="#382d03" />
-    <text x="160" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#FECF06">CAPA 3: PIPELINE JURÍDICO</text>
+    <rect width="320" height="540" rx="14" fill="url(#gradCardDark)" stroke="#29A99F" stroke-width="2"/>
+    <rect x="15" y="15" width="290" height="35" rx="8" fill="#113F3C" />
+    <text x="160" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#29A99F">CAPA 3: PIPELINE JURÍDICO</text>
 
-    <rect x="20" y="65" width="280" height="140" rx="8" fill="#09101a" stroke="#FECF06" stroke-width="1"/>
-    <text x="35" y="90" font-size="11" font-weight="bold" fill="#00FF41">① legalizer.py</text>
-    <text x="35" y="110" font-size="10" fill="#FECF06">Parsing Jerárquico Atómico:</text>
-    <text x="35" y="128" font-size="9" fill="#a0aec0">• TÍTULO (H2) ➔ CAPÍTULO (H3)</text>
-    <text x="35" y="144" font-size="9" fill="#a0aec0">• SECCIÓN (H4) ➔ Artículo (H6)</text>
-    <text x="35" y="160" font-size="9" fill="#00FF41">• Tabla de Contenido (TOC MD)</text>
+    <rect x="20" y="65" width="280" height="140" rx="8" fill="#0E1A24" stroke="#29A99F" stroke-width="1"/>
+    <text x="35" y="90" font-size="11" font-weight="bold" fill="#28A872">① legalizer.py</text>
+    <text x="35" y="110" font-size="10" fill="#29A99F">Parsing Jerárquico Atómico:</text>
+    <text x="35" y="128" font-size="9" fill="#8FB1BF">• TÍTULO (H2) ➔ CAPÍTULO (H3)</text>
+    <text x="35" y="144" font-size="9" fill="#8FB1BF">• SECCIÓN (H4) ➔ Artículo (H6)</text>
+    <text x="35" y="160" font-size="9" fill="#28A872">• Tabla de Contenido (TOC MD)</text>
 
-    <rect x="20" y="215" width="280" height="130" rx="8" fill="#09101a" stroke="#FECF06" stroke-width="1"/>
-    <text x="35" y="240" font-size="11" font-weight="bold" fill="#00FF41">② metadata_extractor.py</text>
-    <text x="35" y="260" font-size="10" fill="#FECF06">Inyección de Frontmatter YAML:</text>
-    <text x="35" y="278" font-size="9" fill="#a0aec0">• Gaceta Oficial, Fecha, Título</text>
-    <text x="35" y="294" font-size="9" fill="#a0aec0">• Hash Criptográfico SHA-256</text>
-    <text x="35" y="310" font-size="9" fill="#00FF41">• Metadata para Filtros RAG</text>
+    <rect x="20" y="215" width="280" height="130" rx="8" fill="#0E1A24" stroke="#29A99F" stroke-width="1"/>
+    <text x="35" y="240" font-size="11" font-weight="bold" fill="#28A872">② metadata_extractor.py</text>
+    <text x="35" y="260" font-size="10" fill="#29A99F">Inyección de Frontmatter YAML:</text>
+    <text x="35" y="278" font-size="9" fill="#8FB1BF">• Gaceta Oficial, Fecha, Título</text>
+    <text x="35" y="294" font-size="9" fill="#8FB1BF">• Hash Criptográfico SHA-256</text>
+    <text x="35" y="310" font-size="9" fill="#28A872">• Metadata para Filtros RAG</text>
 
-    <rect x="20" y="355" width="280" height="165" rx="8" fill="#09101a" stroke="#FF4B4B" stroke-width="1.5"/>
+    <rect x="20" y="355" width="280" height="165" rx="8" fill="#0E1A24" stroke="#FF4B4B" stroke-width="1.5"/>
     <text x="35" y="380" font-size="11" font-weight="bold" fill="#FF4B4B">③ validator.py (Principio 10)</text>
-    <text x="35" y="400" font-size="10" fill="#FECF06">Doble Validación Cruzada:</text>
-    <text x="35" y="420" font-size="9" fill="#a0aec0">• Conteo Regex en Markdown</text>
-    <text x="35" y="436" font-size="9" fill="#a0aec0">VS Extracción directa PyMuPDF</text>
-    <text x="35" y="456" font-size="9" fill="#00FF41">• Reporte de Integridad Error Cero</text>
-    <text x="35" y="472" font-size="9" fill="#00FF41">• Detección de saltos/duplicados</text>
+    <text x="35" y="400" font-size="10" fill="#29A99F">Doble Validación Cruzada:</text>
+    <text x="35" y="420" font-size="9" fill="#8FB1BF">• Conteo Regex en Markdown</text>
+    <text x="35" y="436" font-size="9" fill="#8FB1BF">VS Extracción directa PyMuPDF</text>
+    <text x="35" y="456" font-size="9" fill="#28A872">• Reporte de Integridad Error Cero</text>
+    <text x="35" y="472" font-size="9" fill="#28A872">• Detección de saltos/duplicados</text>
   </g>
 
   <!-- Flecha Capa 3 -> Capa 4 -->
-  <path d="M 1110 470 L 1150 470" fill="none" stroke="#00CFFF" stroke-width="3" marker-end="url(#arrowCyan)" />
+  <path d="M 1110 470 L 1150 470" fill="none" stroke="#288AA8" stroke-width="3" marker-end="url(#arrowCyan)" />
 
   <!-- CAPA 4: Embeddings Granite R2, OpenSearch & Custodia -->
   <g transform="translate(1150, 200)" filter="url(#shadow)">
-    <rect width="320" height="540" rx="14" fill="url(#gradCardCyan)" stroke="#00CFFF" stroke-width="2"/>
-    <rect x="15" y="15" width="290" height="35" rx="8" fill="#0a324a" />
-    <text x="160" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#00CFFF">CAPA 4: VECTORIAL &amp; CUSTODIA</text>
+    <rect width="320" height="540" rx="14" fill="url(#gradCardCyan)" stroke="#288AA8" stroke-width="2"/>
+    <rect x="15" y="15" width="290" height="35" rx="8" fill="#10384A" />
+    <text x="160" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#288AA8">CAPA 4: VECTORIAL &amp; CUSTODIA</text>
 
-    <rect x="20" y="65" width="280" height="235" rx="8" fill="#09101a" stroke="#00CFFF" stroke-width="1.5"/>
-    <text x="35" y="88" font-size="11" font-weight="bold" fill="#00CFFF">granite_embedder.py</text>
-    <text x="35" y="106" font-size="9" fill="#00FF41">Motor Embeddings Granite R2:</text>
-    <text x="35" y="122" font-size="8.5" fill="#a0aec0">• ibm-granite/multilingual-r2 (768-d)</text>
-    <text x="35" y="138" font-size="8.5" fill="#a0aec0">• Ventana Contexto: 32,768 tokens</text>
-    <text x="35" y="154" font-size="8.5" fill="#FECF06">• Backend: sentence-transformers / Ollama</text>
-    <line x1="35" y1="168" x2="285" y2="168" stroke="#253246" />
-    <text x="35" y="186" font-size="10.5" font-weight="bold" fill="#FECF06">opensearch_indexer.py:</text>
-    <text x="35" y="202" font-size="8.5" fill="#00FF41">• BM25Okapi + Dense 768-d + RRF</text>
-    <text x="35" y="218" font-size="8.5" fill="#a0aec0">• LightRAG Knowledge Graph Dual-Level</text>
-    <text x="35" y="234" font-size="8" fill="#00CFFF">Espejo Documental Forense R7</text>
+    <rect x="20" y="65" width="280" height="235" rx="8" fill="#0E1A24" stroke="#288AA8" stroke-width="1.5"/>
+    <text x="35" y="88" font-size="11" font-weight="bold" fill="#288AA8">granite_embedder.py</text>
+    <text x="35" y="106" font-size="9" fill="#28A872">Motor Embeddings Granite R2:</text>
+    <text x="35" y="122" font-size="8.5" fill="#8FB1BF">• ibm-granite/multilingual-r2 (768-d)</text>
+    <text x="35" y="138" font-size="8.5" fill="#8FB1BF">• Ventana Contexto: 32,768 tokens</text>
+    <text x="35" y="154" font-size="8.5" fill="#29A99F">• Backend: sentence-transformers / Ollama</text>
+    <line x1="35" y1="168" x2="285" y2="168" stroke="#1E3748" />
+    <text x="35" y="186" font-size="10.5" font-weight="bold" fill="#29A99F">opensearch_indexer.py:</text>
+    <text x="35" y="202" font-size="8.5" fill="#28A872">• BM25Okapi + Dense 768-d + RRF</text>
+    <text x="35" y="218" font-size="8.5" fill="#8FB1BF">• LightRAG Knowledge Graph Dual-Level</text>
+    <text x="35" y="234" font-size="8" fill="#288AA8">Espejo Documental Forense R7</text>
 
-    <rect x="20" y="310" width="280" height="210" rx="8" fill="#09101a" stroke="#FECF06" stroke-width="1"/>
-    <text x="35" y="332" font-size="11" font-weight="bold" fill="#FECF06">📜 Cadena de Custodia ISO &amp; Audit</text>
-    <text x="35" y="352" font-size="8.5" fill="#00FF41">• ISO/IEC 27037 &amp; 27042 Evidencia</text>
-    <text x="35" y="368" font-size="8.5" fill="#00FF41">• audit_logger.py ➔ audit_trail.jsonl</text>
-    <text x="35" y="384" font-size="8.5" fill="#00FF41">• Firma SHA-256 inmutable por evento</text>
-    <text x="35" y="400" font-size="8.5" fill="#a0aec0">• Validez probatoria ante tribunales</text>
-    <text x="35" y="416" font-size="8.5" fill="#a0aec0">• Detección de anomalías de foliatura</text>
-    <text x="35" y="432" font-size="8.5" fill="#FECF06">• Semáforo de Integridad Forense</text>
+    <rect x="20" y="310" width="280" height="210" rx="8" fill="#0E1A24" stroke="#29A99F" stroke-width="1"/>
+    <text x="35" y="332" font-size="11" font-weight="bold" fill="#29A99F">📜 Cadena de Custodia ISO &amp; Audit</text>
+    <text x="35" y="352" font-size="8.5" fill="#28A872">• ISO/IEC 27037 &amp; 27042 Evidencia</text>
+    <text x="35" y="368" font-size="8.5" fill="#28A872">• audit_logger.py ➔ audit_trail.jsonl</text>
+    <text x="35" y="384" font-size="8.5" fill="#28A872">• Firma SHA-256 inmutable por evento</text>
+    <text x="35" y="400" font-size="8.5" fill="#8FB1BF">• Validez probatoria ante tribunales</text>
+    <text x="35" y="416" font-size="8.5" fill="#8FB1BF">• Detección de anomalías de foliatura</text>
+    <text x="35" y="432" font-size="8.5" fill="#29A99F">• Semáforo de Integridad Forense</text>
   </g>
 
   <!-- Flecha Capa 4 -> Capa 5 -->
-  <path d="M 1470 470 L 1510 470" fill="none" stroke="#FECF06" stroke-width="3" marker-end="url(#arrowGold)" />
+  <path d="M 1470 470 L 1510 470" fill="none" stroke="#29A99F" stroke-width="3" marker-end="url(#arrowGold)" />
 
   <!-- CAPA 5: Guardrails, RAGFlow & Inferencia LLM -->
   <g transform="translate(1510, 200)" filter="url(#shadow)">
-    <rect width="330" height="540" rx="14" fill="url(#gradCardGold)" stroke="#FECF06" stroke-width="2"/>
-    <rect x="15" y="15" width="300" height="35" rx="8" fill="#382d03" />
-    <text x="165" y="38" text-anchor="middle" font-size="12" font-weight="bold" fill="#FECF06">CAPA 5: GUARDRAILS &amp; GRANITE LLM</text>
+    <rect width="330" height="540" rx="14" fill="url(#gradCardGold)" stroke="#29A99F" stroke-width="2"/>
+    <rect x="15" y="15" width="300" height="35" rx="8" fill="#113F3C" />
+    <text x="165" y="38" text-anchor="middle" font-size="12" font-weight="bold" fill="#29A99F">CAPA 5: GUARDRAILS &amp; GRANITE LLM</text>
 
-    <rect x="20" y="65" width="290" height="150" rx="8" fill="#121824" stroke="#c084fc" stroke-width="1.5"/>
-    <text x="35" y="88" font-size="11" font-weight="bold" fill="#c084fc">Granite Guardian Guardrails</text>
-    <text x="35" y="106" font-size="9" fill="#00FF41">• granite_guardian_guardrail.py</text>
-    <text x="35" y="122" font-size="8.5" fill="#a0aec0">• Anti-Prompt Injection &amp; Jailbreak</text>
-    <text x="35" y="138" font-size="8.5" fill="#a0aec0">• Score Cuantitativo de Riesgo (0-1)</text>
-    <text x="35" y="154" font-size="8.5" fill="#FECF06">• Verificación Citas Post-Generación</text>
-    <text x="35" y="170" font-size="8" fill="#00CFFF">Filtro Entrada (Prompt) + Salida (LLM)</text>
+    <rect x="20" y="65" width="290" height="150" rx="8" fill="#132330" stroke="#288AA8" stroke-width="1.5"/>
+    <text x="35" y="88" font-size="11" font-weight="bold" fill="#288AA8">Granite Guardian Guardrails</text>
+    <text x="35" y="106" font-size="9" fill="#28A872">• granite_guardian_guardrail.py</text>
+    <text x="35" y="122" font-size="8.5" fill="#8FB1BF">• Anti-Prompt Injection &amp; Jailbreak</text>
+    <text x="35" y="138" font-size="8.5" fill="#8FB1BF">• Score Cuantitativo de Riesgo (0-1)</text>
+    <text x="35" y="154" font-size="8.5" fill="#29A99F">• Verificación Citas Post-Generación</text>
+    <text x="35" y="170" font-size="8" fill="#288AA8">Filtro Entrada (Prompt) + Salida (LLM)</text>
 
-    <rect x="20" y="225" width="290" height="145" rx="8" fill="#121824" stroke="#FECF06" stroke-width="1.5"/>
-    <text x="35" y="248" font-size="11" font-weight="bold" fill="#FECF06">RAGFlow Vector Engine</text>
-    <text x="35" y="266" font-size="8.5" fill="#00FF41">• Knowledge Base Air-Gapped</text>
-    <text x="35" y="282" font-size="8.5" fill="#a0aec0">• Ingesta Chunks Docling Nativa</text>
-    <text x="35" y="298" font-size="8.5" fill="#00CFFF">• API REST: http://localhost:9380</text>
-    <text x="35" y="314" font-size="8.5" fill="#00FF41">• Filtros por Frontmatter YAML</text>
+    <rect x="20" y="225" width="290" height="145" rx="8" fill="#132330" stroke="#29A99F" stroke-width="1.5"/>
+    <text x="35" y="248" font-size="11" font-weight="bold" fill="#29A99F">RAGFlow Vector Engine</text>
+    <text x="35" y="266" font-size="8.5" fill="#28A872">• Knowledge Base Air-Gapped</text>
+    <text x="35" y="282" font-size="8.5" fill="#8FB1BF">• Ingesta Chunks Docling Nativa</text>
+    <text x="35" y="298" font-size="8.5" fill="#288AA8">• API REST: http://localhost:9380</text>
+    <text x="35" y="314" font-size="8.5" fill="#28A872">• Filtros por Frontmatter YAML</text>
 
-    <rect x="20" y="380" width="290" height="140" rx="8" fill="#121824" stroke="#00FF41" stroke-width="1.5"/>
-    <text x="35" y="402" font-size="11" font-weight="bold" fill="#00FF41">IBM Granite 3.3 8B / 4.1</text>
-    <text x="35" y="420" font-size="8.5" fill="#FECF06">• Inferencia Cero Alucinación T=0.15</text>
-    <text x="35" y="436" font-size="8.5" fill="#00FF41">• Ventana de Contexto: 128,000 tks</text>
+    <rect x="20" y="380" width="290" height="140" rx="8" fill="#132330" stroke="#28A872" stroke-width="1.5"/>
+    <text x="35" y="402" font-size="11" font-weight="bold" fill="#28A872">IBM Granite 3.3 8B / 4.1</text>
+    <text x="35" y="420" font-size="8.5" fill="#29A99F">• Inferencia Cero Alucinación T=0.15</text>
+    <text x="35" y="436" font-size="8.5" fill="#28A872">• Ventana de Contexto: 128,000 tks</text>
     <text x="35" y="452" font-size="8.5" fill="#FF4B4B">• Abstención Obligatoria (Principio 5)</text>
-    <text x="35" y="468" font-size="8.5" fill="#00CFFF">• Semáforo: 🟢 Anclado / 🟡 Rev / 🔴 Des</text>
+    <text x="35" y="468" font-size="8.5" fill="#288AA8">• Semáforo: 🟢 Anclado / 🟡 Rev / 🔴 Des</text>
   </g>
 
   <!-- LEYENDA EXPLICATIVA DE TAREAS V3.0 -->
   <g transform="translate(40, 790)" filter="url(#shadow)">
-    <rect width="1840" height="225" rx="14" fill="#0d111a" stroke="#253246" stroke-width="1.5"/>
-    <text x="70" y="820" font-size="14" font-weight="bold" fill="#FECF06">📋 LEYENDA TÉCNICA DE TAREAS Y FLUJO DE DATOS — VISIÓN GENERAL V3.0</text>
-    <line x1="70" y1="830" x2="1810" y2="830" stroke="#253246" />
+    <rect width="1840" height="225" rx="14" fill="#0E1A24" stroke="#1E3748" stroke-width="1.5"/>
+    <text x="70" y="820" font-size="14" font-weight="bold" fill="#29A99F">📋 LEYENDA TÉCNICA DE TAREAS Y FLUJO DE DATOS — VISIÓN GENERAL V3.0</text>
+    <line x1="70" y1="830" x2="1810" y2="830" stroke="#1E3748" />
 
     <!-- Columna 1 -->
     <g transform="translate(70, 845)">
-      <text x="0" y="15" font-size="11" font-weight="bold" fill="#00FF41">Tarea 1 — Control Dual &amp; FastAPI:</text>
-      <text x="0" y="32" font-size="10" fill="#a0aec0">`orquestador_JullBrain.bat` activa el entorno nativo `docling_env` y levanta `app.py` (FastAPI) en puerto 8050.</text>
-      <text x="0" y="48" font-size="10" fill="#a0aec0">Permite sincronización bidireccional continua con Google Colab GPU (T4/A100) vía GitHub Actions CI/CD.</text>
+      <text x="0" y="15" font-size="11" font-weight="bold" fill="#28A872">Tarea 1 — Control Dual &amp; FastAPI:</text>
+      <text x="0" y="32" font-size="10" fill="#8FB1BF">`orquestador_JullBrain.bat` activa el entorno nativo `docling_env` y levanta `app.py` (FastAPI) en puerto 8050.</text>
+      <text x="0" y="48" font-size="10" fill="#8FB1BF">Permite sincronización bidireccional continua con Google Colab GPU (T4/A100) vía GitHub Actions CI/CD.</text>
 
-      <text x="0" y="75" font-size="11" font-weight="bold" fill="#00FF41">Tarea 2 — Ingesta &amp; Chunking Estructural:</text>
-      <text x="0" y="92" font-size="10" fill="#a0aec0">IBM Docling recibe PDFs/Word, aplica OCR (EasyOCR/Tesseract) y ejecuta `HierarchicalChunker` para emitir JSON.</text>
-      <text x="0" y="108" font-size="10" fill="#a0aec0">Verifica hashes SHA-256 en `.conversion_cache/manifest.json` para omitir archivos sin modificaciones.</text>
+      <text x="0" y="75" font-size="11" font-weight="bold" fill="#28A872">Tarea 2 — Ingesta &amp; Chunking Estructural:</text>
+      <text x="0" y="92" font-size="10" fill="#8FB1BF">IBM Docling recibe PDFs/Word, aplica OCR (EasyOCR/Tesseract) y ejecuta `HierarchicalChunker` para emitir JSON.</text>
+      <text x="0" y="108" font-size="10" fill="#8FB1BF">Verifica hashes SHA-256 en `.conversion_cache/manifest.json` para omitir archivos sin modificaciones.</text>
     </g>
 
     <!-- Columna 2 -->
     <g transform="translate(950, 845)">
-      <text x="0" y="15" font-size="11" font-weight="bold" fill="#00FF41">Tarea 3 — Parsing Jurídico &amp; Doble Validación:</text>
-      <text x="0" y="32" font-size="10" fill="#a0aec0">`legalizer.py` detecta TÍTULO/CAPÍTULO/Artículo; `metadata_extractor.py` agrega el frontmatter YAML y hash.</text>
-      <text x="0" y="48" font-size="10" fill="#a0aec0">`validator.py` ejecuta el Principio 10 (Doble validación cruzada Regex vs PyMuPDF) garantizando Error Cero.</text>
+      <text x="0" y="15" font-size="11" font-weight="bold" fill="#28A872">Tarea 3 — Parsing Jurídico &amp; Doble Validación:</text>
+      <text x="0" y="32" font-size="10" fill="#8FB1BF">`legalizer.py` detecta TÍTULO/CAPÍTULO/Artículo; `metadata_extractor.py` agrega el frontmatter YAML y hash.</text>
+      <text x="0" y="48" font-size="10" fill="#8FB1BF">`validator.py` ejecuta el Principio 10 (Doble validación cruzada Regex vs PyMuPDF) garantizando Error Cero.</text>
 
-      <text x="0" y="75" font-size="11" font-weight="bold" fill="#00FF41">Tarea 4 &amp; 5 — Embeddings, Guardrails &amp; Inferencia LLM:</text>
-      <text x="0" y="92" font-size="10" fill="#a0aec0">`granite_embedder.py` (Granite Multilingual R2) inyecta vector 768-d; OpenSearch aplica búsqueda híbrida BM25+Dense+RRF.</text>
-      <text x="0" y="108" font-size="10" fill="#a0aec0">Granite Guardian filtra prompts/salidas e IBM Granite 3.3 8B genera respuestas fundamentadas con abstención obligatoria.</text>
+      <text x="0" y="75" font-size="11" font-weight="bold" fill="#28A872">Tarea 4 &amp; 5 — Embeddings, Guardrails &amp; Inferencia LLM:</text>
+      <text x="0" y="92" font-size="10" fill="#8FB1BF">`granite_embedder.py` (Granite Multilingual R2) inyecta vector 768-d; OpenSearch aplica búsqueda híbrida BM25+Dense+RRF.</text>
+      <text x="0" y="108" font-size="10" fill="#8FB1BF">Granite Guardian filtra prompts/salidas e IBM Granite 3.3 8B genera respuestas fundamentadas con abstención obligatoria.</text>
     </g>
   </g>
 
   <!-- FOOTER BAR -->
-  <text x="960" y="1055" text-anchor="middle" font-size="11" fill="#a0aec0">JullBrain Legal-RAG Architecture Spec V3.0 | Diseñado por Jull Ortiz | Licencia Apache 2.0 | Air-Gapped &amp; Colab Dual Architecture</text>
+  <text x="960" y="1055" text-anchor="middle" font-size="11" fill="#8FB1BF">JullBrain Legal-RAG Architecture Spec V3.0 | Diseñado por Jull Ortiz | Licencia Apache 2.0 | Air-Gapped &amp; Colab Dual Architecture</text>
 </svg>

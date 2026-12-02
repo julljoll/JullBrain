@@ -154,19 +154,21 @@ def mostrar_diagnostico_cpu(console: Any = None) -> Dict[str, Any]:
 
     tabla = Table(
         title="🖥️ Diagnóstico de Hardware Host & Motor IBM Docling (100% CPU-Only)",
-        title_style="bold #FECF06",
+        title_style="bold #29A99F",
+        border_style="#2861A8",
+        header_style="bold #29A99F",
         box=box.ROUNDED,
     )
-    tabla.add_column("Parámetro del Sistema", style="bold cyan", width=30)
+    tabla.add_column("Parámetro del Sistema", style="bold #288AA8", width=30)
     tabla.add_column("Valor Detectado / Configuración Aplicada", style="white")
 
-    tabla.add_row("Entorno Activo", f"[bold green]{info['entorno'].upper()}[/] (Modo CPU Soberano)")
+    tabla.add_row("Entorno Activo", f"[bold #28A872]{info['entorno'].upper()}[/] (Modo CPU Soberano)")
     tabla.add_row("Sistema Operativo", f"{info['sistema_operativo']} [{info['arquitectura']}]")
     tabla.add_row("Procesador (CPU)", f"{str(info['procesador'])[:65]}")
     tabla.add_row(
         "Núcleos / Hilos Docling",
         f"{info['nucleos_fisicos']} Físicos / {info['nucleos_logicos']} Lógicos → "
-        f"[bold green]{info['hilos_optimos_docling']} hilos asignados (GPU deshabilitada)[/]",
+        f"[bold #28A847]{info['hilos_optimos_docling']} hilos asignados (GPU deshabilitada)[/]",
     )
     tabla.add_row(
         "Memoria RAM / Disco Libre",
