@@ -1,128 +1,38 @@
-# ⚖️ JullBrain & UMIF `v1.0.0` — Sistema Legal-RAG Soberano (100% IBM · CPU-Only)
+# ⚖️ JullBrain & UMIF `v1.0.0` — IA Legal-RAG Soberana y Forense (100% IBM · CPU-Only)
 
-[![SemVer 2.0.0](https://img.shields.io/badge/SemVer-2.0.0--v1.0.0-blue)](https://semver.org/lang/es/)
-[![Stack IBM](https://img.shields.io/badge/IBM%20AI-Docling%20CPU%20%7C%20DPK%20%7C%20Granite%203.3%20%7C%20OpenRAG-052FAD)](https://github.com/ibm-granite)
-[![Python 3.12-3.14](https://img.shields.io/badge/Python-3.12%20--%203.14-3776AB)](https://www.python.org/)
-
-> **Laboratorio Móvil de IA Local e Informática Forense (UMIF) para Descongestión Judicial**
-> **Principio Rector:** *"El sistema acelera, nunca decide ni sustituye el criterio jurisdiccional."*
-> **Stack IA Exclusivo IBM (100% CPU-Only):** `IBM Docling (CPU)` · `IBM Data Prep Kit (DPK)` · `IBM Granite 3.3 8B` · `IBM Granite Embedding 311M Multilingual R2 (768d)` · `IBM Granite Guardian 3.2/3.3 (6D)` · `IBM OpenRAG Workspace`
-> **Únicos 2 Entornos Soportados:** **1. Local (Windows CPU)** · **2. Oracle Cloud Always Free Tier (`VM.Standard.A1.Flex` ARM64)**
-> **Versionado:** **[Semantic Versioning 2.0.0 (`v1.0.0`)](https://semver.org/)** desde [`jullbrain/version.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/version.py)
+> *"El sistema acelera, nunca decide ni sustituye el criterio jurisdiccional."* — Principio Rector (Resolución CNJ n.° 332/2020)
 
 ---
 
-## 1. Arquitectura Modular (`jullbrain/`) y Núcleo Único (`RAG/`)
+## 1. ¿Para qué sirve esta tecnología?
 
-Todo el flujo de datos y los modelos IA residen aislados dentro de `RAG/` para garantizar soberanía de datos, operación *Air-Gapped* y cadena de custodia forense (**ISO/IEC 27037**, **ISO/IEC 27042**, **ISO/IEC 42001**, **NIST AI RMF**):
+**JullBrain & UMIF** es una plataforma de **Inteligencia Artificial Jurídica Local (Legal-RAG) e Informática Forense** diseñada para asistir a jueces, fiscales, defensores y analistas forenses en la revisión rápida y verificable de leyes, gacetas oficiales y expedientes penales, operando **100% en CPU y sin enviar datos a la nube** (*Air-Gapped*).
 
-```text
-JullBrain/
-├── RAG/                                  [NÚCLEO CENTRAL DE DATOS Y MODELOS IA]
-│   ├── datos_brutos/                     PDFs de Gacetas Oficiales, Códigos, Leyes y Formatos_Word/
-│   ├── Informacion_docling_rag/          Markdown legalizado (Encabezado Canónico + YAML OKF) y JSON
-│   ├── normativas_chunks/                Chunks atómicos por artículo (1 artículo = 1 unidad)
-│   ├── modelos_ia/                       Bóveda Criptográfica Local (Sellada SHA-256)
-│   │   ├── docling/                      Artefactos IBM Docling (CPU-Only)
-│   │   ├── granite_embeddings/           ibm-granite/granite-embedding-311m-multilingual-r2 (768d)
-│   │   ├── granite_llm/                  ibm-granite/granite-3.3-8b-instruct-GGUF
-│   │   ├── granite_guardian/             ibm/granite3.2-guardian:5b (Guardrails 6D)
-│   │   └── ollama/                       Blobs locales para Ollama
-│   ├── notebooks_db/                     Cuadernos estilo AnythingLLM aislados con firma SHA-256
-│   └── lightrag_db/                      Grafo de conocimiento normativo (100% IBM Granite)
-│
-├── jullbrain/                            [FRAMEWORK SENIOR: IBM DPK + GRANITE + OPENRAG]
-│   ├── config.py                         Configuración soberana y gobernanza de modelos IBM
-│   ├── version.py                        SSOT Semantic Versioning 2.0.0 (v1.0.0)
-│   ├── dpk_framework.py                  Pipeline IBM Data Prep Kit (5 Transforms con huella SHA-256)
-│   ├── transforms/                       Docling CPU-Only, Legalizer VE, Metadata OKF, LegalChunker, Validator
-│   ├── granite/                          Embedder Multilingual R2 (768d), RAG Engine, OpenRAG Adapter, LightRAG
-│   ├── security/                         AuditLogger (HMAC-SHA256), Granite Guardian 6D, Forensic Sync
-│   ├── retrieval/                        LocalHybridIndexer (BM25 + Coseno + RRF) y NotebookManager (SHA-256)
-│   ├── runtime/                          CPUProfiler (100% CPU-Only) y Cleanup
-│   └── interfaces/                       FastAPI Zero-Trust (:8080), OpenRAG Workspace (/ui) y CLI Rich
-│
-├── orquestador_JullBrain.bat             Iniciador Local Maestro (Windows CPU-Only)
-├── orquestador.py / convert_normativas.py / app.py   Puntos de entrada ligeros
-├── Containerfile / podman-compose.yml / deploy_oracle.sh   Despliegue OCI Always Free Tier
-└── Idea-Principal/CANONICO.md            Especificación Canónica Maestra del Proyecto
-```
+En concreto, sirve para:
+
+- **Descongestión judicial y preparación de audiencias preliminares:** reduce el tiempo de búsqueda manual en expedientes voluminosos (por ejemplo, actas, peritajes, artículos del COPP, Código Penal y leyes especiales) permitiendo localizar fundamentos legales exactos en segundos.
+- **Digitalización jurídica sin pérdida de estructura (`IBM Docling CPU` + `IBM Data Prep Kit`):** convierte PDFs legales nativos o escaneados en texto estructurado, reconstruye artículos divididos entre páginas, limpia encabezados repetidos de Gaceta Oficial y fragmenta cada norma **1 artículo = 1 unidad atómica**, verificando automáticamente contra el PDF original (`PyMuPDF`) que no falte ningún artículo.
+- **Respuestas jurídicas con control anti-alucinación y abstención obligatoria:** utiliza `IBM Granite Embedding R2 (768d)` + búsqueda híbrida (`BM25` + coseno + `RRF`) e `IBM Granite 3.3 8B` con temperatura determinista (`0.0–0.1`), exigiendo verificación post-generación de cada artículo citado (`IBM Granite Guardian 6D`) mediante un semáforo explícito:
+  - 🟢 **Anclado (`GROUNDED_OK`):** todas las citas están respaldadas en el documento fuente.
+  - 🟡 **Abstención verificada (`ABSTENTION_VERIFIED`):** cuando falta evidencia, el sistema se abstiene en lugar de inventar.
+  - 🔴 **Bloqueo / Desanclaje (`GUARDIAN_BLOCKED`):** detiene intentos de *Prompt Injection*, manipulación de evidencia o citas sin respaldo.
+- **Cadena de custodia digital e integridad probatoria:** sella documentos, cuadernos de trabajo y pesos locales de modelos con `SHA-256`, redacta datos personales sensibles (cédulas, RIF, teléfonos) y registra cada consulta o ingesta en una bitácora inmutable encadenada con `HMAC-SHA256`, alineada con **ISO/IEC 27037**, **ISO/IEC 27042**, **ISO/IEC 42001** y **NIST AI RMF**.
 
 ---
 
-## 2. Flujo Anti-Alucinación para Documentos Jurídicos (100% IBM CPU-Only)
+## 2. Nivel Tecnológico Respecto a las Principales Universidades de Estados Unidos
 
-1. **Inspección Forense (`validate_pdf_magic_bytes`):** Verifica cabecera binaria `%PDF-` y hash `SHA-256` antes de abrir cualquier documento.
-2. **Ingesta `IBM Docling` en Procesador (`CUDA_VISIBLE_DEVICES=""`):**
-   - Detección automática PDF digital vs escaneado (`detect_pdf_needs_ocr`): evita ruido OCR en Gacetas Oficiales digitales nativas y usa `EasyOcrOptions(lang=["es"], use_gpu=False)` solo en documentos escaneados.
-   - `AcceleratorOptions(device=AcceleratorDevice.CPU)` con afinidad dinámica de hilos.
-3. **Pipeline Determinista `IBM DPK` (`IBMDataPrepPipeline`):**
-   - Limpia encabezados repetidos de Gaceta Oficial y reconstruye artículos divididos entre páginas (`legalizer.py`).
-   - Extrae metadata jurídica venezolana en YAML Frontmatter (`metadata_extractor.py`).
-   - Fragmenta atómicamente 1 artículo = 1 chunk (`LegalArticleChunker`).
-   - Ejecuta **Doble Validación Cruzada** contra el PDF original vía PyMuPDF (`cross_validate_against_pdf`).
-4. **Guardrails 6D & Semáforo (`IBM Granite Guardian`):**
-   - Pre-inferencia: bloqueo de Prompt Injection, manipulación forense (HAP) y redacción opcional de PII venezolano (Cédulas `V-/E-`, `RIF`, teléfonos).
-   - Post-inferencia: verificación `verify_groundedness()` de cada artículo citado (🟢 `GROUNDED_OK`, 🟡 `ABSTENTION_VERIFIED`, 🔴 `GUARDIAN_BLOCKED`/`MISGROUNDING_DETECTED`).
+Desde el punto de vista de **arquitectura de ingeniería e IA aplicada**, JullBrain `v1.0.0` implementa el mismo paradigma de **RAG verificable y trazable** investigado actualmente en centros líderes de Estados Unidos como **Stanford RegLab**, **MIT CSAIL / MIT-IBM Watson AI Lab**, **Carnegie Mellon University (CMU)**, **Harvard Law School (Library Innovation Lab)** y **UC Berkeley**, pero optimizado para **ejecución soberana en CPU de bajo costo** (Windows local y Oracle Cloud Always Free ARM64).
 
----
-
-## 3. Interfaz *JullBrain OpenRAG Workspace* (Cuadernos estilo AnythingLLM)
-
-JullBrain incluye una interfaz web autocontenida de 3 paneles (`GET /ui` en `http://127.0.0.1:8080/ui`) implementada bajo el patrón **IBM OpenRAG** (`embedded` local por defecto o conector `external` a servidor OpenRAG con Langflow + OpenSearch):
-
-- **Panel Izquierdo:** Creación/selección/borrado transaccional de cuadernos sellados con `SHA-256` y **Control de IA Local IBM** (selección de motor OpenRAG, modelo IBM Granite, temperatura jurídica estricta `0.0–0.1` y redacción PII).
-- **Panel Central:** Chat jurídico-forense por cuaderno con semáforo anti-alucinación, citas literales verificadas y botón **"Fijar en Notas"**.
-- **Panel Derecho:** Gestión de fuentes del cuaderno (subida PDF `%PDF-`, ingesta directa de texto legal o vinculación desde `RAG/Informacion_docling_rag/`), notas forenses fijadas y visor de cadena `HMAC-SHA256`.
-
----
-
-## 4. Los 2 Únicos Modos de Uso
-
-### Modo 1 — Ejecución Local en Windows (CPU-Only)
-```cmd
-orquestador_JullBrain.bat
-```
-- Configura variables `CPU-Only` (`CUDA_VISIBLE_DEVICES=""`, hilos OpenMP/MKL/Docling) y rutas de la bóveda `RAG/modelos_ia/`.
-- Inicia la consola interactiva (`orquestador.py`) o lanza directamente el **OpenRAG Workspace** en `http://127.0.0.1:8080/ui`:
-```cmd
-orquestador_JullBrain.bat --web
-```
-
-### Modo 2 — Oracle Cloud Infrastructure (OCI) Always Free Tier (`VM.Standard.A1.Flex`)
-Optimizado específicamente para la instancia gratuita Ampere A1 (`4 OCPUs ARM64`, `24 GB RAM`, **CPU-Only**) con **Podman Rootless**:
-```bash
-bash deploy_oracle.sh
-```
-- Construye [`Containerfile`](file:///c:/VS%20CODE/CODIGO/JullBrain/Containerfile) con PyTorch CPU-Only y levanta [`podman-compose.yml`](file:///c:/VS%20CODE/CODIGO/JullBrain/podman-compose.yml) (`jullbrain-core` 6 GB RAM + `jullbrain-ollama` 14 GB RAM).
-- Para levantar adicionalmente `OpenSearch` + `Langflow` (OpenRAG Server completo dentro de los 24 GB):
-```bash
-podman compose -f podman-compose.yml --profile openrag-full up -d
-```
-
----
-
-## 5. Endpoints Principales de la API REST (`:8080`)
-
-| Método | Ruta | Función |
+| Dimensión Técnica | Referencia en Universidades Top de EE. UU. | Nivel de JullBrain `v1.0.0` |
 | :--- | :--- | :--- |
-| `GET` | `/ui` | Interfaz Web **JullBrain OpenRAG Workspace** (estilo AnythingLLM). |
-| `GET` | `/health` | Estado de salud CPU-Only, OpenRAG, Ollama, Guardian 6D y bóveda `RAG/modelos_ia/`. |
-| `GET` / `POST` | `/api/v1/ibm/models` · `/api/v1/ibm/config` | Diagnóstico CPU/Ollama y control estricto de parámetros IBM (`T <= 0.1`). |
-| `POST` | `/api/v1/upload` | Subida forense de PDFs con validación `%PDF-` y `SHA-256`. |
-| `GET` / `POST` / `DELETE` | `/api/v1/notebooks` · `.../documents/attach` · `.../notes` | Gestión completa de cuadernos SHA-256, fuentes y notas fijadas. |
-| `POST` | `/api/v1/query` | Consulta OpenRAG con IBM Granite 3.3 + Semáforo Granite Guardian 6D. |
-| `GET` | `/api/v1/audit` | Bitácora criptográfica inmutable `HMAC-SHA256` (`logs/audit_forensic.jsonl`). |
+| **Parsing Documental y Chunking Jurídico** | **MIT-IBM Watson AI Lab** (*IBM Docling*, *IBM Data Prep Kit*) y **Harvard LIL** (estructuración de corpus legales). | **Paridad directa:** integra `IBM Docling` y arquitectura `IBM DPK` en 5 etapas con chunking atómico por artículo y doble validación cruzada contra el PDF original. |
+| **Recuperación Híbrida y Grafos** | **Stanford / CMU / UC Berkeley** (fusión léxico-semántica `BM25` + dense retrieval + *Reciprocal Rank Fusion* + *reranking* + GraphRAG). | **Nivel de vanguardia aplicada:** combina `BM25` en español, embeddings multilingües de 768 dimensiones (`Granite R2`), `RRF`, *reranker* jurídico por número de artículo y grafo normativo (`LightRAG`). |
+| **Control Anti-Alucinación en Derecho** | **Stanford RegLab (2024)** demostró que incluso sistemas legales comerciales con RAG presentan entre **17% y 33%** de alucinaciones sin verificación estricta. | **Diseño alineado al estado del arte:** temperatura `0.0–0.1`, abstención obligatoria, verificación automática de citas (`verify_groundedness`) y guardrails 6D (`Granite Guardian`). |
+| **Privacidad Air-Gapped y Trazabilidad Forense** | Mayoría de prototipos universitarios operan en la nube o sin cadena de custodia forense lista para tribunales. | **Diferenciador superior en despliegue local:** operación 100% *Air-Gapped* en CPU, bóveda sellada `SHA-256`, redacción PII y bitácora criptográfica `HMAC-SHA256` bajo normas ISO/IEC. |
+| **Escala de Cómputo y Validación Empírica** | Clústeres GPU multi-nodo con modelos de `70B–400B+` parámetros y estudios empíricos ciegos publicados con revisión por pares. | **Brecha real frente a EE. UU.:** JullBrain usa modelos compactos (`5B–8B` en CPU) para eliminar la dependencia de GPU y aún requiere completar su estudio piloto ciego con juristas para medir su tasa empírica de error frente a la línea base de Stanford RegLab. |
 
----
+### Conclusión del Nivel Comparativo
 
-## 6. Verificación Canónica y Suite de QA Testing
-
-```powershell
-# Validar encabezados canónicos .bat (UTF-8 sin BOM + CRLF)
-.\docling_env\Scripts\python.exe Idea-Principal\parser_header_canonico.py orquestador_JullBrain.bat
-.\docling_env\Scripts\python.exe Idea-Principal\parser_header_canonico.py Idea-Principal\header_canonico.bat
-
-# Ejecutar suite completa de pruebas QA & Ciberseguridad Offline
-.\docling_env\Scripts\python.exe -m unittest discover tests -v
-```
+- **En diseño arquitectónico, seguridad cognitiva y rigor forense:** está al **nivel de ingeniería aplicada de laboratorios de élite (Tier-1)** de EE. UU., adoptando estándares reales de investigación (*IBM Research*, *RRF*, *LightRAG*, verificación de citas post-generación y abstención forzada).
+- **En capacidad bruta de cómputo y validación científica:** no compite con supercomputadores GPU de Stanford o MIT entrenando modelos masivos ni sustituye una evaluación clínica/jurídica revisada por pares; su mérito diferencial es llevar esa arquitectura verificable a **hardware común CPU-Only y privacidad total sin internet**.
