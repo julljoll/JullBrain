@@ -1,97 +1,75 @@
-# 🏛️ Arquitectura Técnica y de Ciberseguridad — JullBrain v0.2.0 (Stack Exclusivo IBM)
+# 🏛️ Arquitectura Técnica y de Ciberseguridad — JullBrain `v0.4.0` (100% IBM · CPU-Only)
 
-> **Versión:** `0.2.0`
-> **Tecnología IA:** `IBM Docling (CPU)` · `IBM Granite 3.3 8B` · `IBM Granite Embedding R2 (768d)` · `IBM Granite Guardian 3.2/3.3`
+> **Versión:** `0.4.0` (`SemVer 2.0.0`)
+> **Tecnología IA:** `IBM Docling (CPU-Only)` · `IBM Data Prep Kit (DPK)` · `IBM Granite 3.3 8B` · `IBM Granite Embedding 311M Multilingual R2 (768d)` · `IBM Granite Guardian 3.2/3.3 (6D)` · `IBM OpenRAG Workspace`
 > **Agente de Ingeniería:** **Google Antigravity**
-> **Infraestructura:** Local (`orquestador_JullBrain.bat`), **Podman** (Windows / Linux Rootless) y **Oracle Cloud (OCI)**
-
-### 📊 Diapositivas e Ilustraciones de Arquitectura (SVG Deck 16:9 UX/UI)
-
-* 🖼️ **Diapositiva 1 (Visión General & Mapa Ejecutivo):** [`jullbrain_arquitectura_1.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_arquitectura_1.svg)
-* 🖼️ **Diapositiva 2 (Capa 1 — Ciclo de Vida & Portal API app.py):** [`jullbrain_arquitectura_2.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_arquitectura_2.svg)
-* 🖼️ **Diapositiva 3 (Capa 2 — Ingesta & Engine IBM Docling en CPU):** [`jullbrain_arquitectura_3.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_arquitectura_3.svg)
-* 🖼️ **Diapositiva 4 (Capa 3 — Pipeline Jurídico & Doble Validación):** [`jullbrain_arquitectura_4.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_arquitectura_4.svg)
-* 🖼️ **Diapositiva 5 (Capa 4 — Embeddings Granite R2 & Custodia ISO):** [`jullbrain_arquitectura_5.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_arquitectura_5.svg)
-* 🖼️ **Diapositiva 6 (Capa 5 — RAGFlow, Granite LLM & Matriz de Roles):** [`jullbrain_arquitectura_6.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_arquitectura_6.svg)
-* ⚡ **Diagrama Exclusivo del Stack Tecnológico por Proceso:** [`jullbrain_arquitectura_techstack.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_arquitectura_techstack.svg)
-* 📜 **Diagrama Monolítico Original:** [`jullbrain_architecture.svg`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/jullbrain_architecture.svg)
+> **Únicos 2 Entornos:** **Local (`orquestador_JullBrain.bat`, Windows CPU)** y **Oracle Cloud Always Free Tier (`VM.Standard.A1.Flex` ARM64 con Podman Rootless)**
 
 ---
 
-## 1. Diagrama del Pipeline Soberano (`RAG/`)
+## 1. Diagrama del Pipeline Soberano (`jullbrain/` + `RAG/`)
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────┐
-│                        JullBrain v0.2.0 — Núcleo Soberano RAG/                   │
+│                  JullBrain v0.4.0 — Pipeline 100% IBM (CPU-Only)                 │
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                  │
 │  [1] RAG/datos_brutos/ (PDFs de Leyes Venezolanas y Formatos_Word/)              │
 │         │                                                                        │
 │         ▼                                                                        │
-│  [2] Validación Forense Magic Bytes (%PDF-) + Hash SHA-256 (audit_logger.py)     │
+│  [2] Validación Forense Magic Bytes (%PDF-) + SHA-256 (jullbrain/security/)      │
 │         │                                                                        │
 │         ▼                                                                        │
-│  [3] IBM Docling (CPU-Optimized via AcceleratorOptions & OMP/MKL Threads)        │
-│      Pesos cargados desde: RAG/modelos_ia/docling/                               │
+│  [3] IBM Docling (CPU-Only: CUDA_VISIBLE_DEVICES="", AcceleratorDevice.CPU)      │
+│      • Auto-OCR inteligente (detect_pdf_needs_ocr -> EasyOcrOptions lang=["es"]) │
+│      • Pesos locales en: RAG/modelos_ia/docling/                                 │
 │         │                                                                        │
-│         ├──► legalizer.py (Jerarquía TÍTULO / CAPÍTULO / Artículo)               │
-│         ├──► metadata_extractor.py (YAML Frontmatter + Gaceta Oficial + SHA-256) │
-│         └──► validator.py (Doble Validación Cruzada: Markdown vs PDF PyMuPDF)    │
+│         ▼                                                                        │
+│  [4] IBM Data Prep Kit (jullbrain/dpk_framework.py):                             │
+│      ├── LegalHierarchyTransform (limpieza Gaceta + jerarquía venezolana VE)     │
+│      ├── MetadataFrontmatterTransform (YAML OKF + SHA-256 PDF origen)            │
+│      ├── LegalArticleChunkerTransform (chunks atómicos 1:1 por artículo)         │
+│      ├── ForensicValidatorTransform (doble validación cruzada PDF vs MD PyMuPDF) │
+│      └── GraniteGuardianTransform (escaneo PII VE + firma HMAC-SHA256)           │
 │         │                                                                        │
 │         ├───────────────────────────────────────────┐                            │
 │         ▼                                           ▼                            │
-│  RAG/Informacion_docling_rag/*.md          HierarchicalChunker (Chunks Atómicos) │
-│  (Encabezado Canónico + YAML + Ley)                 │                            │
-│                                                     ▼                            │
-│                                            granite_embedder.py                   │
-│                                            ibm-granite/granite-embedding-english-r2│
-│                                            (768 dims desde RAG/modelos_ia/)      │
+│  RAG/Informacion_docling_rag/*.md          RAG/normativas_chunks/*.json          │
 │                                                     │                            │
 │                                                     ▼                            │
-│                                            RAG/normativas_chunks/*_chunks.json   │
-│                                                     │                            │
-│                                                     ▼                            │
-│  [4] Recuperación Híbrida BM25 + k-NN (opensearch_indexer.py / RAGFlow)          │
+│  [5] IBM Granite Embedding 311M Multilingual R2 (768d CPU, RAG/modelos_ia/)      │
 │         │                                                                        │
 │         ▼                                                                        │
-│  [5] Guardrail Pre/Post Inferencia: IBM Granite Guardian 3.2/3.3 (6 Dimensiones) │
-│      + Inferencia Determinista: IBM Granite 3.3 8B (T = 0.0 - 0.1)               │
-│      + Registro en Cadena Criptográfica HMAC-SHA256 (logs/audit_forensic.jsonl)  │
+│  [6] IBM OpenRAG Workspace (/ui :8080 — Cuadernos estilo AnythingLLM)            │
+│      • Modo Embedded (BM25 + k-NN 768d RRF + Granite 3.3 T=0.0) o External       │
+│      • Semáforo IBM Granite Guardian 6D (Verde / Ámbar / Rojo)                   │
+│      • Auditoría inmutable HMAC-SHA256 en logs/audit_forensic.jsonl              │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 2. Módulos Principales del Repositorio
+## 2. Arquitectura Modular del Paquete `jullbrain/`
 
-| Módulo | Responsabilidad Técnica |
+| Módulo / Subpaquete | Responsabilidad Técnica |
 | :--- | :--- |
-| [`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat) | Punto de entrada local en Windows: analiza CPU/RAM/Podman/Python 3.14, repara `docling_env`, aprovisiona modelos en `RAG/modelos_ia/` y lanza `orquestador.py`. |
-| [`gpu_detector.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/gpu_detector.py) | Analiza el computador host (`analizar_computadora_host()`), calcula la afinidad de hilos CPU para `IBM Docling` (`configurar_entorno_cpu_docling()`) y verifica Podman y la bóveda de modelos. |
-| [`convert_normativas.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/convert_normativas.py) | Motor de conversión PDF → Markdown y JSON con `IBM Docling` en CPU, validación `%PDF-`, enriquecimiento con `GraniteEmbedder` y opción `--bootstrap-models`. |
-| [`legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/legalizer.py) | Estructurador determinista de legislación venezolana (`LIBRO`, `TÍTULO`, `CAPÍTULO`, `SECCIÓN`, `Artículo`) y separador de artículos fusionados. |
-| [`metadata_extractor.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/metadata_extractor.py) | Extractor de Gaceta Oficial, fecha, tipo de instrumento y hash `SHA-256` en formato YAML frontmatter. |
-| [`validator.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/validator.py) | Validador de secuencia numérica de artículos y doble validación cruzada contra el PDF original mediante PyMuPDF (`cross_validate_against_pdf()`). |
-| [`granite_embedder.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/granite_embedder.py) | Motor de embeddings `ibm-granite/granite-embedding-english-r2` (`768` dims) con almacenamiento local en `RAG/modelos_ia/granite_embeddings` y sellado `SHA-256`. |
-| [`granite_guardian_guardrail.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/granite_guardian_guardrail.py) | Guardrail de ciberseguridad IBM Granite Guardian 3.2/3.3 en 6 dimensiones (Prompt Injection/Jailbreak, HAP, PII Venezolano, Groundedness, Context/Answer Relevance). |
-| [`audit_logger.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/audit_logger.py) | Bitácora forense con encadenamiento criptográfico `HMAC-SHA256-CHAIN`, verificación en tiempo constante (`hmac.compare_digest`) y sellado de `RAG/modelos_ia/`. |
-| [`app.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/app.py) | Servidor web y API REST Zero-Trust en FastAPI con cabeceras de seguridad HTTP (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`) y endpoint `/api/v1/security/vault`. |
-| [`Containerfile`](file:///c:/VS%20CODE/CODIGO/JullBrain/Containerfile) / [`podman-compose.yml`](file:///c:/VS%20CODE/CODIGO/JullBrain/podman-compose.yml) | Contenerización nativa para **Podman** en modo *rootless* (Windows y Linux). |
-| [`deploy_oracle.sh`](file:///c:/VS%20CODE/CODIGO/JullBrain/deploy_oracle.sh) / [`oracle_config.json`](file:///c:/VS%20CODE/CODIGO/JullBrain/oracle_config.json) | Automatización de despliegue en **Oracle Cloud Infrastructure (OCI)** con Podman y bóveda local de modelos. |
+| [`jullbrain/config.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/config.py) | Configuración soberana, rutas `RAG/`, puerto unificado `:8080`, gobernanza de modelos IBM y validación de temperatura `[0.0, 0.1]`. |
+| [`jullbrain/version.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/version.py) | Fuente Única de Verdad (SSOT) SemVer `2.0.0` (`v0.4.0`). |
+| [`jullbrain/dpk_framework.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/dpk_framework.py) | Pipeline de 5 transformaciones IBM DPK con traza `SHA-256` por etapa y firma `HMAC-SHA256`. |
+| [`jullbrain/runtime/cpu_profiler.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/runtime/cpu_profiler.py) | Perfilador 100% CPU-Only para Local y OCI Free Tier (`VM.Standard.A1.Flex`), bloqueando GPU y telemetría. |
+| [`jullbrain/transforms/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/__init__.py) | `docling_converter.py` (CPU + auto-OCR), `legalizer.py`, `metadata_extractor.py`, `legal_chunker.py` y `validator.py`. |
+| [`jullbrain/granite/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/__init__.py) | `embedder.py` (Multilingual R2 768d), `rag_engine.py` (Granite 3.3 + Groundedness), `openrag_adapter.py` y `lightrag_graph.py`. |
+| [`jullbrain/security/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/__init__.py) | `audit_logger.py` (`HMAC-SHA256`), `guardian_guardrail.py` (6D + Semáforo) y `forensic_sync.py`. |
+| [`jullbrain/retrieval/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/retrieval/__init__.py) | `hybrid_indexer.py` (BM25 + Coseno + RRF) y `notebook_manager.py` (Cuadernos SHA-256 + Notas + Historial). |
+| [`jullbrain/interfaces/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/__init__.py) | `api.py` (FastAPI Zero-Trust `:8080`), `static/` (**OpenRAG Workspace `/ui`** estilo AnythingLLM) y `cli.py` (TUI Rich). |
 
 ---
 
-## 3. Marco de Trabajo Senior: IBM Data Prep Kit (`DPK`) + IBM Granite RAG (`jullbrain/`)
+## 3. Presupuesto de Recursos para los 2 Únicos Entornos (CPU-Only)
 
-El repositorio implementa el patrón arquitectónico oficial de **IBM Research — Data Prep Kit (DPK)** (`AbstractIBMTransform` / `IBMDataPrepPipeline`) junto con empaquetado estándar **PEP 621** ([`pyproject.toml`](file:///c:/VS%20CODE/CODIGO/JullBrain/pyproject.toml)) y separación limpia en 6 dominios dentro del paquete [`jullbrain/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/__init__.py):
+| Entorno | Perfil | Asignación de Recursos | Configuración Clave |
+| :--- | :--- | :--- | :--- |
+| **1. Local (Windows CPU)** | `local_profile` | Hasta 8 hilos Docling (`CUDA_VISIBLE_DEVICES=""`), `max_workers: 2` | `orquestador_JullBrain.bat`, `table_mode: "accurate"`, `docling_env` Python 3.12 |
+| **2. OCI Always Free Tier** | `always_free_arm64` | `VM.Standard.A1.Flex` (`4 OCPUs ARM64`, `24 GB RAM`) | `jullbrain-core` (`6g`), `jullbrain-ollama` (`14g`), perfil opcional `--profile openrag-full` (`opensearch` `1536m`, `langflow` `2g`), `table_mode: "fast"` |
 
-| Subpaquete / Módulo | Dominio en el Framework IBM DPK |
-| :--- | :--- |
-| [`jullbrain/dpk_framework.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/dpk_framework.py) | Motor de Transformaciones DPK (`TransformResult`, `AbstractIBMTransform`, `LegalHierarchyTransform`, `MetadataFrontmatterTransform`, `ForensicValidatorTransform`, `GraniteGuardianTransform`, `IBMDataPrepPipeline`) con huella `SHA-256` por etapa y firma `HMAC-SHA256`. |
-| [`jullbrain/transforms/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/__init__.py) | Dominio de Ingesta y Transformación Documental (`IBM Docling` CPU + `legalizer` + `metadata_extractor` + `validator`). |
-| [`jullbrain/granite/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/__init__.py) | Dominio de Modelos Fundacionales `IBM Granite Embedding R2` (`768d`) y `LightRAG`. |
-| [`jullbrain/security/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/__init__.py) | Dominio de Ciberseguridad Cognitiva `IBM Granite Guardian` (6 dimensiones) y Cadena Forense `HMAC-SHA256`. |
-| [`jullbrain/retrieval/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/retrieval/__init__.py) | Dominio de Recuperación Híbrida (`BM25 + k-NN RRF`) y Cuadernos Forenses `SHA-256`. |
-| [`jullbrain/runtime/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/runtime/__init__.py) | Dominio de Diagnóstico de Hardware Host (CPU para `IBM Docling`, RAM, `Podman`, `Python 3.14`) y Mantenimiento. |
-| [`jullbrain/interfaces/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/__init__.py) | Dominio de Interfaces (`FastAPI` REST JSON Zero-Trust, Consola TUI `Rich` y `Open WebUI Pipe`). |
-
+> Ver también: [Índice Maestro `docs/README.md`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/README.md) · [Diagramas UML/Mermaid `docs/UML_DIAGRAMS.md`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/UML_DIAGRAMS.md)

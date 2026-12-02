@@ -15,7 +15,7 @@ Es el **módulo central de mitigación de alucinación** del proyecto. Verifica,
 - Registro de auditoría de verificación (para la Skill 10).
 
 ## 5. Dependencias tecnológicas
-Python 3.11+. Opcionalmente un segundo paso de verificación semántica con el propio Granite en modo "verificador" (rol distinto al de generación).
+Python `3.12–3.14`, **IBM Granite Guardian 3.2** (`ibm/granite3.2-guardian:5b`) en [`jullbrain/security/guardian_guardrail.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/guardian_guardrail.py) (`verify_groundedness()`, `audit_rag_response()` y Semáforo Verde/Ámbar/Rojo) + bitácora `HMAC-SHA256` en [`jullbrain/security/audit_logger.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/audit_logger.py).
 
 ## 6. Reglas obligatorias
 1. **Nunca se fuerza una cita.** Si no se puede verificar el respaldo, se marca `no_encontrado` — no se elimina la afirmación silenciosamente ni se le asigna una cita "aproximada".

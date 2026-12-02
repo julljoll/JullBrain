@@ -9,20 +9,20 @@
 @REM Rol Profesional  : Abogado - Diseñador UX/UI Especializado en LegalTech & Forense Digital
 @REM Certificación UX : IBM Enterprise Design Thinking / IBM UX Design Professional
 @REM Sitio Web        : http://www.sha256.us/
-@REM Stack Tecnológico: IBM Docling (CPU), IBM Granite 3.3, Granite Embedding R2,
-@REM                    IBM Granite Guardian (Ciberseguridad & Anti-Alucinaciones),
-@REM                    Google OKF, Google Antigravity, Podman, Oracle Cloud, SHA-256.
+@REM Stack Tecnológico: IBM Docling (CPU-Only), IBM DPK, IBM Granite 3.3, Granite Embedding R2,
+@REM                    IBM Granite Guardian (Ciberseguridad & Anti-Alucinaciones), IBM OpenRAG,
+@REM                    Google OKF, Google Antigravity, Podman, Oracle Cloud Free Tier, SHA-256.
 @REM Leyes Nacionales : Ley Delitos Informáticos (G.O. 37.313) | Ley Mensajes de Datos y Firmas (G.O. 37.072)
 @REM                    Ley de Infogobierno (G.O. 40.274) | Decreto CENIF (G.O. 39.847) | Normativas SUSCERTE
 @REM                    Manual Único de Cadena de Custodia (MP/CICPC 2017) | COPP | Código Penal
 @REM Estándares Int.  : ISO/IEC 27001:2022 | ISO/IEC 27002:2022 | ISO/IEC 27037:2012 | ISO/IEC 27042:2015
-@REM                    UNE 197010:2015 | NIST SP 800-101 / 800-86 | ACPO v5 | RFC 3227 | SWGDE
+@REM                    ISO/IEC 42001 | NIST AI RMF | UNE 197010:2015 | NIST SP 800-101 / 800-86 | ACPO v5 | RFC 3227 | SWGDE
 @REM Licencia         : Apache 2.0
 @REM ==============================================================================
 
 chcp 65001 >nul 2>nul
 cd /d "%~dp0"
-title JullBrain ^& UMIF v0.2.0 - Centro de Control Legal-RAG (100%% IBM AI)
+title JullBrain ^& UMIF v0.4.0 - Centro de Control Legal-RAG (100%% IBM CPU-Only)
 
 :: ── FASE 1: Auto-Elevación de Privilegios con Fallback Seguro ──
 if not "%~1"=="" goto SKIP_ELEVATION
@@ -50,13 +50,13 @@ echo %COLOR_H1%   ██║██║   ██║██║     ██║     █�
 echo %COLOR_H1%   ╚█████╔╝╚██████╔╝███████╗███████╗██████╔╝██║  ██║██║  ██║██║██║ ╚████║%COLOR_RESET%
 echo %COLOR_H1%    ╚════╝  ╚═════╝ ╚══════╝╚══════╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
-echo %COLOR_TXT%   JullBrain ^& UMIF v0.2.0 - Pipeline Forense Legal-RAG (IBM Docling CPU + IBM Granite)%COLOR_RESET%
-echo %COLOR_CYAN%   Analizando computadora host, procesador (CPU) y boveda de modelos en .\RAG\modelos_ia...%COLOR_RESET%
+echo %COLOR_TXT%   JullBrain ^& UMIF v0.4.0 - Pipeline Forense Legal-RAG [IBM Docling CPU-Only + IBM OpenRAG]%COLOR_RESET%
+echo %COLOR_CYAN%   Entorno Local Windows CPU | Boveda IA en .\RAG\modelos_ia | Workspace en http://127.0.0.1:8080/ui%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
 
-:: ── FASE 3: Análisis del Computador Host (CPU para Docling, RAM, Podman y Python) ──
+:: ── FASE 3: Análisis del Procesador (100% CPU-Only) y Bóveda RAG/modelos_ia ──
 echo.
-echo %COLOR_CYAN%  [1/4] Analizando Procesador (CPU) para optimizacion nativa de IBM Docling...%COLOR_RESET%
+echo %COLOR_CYAN%  [1/4] Configurando Procesador [CPU-Only] para IBM Docling e IBM Granite...%COLOR_RESET%
 echo         Arquitectura : %PROCESSOR_ARCHITECTURE%
 echo         Procesador   : %PROCESSOR_IDENTIFIER%
 echo         Hilos Logicos: %NUMBER_OF_PROCESSORS% nucleos detectados
@@ -65,39 +65,46 @@ set /a "DOCLING_THREADS=%NUMBER_OF_PROCESSORS%-1"
 if %DOCLING_THREADS% LSS 2 set "DOCLING_THREADS=2"
 if %DOCLING_THREADS% GTR 8 set "DOCLING_THREADS=8"
 
+set "JULLBRAIN_ENV=local"
+set "JULLBRAIN_PORT=8080"
+set "CUDA_VISIBLE_DEVICES="
+set "PYTORCH_ENABLE_MPS_FALLBACK=0"
 set "OMP_NUM_THREADS=%DOCLING_THREADS%"
 set "MKL_NUM_THREADS=%DOCLING_THREADS%"
 set "OPENBLAS_NUM_THREADS=%DOCLING_THREADS%"
 set "TORCH_NUM_THREADS=%DOCLING_THREADS%"
 set "DOCLING_NUM_THREADS=%DOCLING_THREADS%"
 
-:: Variables de Ciberseguridad IBM y Boveda Local Air-Gapped en RAG\modelos_ia
+:: Variables de Ciberseguridad IBM y Bóveda Local Air-Gapped en RAG\modelos_ia
 set "HF_HUB_DISABLE_TELEMETRY=1"
 set "HF_HUB_DISABLE_XET_STORAGE=1"
 set "DO_NOT_TRACK=1"
 set "ANONYMIZED_TELEMETRY=False"
+set "JULLBRAIN_MODEL_VAULT=%~dp0RAG\modelos_ia"
 set "HF_HOME=%~dp0RAG\modelos_ia\huggingface"
 set "SENTENCE_TRANSFORMERS_HOME=%~dp0RAG\modelos_ia\granite_embeddings"
 set "DOCLING_ARTIFACTS_PATH=%~dp0RAG\modelos_ia\docling"
 set "TORCH_HOME=%~dp0RAG\modelos_ia\torch"
+set "OLLAMA_MODELS=%~dp0RAG\modelos_ia\ollama"
 
 if not exist "RAG\datos_brutos" mkdir "RAG\datos_brutos"
 if not exist "RAG\Informacion_docling_rag" mkdir "RAG\Informacion_docling_rag"
 if not exist "RAG\normativas_chunks" mkdir "RAG\normativas_chunks"
 if not exist "RAG\modelos_ia\docling" mkdir "RAG\modelos_ia\docling"
 if not exist "RAG\modelos_ia\granite_embeddings" mkdir "RAG\modelos_ia\granite_embeddings"
+if not exist "RAG\modelos_ia\granite_llm" mkdir "RAG\modelos_ia\granite_llm"
+if not exist "RAG\modelos_ia\granite_guardian" mkdir "RAG\modelos_ia\granite_guardian"
 if not exist "RAG\modelos_ia\huggingface" mkdir "RAG\modelos_ia\huggingface"
+if not exist "RAG\modelos_ia\torch" mkdir "RAG\modelos_ia\torch"
+if not exist "RAG\modelos_ia\ollama" mkdir "RAG\modelos_ia\ollama"
+if not exist "RAG\notebooks_db" mkdir "RAG\notebooks_db"
+if not exist "RAG\lightrag_db" mkdir "RAG\lightrag_db"
+if not exist "logs" mkdir "logs"
 
-where podman >nul 2>&1
-if %errorlevel% equ 0 (
-    echo         Podman Engine: Detectado y listo para contenedores rootless.
-) else (
-    echo         Podman Engine: No detectado en PATH ^(Modo Local Nativo activo^).
-)
-
-:: Localizar el interprete Python mas reciente de la computadora (priorizando Python 3.14 / 3.13 / 3.12)
+:: Localizar el interprete Python compatible [3.12 prioritario para ruedas binarias Docling/NumPy, fallback 3.14]
 set "SYS_PYTHON="
-if exist "%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe" set "SYS_PYTHON=%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe"
+if exist "%LOCALAPPDATA%\Python\pythoncore-3.12-64\python.exe" set "SYS_PYTHON=%LOCALAPPDATA%\Python\pythoncore-3.12-64\python.exe"
+if "%SYS_PYTHON%"=="" if exist "%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe" set "SYS_PYTHON=%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe"
 if "%SYS_PYTHON%"=="" (
     for /f "delims=" %%p in ('where python 2^>nul') do (
         if "%SYS_PYTHON%"=="" set "SYS_PYTHON=%%p"
@@ -113,8 +120,8 @@ if exist "docling_env\Scripts\python.exe" (
 
 if "%VENV_VALID%"=="0" (
     if "%SYS_PYTHON%"=="" (
-        echo %COLOR_ERR%  [ERROR] No se encontro Python instalado en el sistema.%COLOR_RESET%
-        echo           Instale Python 3.12+ o 3.14 desde https://www.python.org/
+        echo %COLOR_ERR%  [ERROR] No se encontro Python 3.12-3.14 instalado en el sistema.%COLOR_RESET%
+        echo           Ejecute: pymanager install 3.14  o instale Python desde https://www.python.org/
         pause
         exit /b 1
     )
@@ -131,16 +138,16 @@ if "%VENV_VALID%"=="0" (
 call "docling_env\Scripts\activate.bat"
 chcp 65001 >nul 2>nul
 
-:: ── FASE 4: Instalación de Dependencias, Modelos Locales y Ejecución ──
-echo %COLOR_CYAN%  [3/4] Verificando dependencias IBM Docling y Granite...%COLOR_RESET%
+:: ── FASE 4: Instalación de Dependencias CPU-Only y Ejecución ──
+echo %COLOR_CYAN%  [3/4] Verificando dependencias IBM Docling CPU, Granite y OpenRAG Workspace...%COLOR_RESET%
 "docling_env\Scripts\python.exe" -c "import docling, rich, fitz, pypdf, yaml, fastapi" 2>nul
 if errorlevel 1 (
-    echo %COLOR_H1%        Descargando e instalando paquetes necesarios desde requirements.txt...%COLOR_RESET%
+    echo %COLOR_H1%        Descargando e instalando paquetes CPU-Only desde requirements.txt...%COLOR_RESET%
     "docling_env\Scripts\python.exe" -m pip install --upgrade pip
     "docling_env\Scripts\python.exe" -m pip install -r requirements.txt
 )
 
-echo %COLOR_CYAN%  [4/4] Iniciando Orquestador Principal JullBrain...%COLOR_RESET%
+echo %COLOR_CYAN%  [4/4] Iniciando Orquestador Principal JullBrain v0.4.0...%COLOR_RESET%
 echo.
 if "%~1"=="ELEVATED" (
     "docling_env\Scripts\python.exe" orquestador.py

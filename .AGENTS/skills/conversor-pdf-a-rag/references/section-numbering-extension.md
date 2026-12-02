@@ -11,11 +11,11 @@ Los documentos ISO/NIST no usan "Artículo N" sino numeración jerárquica:
 3.1.1 Definition of X
 ```
 
-El `legalizer.py` actual está optimizado para el patrón venezolano (`Artículo N`).
+El módulo [`jullbrain/transforms/legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legalizer.py) y [`jullbrain/transforms/legal_chunker.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legal_chunker.py) están optimizados actualmente para legislación venezolana (`Artículo N`, `Parágrafo`, `Disposiciones`, `Anexo`).
 
 ## Solución: Parser Alternativo
 
-Agregar detección de tipo de documento antes del procesamiento principal:
+Agregar detección de tipo de documento antes del procesamiento principal en `legalizer.py`:
 
 ```python
 # En legalizer.py — agregar función de detección
@@ -79,8 +79,8 @@ tipo_numeracion: "iso"
 
 ## Estado de Implementación
 
-- [ ] Función `detect_document_type()` en `legalizer.py`
-- [ ] Parser de secciones ISO en `legalizer.py`
-- [ ] YAML schema extendido en `metadata_extractor.py`
-- [ ] Tests de regresión para documentos mixtos
-- [ ] Flag `--doc-type [auto|venezolano|iso]` en `convert_normativas.py`
+- [ ] Función `detect_document_type()` en `jullbrain/transforms/legalizer.py`
+- [ ] Parser de secciones ISO en `jullbrain/transforms/legalizer.py` y `jullbrain/transforms/legal_chunker.py`
+- [ ] YAML schema extendido en `jullbrain/transforms/metadata_extractor.py`
+- [ ] Tests de regresión aislados en `tests/test_unit.py`
+- [ ] Flag `--doc-type [auto|venezolano|iso]` en `jullbrain/transforms/docling_converter.py` (`convert_normativas.py`)

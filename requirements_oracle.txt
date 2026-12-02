@@ -1,6 +1,8 @@
 # ==============================================================================
-# JullBrain v0.2.0 — Dependencias para Despliegue en Oracle Cloud (OCI) / Podman
+# JullBrain v0.4.0 — Dependencias Oracle Cloud Always Free Tier (ARM64 CPU-Only)
 # ==============================================================================
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 docling>=2.0.0
 docling-core>=2.0.0
 docling-ibm-models>=3.0.0
@@ -22,4 +24,3 @@ pydantic>=2.9.0
 httpx>=0.27.2
 python-multipart>=0.0.12
 oci>=2.135.0
-opensearch-py>=2.7.0

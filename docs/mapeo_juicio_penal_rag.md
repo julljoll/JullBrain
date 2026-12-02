@@ -8,7 +8,7 @@
 
 El juzgamiento penal en Venezuela se rige por el **Código Orgánico Procesal Penal (COPP)** bajo los principios del **Debido Proceso** contemplados en el **Artículo 49 de la Constitución de la República Bolivariana de Venezuela (CRBV)**.
 
-El sistema **JullBrain Legal-RAG** interconecta cada una de las 5 fases procesales penal con una capa tecnológica especializada de **ingesta documental, chunking atómico, embeddings de alta densidad semántica (Granite R2), vectorización en RAGFlow y auditoría en tiempo real mediante el Semáforo de Confianza Jurídica**.
+El sistema **JullBrain Legal-RAG** interconecta cada una de las 5 fases procesales penal con una capa tecnológica especializada de **ingesta documental (IBM Docling CPU-Only), chunking atómico por artículo, embeddings de alta densidad semántica (IBM Granite Embedding 311M Multilingual R2), indexación híbrida en IBM OpenRAG y auditoría en tiempo real mediante el Semáforo de Confianza Jurídica**.
 
 ---
 
@@ -33,7 +33,7 @@ El sistema **JullBrain Legal-RAG** interconecta cada una de las 5 fases procesal
 ### 3️⃣ Fase de Juicio Oral y Público (Art. 315 y ss. COPP)
 * **Finalidad Legal:** Debate oral, contradicción, evacuación de pruebas testimoniales/periciales y pronunciamiento de la Sentencia Definitiva por el Juez de Juicio.
 * **Integración Pipeline RAG:**
-  * **Búsqueda Vectorial en Tiempo Real (&lt;3s):** Consultas durante el debate oral utilizando Granite Embedding R2 sobre la Vector DB de RAGFlow.
+  * **Búsqueda Vectorial en Tiempo Real (&lt;3s):** Consultas durante el debate oral utilizando **IBM Granite Embedding Multilingual R2 (768d)** sobre el índice híbrido de **IBM OpenRAG** (`LocalHybridIndexer` / OpenRAG Server).
   * **Semáforo de Confianza Jurídica (`app.py`):** Auditoría visual tricolor en vivo:
     * 🟢 **Verde:** Cita normativa anclada con coincidencia exacta y hash verificado.
     * 🟡 **Ámbar:** Ambigüedad o divergencia jurisprudencial (requiere confirmación en visor PDF).

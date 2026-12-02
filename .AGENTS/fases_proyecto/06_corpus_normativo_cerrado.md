@@ -15,7 +15,7 @@ Mantener el corpus normativo (COPP y leyes conexas) como un conjunto **cerrado y
 - Chunks normativos indexados (vía Skill 04 + 05) etiquetados con `version_corpus`.
 
 ## 5. Dependencias tecnológicas
-Python 3.11+ (hashlib para control de integridad), RAGFlow (Skill 05).
+Python `3.12–3.14` (`hashlib` + [`jullbrain/security/forensic_sync.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/forensic_sync.py) con `RAG/manifiesto_forense_sha256.json`), IBM OpenRAG / `LocalHybridIndexer` (Fase 05).
 
 ## 6. Reglas obligatorias
 1. **Corpus cerrado:** el sistema en producción no navega ni consulta fuentes normativas externas en tiempo real — solo lo cargado y versionado explícitamente. Cualquier actualización es un evento auditado, no automático.

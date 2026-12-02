@@ -28,7 +28,7 @@ Ninguna herramienta específica — esta skill es organizativa/procedimental, ap
 
 | Rol | Responsabilidad principal | Perfil requerido |
 |-----|---------------------------|-------------------|
-| Administrador(a) del sistema local | Instalación, actualización, respaldo y seguridad del servidor RAG de la sede (ejecuta Skill 11) | Técnico(a)/ingeniero(a) en informática, Linux y Docker |
+| Administrador(a) del sistema local | Instalación, actualización, respaldo y seguridad del servidor RAG de la sede (ejecuta Fase 11) | Técnico(a)/ingeniero(a) en informática, Linux, Podman Rootless y Oracle Cloud Always Free Tier |
 | Curador(a) normativo y documental | Carga, actualización y control de calidad del corpus normativo y de los expedientes indexados (ejecuta Skills 01-06) | Abogado(a) o asistente jurídico con formación en gestión documental |
 | Enlace de trazabilidad y verificación | Revisión periódica del módulo de trazabilidad (Skill 08) | Personal jurídico de la sede, capacitado en el uso del sistema |
 | Oficial de seguridad de la información | Control de acceso físico/lógico, respaldos cifrados, cumplimiento del aislamiento de red (verifica Skill 11) | Perfil de ciberseguridad, coordinado con el ente rector |

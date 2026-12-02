@@ -1,18 +1,16 @@
 """
-version.py — Motor y Fuente Única de Verdad (SSOT) de Versionado Semántico
-==========================================================================
+jullbrain/version.py — Motor y Fuente Única de Verdad (SSOT) de Versionado Semántico
+====================================================================================
 Implementación estricta de Semantic Versioning 2.0.0 (https://semver.org/).
 
 Cumplimiento de las 11 Reglas de la Especificación SemVer 2.0.0:
 - Regla 1 (API Pública): Declarada formalmente en `PUBLIC_API_DECLARATION`.
 - Regla 2 (Formato X.Y.Z): Enteros no negativos sin ceros a la izquierda (`MAJOR.MINOR.PATCH`).
-- Regla 3 (Inmutabilidad): Una vez publicada una versión, su contenido no se modifica; cualquier
-  cambio posterior requiere incrementar la versión.
-- Regla 4 (Fase 0.y.z): Desarrollo inicial; se incrementa `MINOR` ante nuevas capacidades o
-  reestructuraciones arquitectónicas y `PATCH` ante correcciones compatibles.
+- Regla 3 (Inmutabilidad): Una vez publicada una versión, su contenido no se modifica.
+- Regla 4 (Fase 0.y.z): Desarrollo inicial; incremento `MINOR` ante nuevas capacidades o
+  reestructuraciones arquitectónicas (`0.4.0`) y `PATCH` ante correcciones compatibles.
 - Reglas 6, 7 y 8: Incrementos deterministas de `PATCH`, `MINOR` y `MAJOR`.
-- Reglas 9, 10 y 11: Soporte completo para identificadores `pre-release` (`-alpha.1`, `-rc.1`),
-  `build metadata` (`+20261111.sha`) y cálculo formal de precedencia SemVer 2.0.0.
+- Reglas 9, 10 y 11: Soporte completo para `pre-release`, `build metadata` y precedencia.
 """
 
 from __future__ import annotations
@@ -25,7 +23,6 @@ from typing import Dict, List, Optional, Tuple, Union
 SEMVER_SPEC_VERSION: str = "2.0.0"
 SEMVER_SPEC_URL: str = "https://semver.org/spec/v2.0.0.html"
 
-# Expresión regular oficial de Semantic Versioning 2.0.0 (https://semver.org/#is-there-a-suggested-regular-expression-regex-to-check-a-semver-string)
 SEMVER_2_0_0_REGEX = re.compile(
     r"^(?P<major>0|[1-9]\d*)\."
     r"(?P<minor>0|[1-9]\d*)\."
@@ -37,6 +34,8 @@ SEMVER_2_0_0_REGEX = re.compile(
 # Regla 1 de SemVer 2.0.0: Declaración explícita de la API Pública de JullBrain
 PUBLIC_API_DECLARATION: Dict[str, List[str]] = {
     "package_domains": [
+        "jullbrain.config",
+        "jullbrain.version",
         "jullbrain.dpk_framework",
         "jullbrain.transforms",
         "jullbrain.granite",
@@ -50,21 +49,33 @@ PUBLIC_API_DECLARATION: Dict[str, List[str]] = {
         "TransformResult",
         "LegalHierarchyTransform",
         "MetadataFrontmatterTransform",
+        "LegalArticleChunkerTransform",
         "ForensicValidatorTransform",
         "GraniteGuardianTransform",
         "IBMDataPrepPipeline",
     ],
     "rest_endpoints": [
         "GET /",
+        "GET /ui",
         "GET /health",
-        "GET /api/v1/status",
         "GET /api/v1/security/vault",
+        "GET /api/v1/ibm/models",
+        "POST /api/v1/ibm/config",
         "POST /api/v1/query",
         "POST /api/v1/upload",
+        "GET /api/v1/documents",
         "GET /api/v1/notebooks",
         "POST /api/v1/notebooks",
+        "GET /api/v1/notebooks/{notebook_id}",
         "DELETE /api/v1/notebooks/{notebook_id}",
+        "POST /api/v1/notebooks/{notebook_id}/documents/attach",
+        "DELETE /api/v1/notebooks/{notebook_id}/documents/{doc_id}",
+        "GET /api/v1/notebooks/{notebook_id}/history",
+        "POST /api/v1/notebooks/{notebook_id}/notes",
+        "POST /api/v1/openrag/sync/{notebook_id}",
         "POST /api/v1/pipeline/action",
+        "GET /api/v1/pipeline/logs",
+        "GET /api/v1/audit",
     ],
     "cli_flags": [
         "--full",
@@ -120,7 +131,7 @@ class SemanticVersion:
 
     @property
     def git_tag(self) -> str:
-        """Retorna la etiqueta Git canónica con prefijo `v` (ej. `v0.3.0`)."""
+        """Retorna la etiqueta Git canónica con prefijo `v` (ej. `v0.4.0`)."""
         return f"v{self}"
 
     @classmethod
@@ -145,37 +156,28 @@ class SemanticVersion:
         """Verifica si una cadena cumple estrictamente con la especificación SemVer 2.0.0."""
         return bool(SEMVER_2_0_0_REGEX.match(version_str.strip()))
 
-    # ── Reglas 6, 7 y 8: Incrementos de Versión ──
-
     def bump_major(self) -> "SemanticVersion":
-        """Regla 8: Incrementa MAJOR cuando hay cambios incompatibles en la API pública y reinicia MINOR y PATCH a 0."""
+        """Regla 8: Incrementa MAJOR cuando hay cambios incompatibles en la API pública."""
         return SemanticVersion(self.major + 1, 0, 0)
 
     def bump_minor(self) -> "SemanticVersion":
-        """Regla 7: Incrementa MINOR cuando se añade funcionalidad compatible con versiones anteriores y reinicia PATCH a 0."""
+        """Regla 7: Incrementa MINOR ante nuevas funcionalidades compatibles."""
         return SemanticVersion(self.major, self.minor + 1, 0)
 
     def bump_patch(self) -> "SemanticVersion":
-        """Regla 6: Incrementa PATCH cuando se introducen únicamente correcciones de errores compatibles."""
+        """Regla 6: Incrementa PATCH ante correcciones de errores compatibles."""
         return SemanticVersion(self.major, self.minor, self.patch + 1)
 
     def with_prerelease(self, prerelease: Optional[str]) -> "SemanticVersion":
-        """Regla 9: Asigna o limpia el identificador de pre-lanzamiento (ej. `alpha.1`, `rc.1`)."""
+        """Regla 9: Asigna o limpia el identificador de pre-lanzamiento."""
         return SemanticVersion(self.major, self.minor, self.patch, prerelease=prerelease, build=self.build)
 
     def with_build(self, build: Optional[str]) -> "SemanticVersion":
-        """Regla 10: Asigna o limpia los metadatos de compilación (ej. `20261111.sha`)."""
+        """Regla 10: Asigna o limpia los metadatos de compilación."""
         return SemanticVersion(self.major, self.minor, self.patch, prerelease=self.prerelease, build=build)
 
-    # ── Regla 11: Precedencia SemVer 2.0.0 ──
-
     def _precedence_key(self) -> Tuple[int, int, int, int, Tuple[Tuple[int, Union[int, str]], ...]]:
-        """
-        Calcula la clave de precedencia según las Reglas 10 y 11 de SemVer 2.0.0:
-        - `build` metadata NO afecta la precedencia.
-        - Una versión normal tiene mayor precedencia que una pre-release (`1.0.0-alpha < 1.0.0`).
-        - Los identificadores numéricos tienen menor precedencia que los alfanuméricos.
-        """
+        """Calcula la clave de precedencia según las Reglas 10 y 11 de SemVer 2.0.0."""
         if self.prerelease is None:
             return (self.major, self.minor, self.patch, 1, ())
         parts: List[Tuple[int, Union[int, str]]] = []
@@ -198,7 +200,7 @@ class SemanticVersion:
 
 
 # ── Versión Activa del Sistema (Fuente Única de Verdad) ──
-CURRENT_SEMVER = SemanticVersion(major=0, minor=3, patch=0)
+CURRENT_SEMVER = SemanticVersion(major=0, minor=4, patch=0)
 
 __version__: str = str(CURRENT_SEMVER)
 __version_info__: Tuple[int, int, int] = CURRENT_SEMVER.tuple_xyz

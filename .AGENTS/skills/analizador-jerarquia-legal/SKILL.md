@@ -1,38 +1,14 @@
 ---
 name: JullBrain-analizador-jerarquia-legal
-description: Skill especializado en el módulo legalizer.py de JullBrain para Google Antigravity. Úsalo cuando artículos venezolanos no se detectan correctamente, la jerarquía TÍTULO/CAPÍTULO/SECCIÓN/Artículo está mal anidada, necesitas agregar soporte para un nuevo patrón de ley o gaceta venezolana, o los artículos se fusionan entre sí.
+description: Skill especializado en jullbrain/transforms/legalizer.py y legal_chunker.py de JullBrain. Úsalo cuando artículos venezolanos no se detecten correctamente, la jerarquía LIBRO/TÍTULO/CAPÍTULO/SECCIÓN/Artículo/Parágrafo/Disposición esté mal anidada, o necesites ajustar el chunking atómico por artículo.
 ---
 
-# ⚖️ JullBrain — Analizador de Jerarquía Legal Venezolana (`legalizer.py`)
+# ⚖️ JullBrain — Analizador de Jerarquía Legal Venezolana (`legalizer.py` & `legal_chunker.py`)
 
-Este skill guía el mantenimiento y extensión de [`legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/legalizer.py), el motor determinista que transforma el Markdown crudo de `IBM Docling` en una jerarquía normativa estricta antes y después de la fragmentación para **RAGFlow**.
+Gobierna [`jullbrain/transforms/legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legalizer.py) y [`jullbrain/transforms/legal_chunker.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legal_chunker.py) en **JullBrain v0.4.0**.
 
----
-
-## 1. Jerarquía Normativa Estricta en Markdown
-
-| Nivel Jerárquico | Nivel Markdown | Patrón en Legislación Venezolana |
-| :--- | :--- | :--- |
-| **Libro / Parte** | `#` (`H1`) | `LIBRO PRIMERO`, `PARTE PRIMERA` |
-| **Título** | `#` (`H1`) | `TÍTULO I`, `TÍTULO PRELIMINAR` |
-| **Capítulo** | `##` (`H2`) | `CAPÍTULO I`, `CAPÍTULO ÚNICO` |
-| **Sección** | `###` (`H3`) | `Sección Primera`, `SECCIÓN I` |
-| **Artículo** | `###` (`H3`) | `Artículo 1.`, `Artículo 15.-`, `ARTÍCULO 20°` |
-| **Disposiciones** | `##` (`H2`) | `DISPOSICIONES TRANSITORIAS / DEROGATORIAS / FINALES` |
-
----
-
-## 2. Reglas de Oro al Modificar `legalizer.py`
-
-1. **Separación de Artículos Fusionados (`split_merged_articles`)**:
-   - Los PDFs de Gaceta Oficial a doble columna suelen fusionar el final de un artículo con el inicio del siguiente en el mismo párrafo.
-   - Asegúrate de que la expresión regular distinga entre un **inicio real de artículo** (`Artículo 12. El que...`) y una **referencia interna** en medio de una oración (`...conforme al artículo 12 de esta Ley...`).
-2. **Principio de Espejo Documental (Requisito Forense R7)**:
-   - `legalizer.py` sólo estructura encabezados, saltos de línea y limpieza de artefactos de paginación; **jamás** debe alterar, resumir ni suprimir palabras del texto normativo original.
-3. **Encabezado Canónico y Footer Vacío (Principio 9)**:
-   - El documento Markdown resultante debe conservar intacto el encabezado canónico al inicio y no añadir ningún pie de página al final.
-4. **Verificación Obligatoria**:
-   - Tras cualquier ajuste en `legalizer.py`, ejecuta la suite de pruebas:
-     ```powershell
-     python -m unittest tests/test_core_pipeline.py
-     ```
+## 1. Reglas de Espejo Documental y Anti-Alucinación
+1. **Limpieza de Encabezados Repetidos de Gaceta Oficial (`strip_repeated_running_headers`)**: elimina cabeceras repetidas entre saltos de página sin suprimir contenido normativo.
+2. **Jerarquía Completa**: `LIBRO > TÍTULO > CAPÍTULO > SECCIÓN > SUBSECCIÓN > Artículo > Parágrafo > Disposición > Anexo`, usando offsets exactos (`start_pos`) por artículo.
+3. **Chunking Atómico 1:1 (`LegalArticleChunker`)**: cada artículo genera una unidad atómica íntegra sin mezclar normas distintas.
+4. **Verificación**: `.\docling_env\Scripts\python.exe -m unittest discover tests -v`

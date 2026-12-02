@@ -14,13 +14,13 @@ Generar el análisis en lenguaje natural del expediente, condicionado estrictame
 - Respuesta generada, estructurada por afirmación, cada una con cita de folio/artículo o marcada `no_verificado`.
 
 ## 5. Dependencias tecnológicas
-Ollama (despliegue local de Granite 4.1, 8B recomendado para el piloto), Python 3.11+.
+Ollama local con **IBM Granite 3.3 8B** (`granite3.3:8b` / `ibm-granite/granite-3.3-8b-instruct-GGUF`), Python `3.12–3.14`, implementado en [`jullbrain/granite/rag_engine.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/rag_engine.py) (`GraniteLegalRAGEngine`, con fallback extractivo determinista offline).
 
 ## 6. Reglas obligatorias
-1. **Temperatura baja fija** (≤ 0.2) — no configurable por el usuario final, para reducir varianza no verificable.
-2. **Prohibición de responder sin fragmentos recuperados.** Si `retrieve()` no devuelve chunks relevantes, el sistema debe abstenerse explícitamente, nunca generar desde conocimiento paramétrico del modelo.
-3. El prompt de sistema exige que cada afirmación individual quede asociada a un `chunk_id` citado — no se acepta una respuesta con citas "globales" al final del texto.
-4. Ninguna respuesta se entrega al usuario sin pasar antes por la Skill 08 (verificación post-generación).
+1. **Temperatura jurídica estricta (`0.0 – 0.1`, `seed=42`)** — validada por `validate_temperature()` en [`jullbrain/config.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/config.py) y el endpoint `POST /api/v1/ibm/config`.
+2. **Prohibición de responder sin fragmentos recuperados.** Si `hybrid_search()` no devuelve chunks relevantes, el sistema aplica abstención explícita obligatoria (`ABSTENTION_TEXT`), nunca genera desde conocimiento paramétrico del modelo.
+3. El prompt de sistema exige citar documento, página y número de artículo literal respaldado en el contexto recuperado.
+4. Ninguna respuesta se entrega al usuario sin pasar antes por la Fase 08 (`default_guardian_guardrail.audit_rag_response()`).
 
 ## 7. Implementación de referencia
 

@@ -32,7 +32,7 @@ Los factores críticos de retardo procesal incluyen:
 ```
 ┌─────────────────────────┐   ┌─────────────────────────┐   ┌─────────────────────────┐   ┌─────────────────────────┐
 │ F1: DEPURACIÓN PREVIA   │──>│ F2: ADMISIBILIDAD       │──>│ F3: PRESCRIPCIÓN Y      │──>│ F4: ADMISIÓN DE HECHOS  │
-│   DE FOLIOS (&lt; 60s)     │   │   PROBATORIA (RAGFlow)  │   │ SOBRESEIMIENTO (Art. 300)│   │   Y CÓMPUTO (Art. 375)  │
+│   DE FOLIOS (&lt; 60s)     │   │   PROBATORIA (OpenRAG)  │   │ SOBRESEIMIENTO (Art. 300)│   │   Y CÓMPUTO (Art. 375)  │
 └─────────────────────────┘   └─────────────────────────┘   └─────────────────────────┘   └─────────────────────────┘
 ```
 
@@ -40,7 +40,7 @@ Los factores críticos de retardo procesal incluyen:
 * **Mecanismo:** Doble Validación Cruzada (Regex `legalizer.py` vs Extracción PyMuPDF) realizada **antes** del inicio de la audiencia.
 * **Resultado:** Emisión del *Certificado de Integridad de Folios*. Si falta una notificación o un folio, el sistema lo detecta horas antes, permitiendo subsanarlo sin suspender la audiencia.
 
-### 2️⃣ Filtro 2: Matriz Automatizada de Admisibilidad Probatoria (Docling + RAGFlow)
+### 2️⃣ Filtro 2: Matriz Automatizada de Admisibilidad Probatoria (Docling + IBM OpenRAG)
 * **Mecanismo:** Clasificación atómica de las pruebas ofrecidas por la Fiscalía y la Defensa. Análisis de licitud (CRBV Art. 49.1), pertinencia y necesidad.
 * **Resultado:** El Juez de Control revisa una matriz pre-evaluada en pantalla, reduciendo el debate de admisión de horas a escasos minutos.
 

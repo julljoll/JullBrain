@@ -14,7 +14,7 @@ Ordenar los fragmentos documentales del expediente según fecha, folio y tipo de
 - Reporte de anomalías cronológicas (fechas fuera de secuencia, actos sin fecha, vacíos temporales relevantes).
 
 ## 5. Dependencias tecnológicas
-Python 3.11+, expresiones regulares o modelo ligero de extracción de fechas (`dateparser`), taxonomía de actos procesales del COPP.
+Python `3.12–3.14`, expresiones regulares o extractor de fechas, taxonomía de actos procesales del COPP, integrado con [`jullbrain/dpk_framework.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/dpk_framework.py) y [`jullbrain/retrieval/notebook_manager.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/retrieval/notebook_manager.py).
 
 ## 6. Reglas obligatorias
 1. El orden cronológico se basa en la fecha del acto, **no en el orden de folio**, salvo que la fecha no sea extraíble — en ese caso se usa folio como respaldo y se marca explícitamente `orden_por_folio_no_por_fecha: true`.

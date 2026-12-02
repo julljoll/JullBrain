@@ -16,7 +16,7 @@ Medir, mediante evaluación humana experta ciega, la tasa de alucinación del si
 - Reporte comparativo contra la línea base Stanford RegLab.
 
 ## 5. Dependencias tecnológicas
-Python 3.11+ (`scikit-learn` para Kappa de Cohen), planilla de evaluación ciega (dos evaluadores independientes, sin ver la clasificación automática de la Skill 08 mientras evalúan).
+Python `3.12–3.14`, suite QA offline aislada en [`tests/test_qa_offline.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/tests/test_qa_offline.py) y [`tests/test_unit.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/tests/test_unit.py), métricas de Kappa de Cohen y planilla de evaluación ciega por operadores jurídicos.
 
 ## 6. Reglas obligatorias
 1. **Evaluación ciega:** los evaluadores humanos no ven la clasificación automática de la Skill 08 al momento de evaluar — evita sesgo de anclaje hacia el propio sistema.

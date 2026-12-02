@@ -1,16 +1,18 @@
 """
-jullbrain.retrieval — Dominio de Recuperación Híbrida (BM25 + k-NN RRF) y Cuadernos Forenses SHA-256
+jullbrain.retrieval — Recuperación Híbrida Local (BM25 + k-NN 768d RRF) y Cuadernos Forenses SHA-256
 """
 
-from notebook_manager import NotebookManager, NotebookIntegrityError, default_notebook_manager
-from opensearch_indexer import LocalHybridIndexer, OpenSearchHybridIndexer, default_opensearch_indexer
+from jullbrain.retrieval.hybrid_indexer import LocalHybridIndexer, default_hybrid_indexer
+from jullbrain.retrieval.notebook_manager import (
+    NotebookIntegrityError,
+    NotebookManager,
+    default_notebook_manager,
+)
 
 __all__ = [
     "NotebookManager",
     "NotebookIntegrityError",
     "default_notebook_manager",
     "LocalHybridIndexer",
-    "OpenSearchHybridIndexer",
-    "default_opensearch_indexer",
+    "default_hybrid_indexer",
 ]
-

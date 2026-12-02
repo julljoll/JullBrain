@@ -14,7 +14,7 @@ A solicitud expresa del operador jurídico, generar hasta tres alternativas jur�
 - Hasta 3 alternativas, cada una con: fundamento normativo citado, fundamento fáctico citado, nivel de confianza declarado, y el rótulo obligatorio `BORRADOR — requiere validación humana`.
 
 ## 5. Dependencias tecnológicas
-Skill 07 (generación) + Skill 08 (verificación), reutilizadas — esta skill no genera texto por fuera de ese pipeline.
+Fase 07 ([`rag_engine.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/rag_engine.py)) + Fase 08 ([`guardian_guardrail.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/guardian_guardrail.py)) integradas en el **JullBrain OpenRAG Workspace (`/ui`)** mediante notas fijadas (`POST /api/v1/notebooks/{notebook_id}/notes`, *Pin to Notes*).
 
 ## 6. Reglas obligatorias
 1. **Solo se activa a solicitud explícita** del operador jurídico — nunca se generan proyectos de decisión de forma proactiva o automática junto a una consulta de análisis simple.

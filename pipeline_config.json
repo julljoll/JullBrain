@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "semver_spec": "2.0.0",
   "ocr_activo": true,
   "generar_chunks": true,
@@ -18,28 +18,42 @@
   "docling_cpu": {
     "device": "cpu",
     "auto_tune_threads": true,
+    "ocr_auto_detect": true,
+    "ocr_lang": [
+      "es"
+    ],
+    "table_mode": "accurate",
     "artifacts_path": "./RAG/modelos_ia/docling",
     "batch_pages": 15
   },
-  "granite_model": "ibm-granite/granite-3.3-8b-instruct-GGUF",
+  "granite_model": "granite3.3:8b",
+  "granite_hf_model": "ibm-granite/granite-3.3-8b-instruct-GGUF",
   "granite_temperature": 0.0,
+  "granite_max_temperature": 0.1,
   "granite_top_p": 0.05,
   "granite_top_k": 20,
   "granite_repeat_penalty": 1.15,
   "granite_fixed_seed": 42,
   "granite_context_window": 128000,
-  "ragflow_api_url": "http://localhost:9380/api/v1",
-  "ragflow_embedding_model": "ibm-granite/granite-embedding-311m-multilingual-r2",
+  "embedding_model": "ibm-granite/granite-embedding-311m-multilingual-r2",
+  "embedding_dim": 768,
   "embedding_backend": "sentence-transformers",
   "embedding_batch_size": 32,
   "embedding_device": "cpu",
   "embedding_cache_dir": "./RAG/modelos_ia/granite_embeddings",
+  "guardian_enabled": true,
+  "guardian_model": "ibm/granite3.2-guardian:5b",
+  "guardian_confidence_threshold": 0.85,
+  "openrag": {
+    "mode": "embedded",
+    "api_url": "http://localhost:3000",
+    "langflow_url": "http://localhost:7860",
+    "opensearch_url": "http://localhost:9200",
+    "auto_sync_notebooks": false
+  },
   "lightrag_enabled": true,
   "lightrag_working_dir": "./RAG/lightrag_db",
   "lightrag_mode": "hybrid",
-  "guardian_enabled": true,
-  "guardian_model": "granite3.2-guardian:5b",
-  "guardian_confidence_threshold": 0.85,
   "ciberseguridad_ibm": {
     "air_gapped_local_models": true,
     "zero_telemetry": true,
@@ -51,32 +65,26 @@
     "prompt_injection_guard": true,
     "strict_pdf_magic_bytes": true
   },
-  "opensearch_enabled": false,
-  "opensearch_host": "localhost",
-  "opensearch_port": 9200,
-  "postgres_enabled": false,
-  "postgres_host": "localhost",
-  "postgres_port": 5432,
-  "postgres_db": "jullbrain_db",
   "entorno_activo": "local",
   "local_profile": {
+    "device": "cpu",
+    "docling_device": "cpu",
     "embedding_device": "cpu",
     "embedding_batch_size": 32,
-    "usar_half_precision": false,
-    "max_workers": 4
+    "table_mode": "accurate",
+    "max_workers": 2
   },
-  "podman_profile": {
-    "runtime": "podman",
-    "rootless": true,
-    "embedding_device": "cpu",
-    "embedding_batch_size": 32,
-    "modelos_mount": "/app/RAG/modelos_ia"
-  },
-  "oracle_profile": {
+  "oracle_free_tier_profile": {
+    "shape": "VM.Standard.A1.Flex",
+    "ocpus": 4,
+    "memory_gb": 24,
+    "device": "cpu",
+    "docling_device": "cpu",
+    "docling_threads": 4,
     "embedding_device": "cpu",
     "embedding_batch_size": 16,
-    "usar_half_precision": false,
-    "max_workers": 2,
+    "table_mode": "fast",
+    "max_workers": 1,
     "modelos_locales_dir": "/opt/jullbrain/RAG/modelos_ia"
   }
 }

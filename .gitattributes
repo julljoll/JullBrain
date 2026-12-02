@@ -1,10 +1,11 @@
-# JullBrain v0.2.0 — Atributos de Fin de Línea y Clasificación GitHub Linguist (100% Python)
+# JullBrain v0.4.0 — Atributos de Fin de Línea y Clasificación GitHub Linguist (100% Python)
 *.bat text eol=crlf
 *.sh text eol=lf
 *.py text eol=lf
 
-# Excluir corpus documental y diagramas del cálculo de lenguajes de GitHub (Linguist)
+# Excluir corpus documental, diagramas y assets estáticos del Workspace UI del cálculo Linguist
 RAG/** linguist-documentation=true
 docs/** linguist-documentation=true
 Idea-Principal/*.md linguist-documentation=true
 .AGENTS/** linguist-documentation=true
+jullbrain/interfaces/static/** linguist-vendored

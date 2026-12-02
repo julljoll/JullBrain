@@ -1,44 +1,63 @@
 """
-test_integration.py — Suite de Pruebas de Integración para JullBrain Enterprise (Python 3.12 - 3.14)
+tests/test_integration.py — Pruebas de Integración Docling CPU-Only & OpenRAG Adapter (v0.4.0)
 """
 
-import sys
+from __future__ import annotations
+
 import os
+import sys
+import tempfile
 import unittest
-import asyncio
+from pathlib import Path
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from openwebui_pipeline import Pipeline
-from notebook_manager import NotebookManager
+from jullbrain.granite.openrag_adapter import OpenRAGAdapter
+from jullbrain.retrieval.hybrid_indexer import LocalHybridIndexer
+from jullbrain.transforms.docling_converter import build_cpu_converter, detect_pdf_needs_ocr
 
 
-class TestPipelineIntegration(unittest.TestCase):
-    def setUp(self):
-        self.pipeline = Pipeline()
+class TestOpenRAGAndDoclingIntegration(unittest.TestCase):
+    def test_openrag_adapter_embedded_query_cycle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            indexer = LocalHybridIndexer(storage_dir=Path(tmp))
+            adapter = OpenRAGAdapter(indexer=indexer)
 
-    def test_openwebui_pipeline_execution(self):
-        asyncio.run(self.pipeline.on_startup())
+            chunks = [
+                {
+                    "id": "art_15",
+                    "document_id": "Ley_Auditoria",
+                    "article": "Artículo 15",
+                    "article_number": 15,
+                    "page_number": 2,
+                    "content": "La auditoría interna verificará la cadena de custodia digital conforme a la ley.",
+                }
+            ]
+            count = adapter.index_notebook_documents("nb_int", "Ley_Auditoria", chunks, compute_embeddings=False)
+            self.assertEqual(count, 1)
 
-        user_message = "¿Qué especifica el artículo 15 sobre auditoría interna?"
-        body = {
-            "user": {"id": "integration_test_user"},
-            "notebook_id": "test_expediente"
-        }
+            res = adapter.query_notebook("nb_int", "¿Qué especifica el artículo 15 sobre auditoría interna?")
+            self.assertTrue(res["guardian_safe"])
+            self.assertTrue(res["evidence_found"])
+            self.assertEqual(res["semaforo"]["status"], "GROUNDED_OK")
 
-        response = self.pipeline.pipe(
-            user_message=user_message,
-            model_id=self.pipeline.valves.GRANITE_MODEL,
-            messages=[{"role": "user", "content": user_message}],
-            body=body
-        )
+    def test_detect_pdf_needs_ocr_and_cpu_converter_config(self):
+        import fitz
 
-        self.assertIsInstance(response, str)
-        self.assertTrue(
-            "No encontré evidencia suficiente" in response or "Respuesta Basada en Evidencia" in response
-        )
+        with tempfile.TemporaryDirectory() as tmp:
+            digital_pdf = Path(tmp) / "digital.pdf"
+            doc = fitz.open()
+            page = doc.new_page()
+            page.insert_text(
+                (72, 72),
+                "GACETA OFICIAL. Artículo 1. Disposiciones generales de la ley orgánica de procedimiento administrativo y control fiscal." * 3,
+            )
+            doc.save(str(digital_pdf))
+            doc.close()
 
-        asyncio.run(self.pipeline.on_shutdown())
+            self.assertFalse(detect_pdf_needs_ocr(digital_pdf))
+            conv = build_cpu_converter(do_ocr=False, table_mode="fast")
+            self.assertIsNotNone(conv)
 
 
 if __name__ == "__main__":

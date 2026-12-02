@@ -1,59 +1,49 @@
-# Manual Técnico — JullBrain v0.2.0 (Stack Exclusivo IBM)
+# Manual Técnico — JullBrain `v0.4.0` (100% IBM · CPU-Only)
 
 ---
 
 ## 🏛️ 1. Arquitectura del Sistema
 
-**JullBrain v0.2.0** es una plataforma soberana de Inteligencia Documental Jurídica e Informática Forense diseñada para operar **100% en local (*Air-Gapped*)**, dentro de contenedores nativos **Podman** (Windows / Linux Rootless) o en **Oracle Cloud Infrastructure (OCI)**, utilizando exclusivamente tecnología de IA de **IBM** y orquestación de ingeniería con **Google Antigravity**.
+**JullBrain & UMIF `v0.4.0`** es una plataforma soberana de Inteligencia Documental Jurídica e Informática Forense diseñada exclusivamente para **1. Local (Windows CPU)** y **2. Oracle Cloud Always Free Tier (`VM.Standard.A1.Flex` ARM64 CPU-Only con Podman)**.
 
 ### Componentes Principales:
 
-1. **Iniciador Local, Consola TUI y Portal API Zero-Trust:**
-   - **[`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat):** Analiza el procesador (CPU), RAM, **Podman** y entorno Python (`3.12 - 3.14`), repara `docling_env` y configura las rutas de la bóveda local `RAG/modelos_ia/`.
-   - **[`orquestador.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador.py):** Consola interactiva en terminal (`Rich`) para ingesta, conversión, validación QA y auditoría forense.
-   - **[`app.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/app.py) & [`openwebui_pipeline.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/openwebui_pipeline.py):** Servidor REST FastAPI con cabeceras de seguridad Zero-Trust (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store`) e integración con Open WebUI.
+1. **Iniciador Local, Consola TUI y OpenRAG Workspace (`/ui`):**
+   - **[`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat):** Configura variables `CPU-Only` (`CUDA_VISIBLE_DEVICES=""`), rutas `RAG/modelos_ia/`, repara `docling_env` sobre Python `3.12–3.14` y lanza la consola o el Workspace web.
+   - **[`jullbrain/interfaces/cli.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/cli.py):** Consola interactiva (`Rich`) con visor de cadena `HMAC-SHA256` desde `logs/audit_forensic.jsonl`.
+   - **[`jullbrain/interfaces/api.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/api.py):** Servidor FastAPI Zero-Trust (`:8080`) con CSP estricta y Workspace SPA estilo AnythingLLM en `GET /ui`.
 
-2. **Ingesta Documental en CPU y Estructuración Legal:**
-   - **`IBM Docling` ([`convert_normativas.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/convert_normativas.py)):** Ejecución optimizada en procesador (**CPU**) mediante `AcceleratorOptions(num_threads=cpu_threads, device=AcceleratorDevice.CPU)` y modelos locales en `RAG/modelos_ia/docling/`.
-   - **[`legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/legalizer.py) & [`metadata_extractor.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/metadata_extractor.py):** Estructuración jerárquica determinista (`LIBRO > TÍTULO > CAPÍTULO > SECCIÓN > Artículo`) e inyección de YAML Frontmatter con hash `SHA-256`.
-   - **[`validator.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/validator.py):** Doble validación cruzada (Markdown generado vs extracción directa del PDF original con PyMuPDF).
+2. **Ingesta Documental en CPU y Pipeline IBM DPK:**
+   - **[`docling_converter.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/docling_converter.py):** `AcceleratorDevice.CPU`, auto-detección OCR (`detect_pdf_needs_ocr`) y `EasyOcrOptions(lang=["es"], use_gpu=False)`.
+   - **[`legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legalizer.py) & [`legal_chunker.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legal_chunker.py):** Limpieza de cabeceras repetidas de Gaceta Oficial, jerarquía venezolana completa y chunks atómicos 1:1 por artículo.
+   - **[`validator.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/validator.py):** Doble validación cruzada Markdown vs PDF original con PyMuPDF (`cross_validate_against_pdf`).
 
-3. **Motor de Embeddings, Búsqueda Híbrida e Inferencia IBM Granite:**
-   - **Embeddings ([`granite_embedder.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/granite_embedder.py)):** Modelo oficial `ibm-granite/granite-embedding-english-r2` de **`768` dimensiones**, cargado localmente desde `RAG/modelos_ia/granite_embeddings/` con `trust_remote_code=False`.
-   - **Búsqueda Híbrida ([`opensearch_indexer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/opensearch_indexer.py)):** Combinación de búsqueda léxica Okapi BM25 + Similitud Coseno vectorial (`768` dims) + Fusión Recíproca de Rangos (RRF) + Reranker léxico-semántico.
-   - **Inferencia LLM:** `ibm-granite/granite-3.3-8b-instruct-GGUF` con parámetros deterministas (`temperature=0.0`, `top_p=0.05`, `top_k=20`, `repeat_penalty=1.15`, `seed=42`).
-
-4. **Ciberseguridad Cognitiva y Cadena de Custodia Forense:**
-   - **[`granite_guardian_guardrail.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/granite_guardian_guardrail.py):** Guardrail en 6 dimensiones con `ibm-granite/granite-guardian-3.2-5b` (Prompt Injection/Jailbreak, HAP, PII Venezolano, Groundedness, Context Relevance y Answer Relevance).
-   - **[`audit_logger.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/audit_logger.py):** Bitácora forense en `logs/audit_forensic.jsonl` con *hash-chaining* `HMAC-SHA256` (`prev_hash` + `hmac_sha256`), verificación en tiempo constante (`hmac.compare_digest`), sellado de bóveda (`seal_and_verify_model_vault()`) e inspección binaria `%PDF-` (`validate_pdf_magic_bytes()`).
-   - **[`notebook_manager.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/notebook_manager.py):** Aislamiento de expedientes en `RAG/notebooks_db/` con verificación obligatoria `SHA-256` y borrado transaccional con rollback.
+3. **Motor IBM Granite, OpenRAG y Ciberseguridad 6D:**
+   - **Embeddings ([`embedder.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/embedder.py)):** `ibm-granite/granite-embedding-311m-multilingual-r2` (`768` dims, español nativo, CPU).
+   - **Inferencia & OpenRAG ([`rag_engine.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/rag_engine.py) & [`openrag_adapter.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/openrag_adapter.py)):** `granite3.3:8b` (`T=0.0`, `seed=42`) en modo `embedded` o `external` (OpenRAG Server).
+   - **Guardrails ([`guardian_guardrail.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/guardian_guardrail.py)):** `ibm/granite3.2-guardian:5b` con semáforo Verde/Ámbar/Rojo y cadena `HMAC-SHA256` en [`audit_logger.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/audit_logger.py).
 
 ---
 
-## 🔒 2. Parámetros Estrictos de Configuración ([`pipeline_config.json`](file:///c:/VS%20CODE/CODIGO/JullBrain/pipeline_config.json))
-
-```json
-{
-  "version": "0.2.0",
-  "granite_model": "ibm-granite/granite-3.3-8b-instruct-GGUF",
-  "granite_temperature": 0.0,
-  "granite_top_p": 0.05,
-  "granite_top_k": 20,
-  "granite_repeat_penalty": 1.15,
-  "granite_fixed_seed": 42,
-  "ragflow_embedding_model": "ibm-granite/granite-embedding-english-r2",
-  "guardian_model": "ibm-granite/granite-guardian-3.2-5b"
-}
-```
-
----
-
-## 🛠️ 3. Endpoints Principales de la API REST ([`app.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/app.py))
+## 🛠️ 2. Endpoints Principales de la API REST (`:8080`)
 
 | Método | Ruta | Función |
 | :--- | :--- | :--- |
-| `GET` | `/health` | Estado de salud del nodo local/Podman, bóveda de modelos `RAG/modelos_ia/` y guardrails. |
-| `GET` | `/api/v1/security/vault` | Verifica criptográficamente el manifiesto `SHA-256` de los modelos en `RAG/modelos_ia/`. |
-| `POST` | `/api/v1/upload` | Valida cabecera binaria `%PDF-`, calcula `SHA-256` y almacena el PDF en `RAG/datos_brutos/`. |
-| `POST` | `/api/v1/notebooks` | Crea un expediente jurídico aislado en `RAG/notebooks_db/` firmado con `SHA-256`. |
-| `POST` | `/api/v1/query` | Ejecuta el pipeline completo: Guardrail 6D ➔ Búsqueda Híbrida RRF ➔ Evidencia/Abstención ➔ Auditoría `HMAC-SHA256`. |
+| `GET` | `/ui` | Interfaz Web **JullBrain OpenRAG Workspace** (estilo AnythingLLM). |
+| `GET` | `/health` | Salud CPU-Only, OpenRAG, Ollama, Granite Guardian y bóveda `RAG/modelos_ia/`. |
+| `GET` / `POST` | `/api/v1/ibm/models` · `/api/v1/ibm/config` | Estado y control estricto de modelos IBM y temperatura `[0.0, 0.1]`. |
+| `POST` | `/api/v1/upload` | Valida `%PDF-`, calcula `SHA-256` y almacena el PDF en `RAG/datos_brutos/`. |
+| `POST` | `/api/v1/notebooks` · `.../documents/attach` · `.../notes` | Cuadernos SHA-256, vinculación de fuentes y notas fijadas. |
+| `POST` | `/api/v1/query` | Consulta OpenRAG con IBM Granite 3.3 + Semáforo Guardian 6D + `HMAC-SHA256`. |
+| `GET` | `/api/v1/audit` | Eventos recientes y verificación de integridad desde `logs/audit_forensic.jsonl`. |
+
+---
+
+## 📊 3. Presupuesto de Recursos y Gobernanza IBM (`v0.4.0`)
+
+| Entorno | Perfil | Límites / Hilos CPU | Modo OpenRAG por Defecto |
+| :--- | :--- | :--- | :--- |
+| **Local (Windows CPU)** | `local_profile` | `2–8` hilos Docling, `max_workers=2`, `table_mode="accurate"` | `embedded` (`LocalHybridIndexer` + `GraniteLegalRAGEngine`) |
+| **OCI Always Free Tier** | `always_free_arm64` | `4 OCPUs ARM64`, `24 GB RAM` (`core 6g` + `ollama 14g`), `table_mode="fast"` | `embedded` (o `external` con `--profile openrag-full`) |
+
+> Consulta [`docs/README.md`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/README.md) y [`docs/UML_DIAGRAMS.md`](file:///c:/VS%20CODE/CODIGO/JullBrain/docs/UML_DIAGRAMS.md) para diagramas de flujo y secuencia completos.

@@ -18,11 +18,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from audit_logger import default_audit_logger
-from granite_guardian_guardrail import default_guardian_guardrail
-from legalizer import legalize
-from metadata_extractor import extract_metadata, inject_frontmatter
-from validator import extract_article_blocks, validate_sequence, validate_article_length
+from jullbrain.security.audit_logger import default_audit_logger
+from jullbrain.security.guardian_guardrail import default_guardian_guardrail
+from jullbrain.transforms.legal_chunker import LegalArticleChunker
+from jullbrain.transforms.legalizer import legalize
+from jullbrain.transforms.metadata_extractor import extract_metadata, inject_frontmatter
+from jullbrain.transforms.validator import (
+    cross_validate_against_pdf,
+    extract_article_blocks,
+    validate_article_length,
+    validate_sequence,
+)
 
 
 @dataclass
@@ -31,6 +37,7 @@ class TransformResult:
     Sobre de datos estandarizado del patrón IBM Data Prep Kit (DPK).
     Preserva el contenido transformado, su hash SHA-256 en cada etapa, métricas y trazabilidad.
     """
+
     document_id: str
     content: str
     metadata: Dict[str, Any] = field(default_factory=dict)
@@ -46,10 +53,7 @@ class TransformResult:
 
 
 class AbstractIBMTransform(ABC):
-    """
-    Clase base abstracta inspirada en `AbstractTransform` de IBM Data Prep Kit (DPK).
-    Define el contrato obligatorio para toda transformación en el pipeline JullBrain.
-    """
+    """Clase base abstracta inspirada en `AbstractTransform` de IBM Data Prep Kit (DPK)."""
 
     def __init__(self, name: str, config: Optional[Dict[str, Any]] = None) -> None:
         self.name = name
@@ -91,30 +95,42 @@ class LegalHierarchyTransform(AbstractIBMTransform):
 
 
 class MetadataFrontmatterTransform(AbstractIBMTransform):
-    """Transform DPK 02: Extracción de Metadata Jurídica e Inyección de YAML Frontmatter (`metadata_extractor.py`)."""
+    """Transform DPK 02: Extracción de Metadata Jurídica e Inyección de YAML Frontmatter."""
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         super().__init__(name="IBM-DPK::MetadataFrontmatterTransform", config=config)
 
     def apply(self, data: TransformResult) -> TransformResult:
         pdf_path = str(data.metadata.get("pdf_path", "") or "")
-        meta_dict = extract_metadata(
-            data.content,
-            pdf_path=pdf_path,
-            filename=data.document_id,
-        )
+        meta_dict = extract_metadata(data.content, pdf_path=pdf_path, filename=data.document_id)
         data.metadata.update(meta_dict)
-        data.content = inject_frontmatter(
-            data.content,
-            pdf_path=pdf_path,
-            filename=data.document_id,
-        )
+        data.content = inject_frontmatter(data.content, pdf_path=pdf_path, filename=data.document_id)
         data.status = "METADATA_INJECTED"
         return data
 
 
+class LegalArticleChunkerTransform(AbstractIBMTransform):
+    """Transform DPK 03: Chunking Atómico 1:1 por Artículo (`legal_chunker.py`)."""
+
+    def __init__(self, max_chars: int = 4000, config: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(name="IBM-DPK::LegalArticleChunkerTransform", config=config)
+        self.chunker = LegalArticleChunker(max_chars=max_chars)
+
+    def apply(self, data: TransformResult) -> TransformResult:
+        page_map = data.metadata.get("docling_page_map")
+        data.chunks = self.chunker.chunk_legal_markdown(
+            markdown_text=data.content,
+            document_id=data.document_id,
+            metadata=data.metadata,
+            docling_page_map=page_map if isinstance(page_map, dict) else None,
+        )
+        data.metadata["chunks_count"] = len(data.chunks)
+        data.status = "CHUNKED_ATOMIC"
+        return data
+
+
 class ForensicValidatorTransform(AbstractIBMTransform):
-    """Transform DPK 03: Validación Forense de Secuencia de Artículos y Calidad OCR (`validator.py`)."""
+    """Transform DPK 04: Validación Forense de Secuencia y Doble Validación Cruzada PDF vs MD."""
 
     def __init__(self, config: Optional[Dict[str, Any]] = None) -> None:
         super().__init__(name="IBM-DPK::ForensicValidatorTransform", config=config)
@@ -124,7 +140,17 @@ class ForensicValidatorTransform(AbstractIBMTransform):
         gaps, duplicates = validate_sequence(articles)
         short_articles = validate_article_length(articles)
         has_frontmatter = data.content.startswith("---\n")
+
+        cross_val = None
+        pdf_path = str(data.metadata.get("pdf_path", "") or "")
+        md_path = str(data.metadata.get("md_path", "") or "")
+        if pdf_path and md_path and Path(pdf_path).exists() and Path(md_path).exists():
+            cross_val = cross_validate_against_pdf(pdf_path, md_path)
+
         overall = "OK" if (articles and not gaps and not duplicates) else "WARNING"
+        if cross_val and cross_val.get("missing_in_md"):
+            overall = "WARNING"
+
         data.metadata["validation_report"] = {
             "overall_status": overall,
             "articles_found": len(articles),
@@ -132,20 +158,21 @@ class ForensicValidatorTransform(AbstractIBMTransform):
             "duplicates": duplicates,
             "short_articles": short_articles,
             "has_frontmatter": has_frontmatter,
+            "cross_validation": cross_val,
         }
         data.status = f"VALIDATED_{overall}"
         return data
 
 
 class GraniteGuardianTransform(AbstractIBMTransform):
-    """Transform DPK 04: Escaneo Cognitivo de Seguridad y PII con IBM Granite Guardian (`granite_guardian_guardrail.py`)."""
+    """Transform DPK 05: Escaneo Cognitivo de Seguridad y PII con IBM Granite Guardian."""
 
     def __init__(self, redact_pii: bool = False, config: Optional[Dict[str, Any]] = None) -> None:
         super().__init__(name="IBM-DPK::GraniteGuardianTransform", config=config)
         self.redact_pii = redact_pii
 
     def apply(self, data: TransformResult) -> TransformResult:
-        pii_scan = default_guardian_guardrail.scan_and_redact_pii(data.content)
+        pii_scan = default_guardian_guardrail.scan_and_redact_pii(data.content, force_redact=self.redact_pii)
         data.metadata["pii_detected"] = pii_scan["pii_detected"]
         data.metadata["pii_types"] = pii_scan["pii_types"]
         if self.redact_pii and pii_scan["pii_detected"]:
@@ -165,6 +192,7 @@ class IBMDataPrepPipeline:
         self.transforms: List[AbstractIBMTransform] = transforms or [
             LegalHierarchyTransform(),
             MetadataFrontmatterTransform(),
+            LegalArticleChunkerTransform(),
             ForensicValidatorTransform(),
             GraniteGuardianTransform(redact_pii=False),
         ]
@@ -194,6 +222,7 @@ class IBMDataPrepPipeline:
                 "document_id": document_id,
                 "final_status": envelope.status,
                 "stages_executed": len(envelope.stage_history),
+                "chunks_count": len(envelope.chunks),
                 "validation": envelope.metadata.get("validation_report", {}),
             },
         )

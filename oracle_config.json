@@ -1,6 +1,7 @@
 {
-  "version": "0.2.0",
+  "version": "0.4.0",
   "cloud_provider": "oracle_cloud_infrastructure",
+  "tier": "always_free_tier",
   "container_engine": "podman",
   "region_recomendada": "sa-saopaulo-1",
   "perfiles_computo": {
@@ -10,15 +11,11 @@
       "memory_gb": 24,
       "os": "Oracle Linux 9 / Ubuntu 24.04 LTS (ARM64)",
       "docling_device": "cpu",
-      "docling_threads": 4
-    },
-    "enterprise_gpu": {
-      "shape": "VM.GPU.A10.1",
-      "ocpus": 15,
-      "memory_gb": 240,
-      "os": "Oracle Linux 9 / Ubuntu 24.04 LTS (x86_64)",
-      "docling_device": "cpu",
-      "granite_device": "cuda"
+      "embedding_device": "cpu",
+      "docling_threads": 4,
+      "max_workers": 1,
+      "table_mode": "fast",
+      "gpu_disabled": true
     }
   },
   "almacenamiento_local_modelos": {
@@ -34,9 +31,16 @@
     "ollama_models": "/opt/jullbrain/RAG/modelos_ia/ollama"
   },
   "modelos_ibm": {
-    "llm": "ibm-granite/granite-3.3-8b-instruct-GGUF",
-    "embeddings": "ibm-granite/granite-embedding-english-r2",
-    "guardian": "ibm-granite/granite-guardian-3.2-5b"
+    "llm": "granite3.3:8b",
+    "llm_hf": "ibm-granite/granite-3.3-8b-instruct-GGUF",
+    "embeddings": "ibm-granite/granite-embedding-311m-multilingual-r2",
+    "guardian": "ibm/granite3.2-guardian:5b"
+  },
+  "limites_memoria_compose": {
+    "jullbrain_core_gb": 6,
+    "jullbrain_ollama_gb": 14,
+    "openrag_opensearch_mb": 1536,
+    "openrag_langflow_gb": 2
   },
   "ciberseguridad": {
     "zero_trust": true,

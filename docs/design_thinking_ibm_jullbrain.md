@@ -47,13 +47,13 @@ Dado que el dominio de aplicación abarca el **Sector Jurídico-Penal y la Infor
 * **Líderes de Fase:** **R1** (Arquitecto IA) + **R4** (UX/UI) + **R2** (Senior Fullstack).
 
 ### 4. Prototipar (Prototype)
-* **Objetivo:** Construir los módulos funcionales ejecutables en Python nativo (3.12–3.14), FastAPI, Consola TUI Rich y RAGFlow.
+* **Objetivo:** Construir los módulos funcionales ejecutables en Python nativo (3.12–3.14), FastAPI, Consola TUI Rich e **IBM OpenRAG Workspace (`/ui`)**.
 * **Componentes Construidos:**
-  * `metadata_extractor.py`: Extracción de YAML Frontmatter y Hash SHA-256 de evidencia.
-  * `legalizer.py`: Estructuración jerárquica (TÍTULO / CAPÍTULO / Artículo).
-  * `granite_embedder.py`: Motor de vectorización local (`ibm-granite/granite-embedding-english-r2`, 768 dims) desde la bóveda `RAG/modelos_ia/`.
-  * `validator.py`: Módulo de Doble Validación Cruzada (Regex vs. PyMuPDF) y auditoría.
-  * `app.py` y `orquestador.py`: Portal Web/API REST Zero-Trust en FastAPI y Consola Interactiva TUI en Rich.
+  * [`jullbrain/transforms/metadata_extractor.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/metadata_extractor.py): Extracción de YAML Frontmatter y Hash SHA-256 de evidencia.
+  * [`jullbrain/transforms/legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legalizer.py) y [`legal_chunker.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legal_chunker.py): Estructuración jerárquica y chunking atómico por artículo.
+  * [`jullbrain/granite/embedder.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/embedder.py): Motor de vectorización CPU (`ibm-granite/granite-embedding-311m-multilingual-r2`, 768 dims) desde `RAG/modelos_ia/`.
+  * [`jullbrain/transforms/validator.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/validator.py): Módulo de Doble Validación Cruzada (Markdown vs. PyMuPDF) y auditoría.
+  * [`app.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/app.py) y [`orquestador.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador.py): OpenRAG Workspace (`/ui`), API REST Zero-Trust en FastAPI y Consola TUI en Rich.
 * **Líderes de Fase:** **R2** (Desarrollador Python Fullstack) + **R6** (Orquestador Pipeline).
 
 ### 5. Evaluar / Probar (Test)
@@ -119,7 +119,7 @@ La interfaz de usuario del dashboard (`app.py`) aplica el principio de **Transpa
 ## 👥 5. Matriz de Roles Multidisciplinarios (R1 a R7)
 
 * **R1 — Arquitecto IA / LLM Senior:** Diseño del pipeline RAG, cuantización/despliegue de Granite 3B/8B/30B y arquitectura air-gapped.
-* **R2 — Desarrollador Python, Podman & Oracle Cloud Fullstack:** Implementación del código modular (`metadata_extractor`, `legalizer`, `granite_embedder`, `validator`, `granite_guardian_guardrail`), contenedores nativos **Podman** y portal FastAPI (`app.py`).
+* **R2 — Desarrollador Python, Podman & Oracle Cloud Free Tier Fullstack:** Implementación modular en `jullbrain/` (`metadata_extractor`, `legalizer`, `legal_chunker`, `embedder`, `validator`, `guardian_guardrail`, `openrag_adapter`), contenedores **Podman Rootless** para OCI Always Free y portal FastAPI (`/ui` en `:8080`).
 * **R3 — Especialista en Legaltech:** Respaldo normativo venezolano (COPP, LOCTI, Infogobierno), ISO 42001 e ISO 25010.
 * **R4 — Consultor UX/UI DCU (Líder IBM EDT):** Personas jurídicas, Journey Maps, Wireframes Figma y diseño del Semáforo de Confianza.
 * **R5 — Facilitador de Metodologías Ágiles:** Sprints quincenales, Backlog y columna Kanban de verificación anti-alucinación.

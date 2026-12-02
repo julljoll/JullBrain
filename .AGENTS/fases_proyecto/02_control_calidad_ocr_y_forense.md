@@ -15,7 +15,7 @@ Evaluar la confiabilidad del texto extraído por OCR sobre documentos escaneados
 - Reporte forense de anomalías formales (ver apartado 7.2).
 
 ## 5. Dependencias tecnológicas
-Docling (modelos de visión / SmolDocling), Python 3.11+.
+IBM Docling CPU-Only, PyMuPDF (`cross_validate_against_pdf` en [`jullbrain/transforms/validator.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/validator.py)), [`jullbrain/security/audit_logger.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/security/audit_logger.py) (`HMAC-SHA256`, `validate_pdf_magic_bytes`, `seal_and_verify_model_vault`), Python `3.12–3.14`.
 
 ## 6. Reglas obligatorias
 1. **Nunca se "corrige" automáticamente** un texto de baja confianza — se marca para revisión humana. Corregir silenciosamente equivale a fabricar contenido (Skill 08 lo rechazaría, pero el riesgo se previene aquí).

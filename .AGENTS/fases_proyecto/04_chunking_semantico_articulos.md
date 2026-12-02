@@ -14,12 +14,12 @@ Fragmentar el expediente ya estructurado y ordenado (Skill 03) y el corpus norma
 - `chunks_expediente.json` y `chunks_normativa.json`, cada chunk con: `chunk_id`, `texto`, `folio_origen` o `articulo_origen`, `tipo_acto` o `norma_fuente`, `orden_cronologico` (si aplica).
 
 ## 5. Dependencias tecnológicas
-Python 3.11+. No requiere modelo de lenguaje — es una etapa determinística, no generativa.
+Python `3.12–3.14`. Etapa 100% determinista implementada en [`jullbrain/transforms/legalizer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legalizer.py), [`jullbrain/transforms/legal_chunker.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/legal_chunker.py) (`LegalArticleChunker`) y `LegalArticleChunkerTransform` en [`jullbrain/dpk_framework.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/dpk_framework.py).
 
 ## 6. Reglas obligatorias
 1. **Un chunk, una unidad.** Un chunk del expediente no cruza dos actos procesales distintos. Un chunk normativo no cruza dos artículos distintos.
-2. Tamaño de chunk gobernado por unidad lógica, no por conteo fijo de tokens — un artículo corto es un chunk corto; uno largo se subdivide por incisos, nunca a mitad de oración.
-3. Cada chunk conserva referencia exacta y verificable a su origen (folio o número de artículo) — sin esto, la Skill 08 no puede funcionar.
+2. Tamaño de chunk gobernado por unidad lógica, no por conteo fijo de tokens — un artículo corto es un chunk corto; uno largo (`> 4000` caracteres) se subdivide por parágrafos repitiendo la jerarquía completa.
+3. Cada chunk conserva referencia exacta y verificable a su origen (`article_number`, `page_number`, `gaceta_oficial`, `hash_pdf_sha256`) — sin esto, la Fase 08 no puede funcionar.
 
 ## 7. Implementación de referencia
 

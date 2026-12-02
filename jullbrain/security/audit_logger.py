@@ -1,10 +1,11 @@
 """
-audit_logger.py — Sistema de Auditoría Forense Inmutable (ISO/IEC 27037, ISO/IEC 42001, NIST AI RMF)
+jullbrain/security/audit_logger.py — Auditoría Forense Inmutable (ISO/IEC 27037, ISO/IEC 42001, NIST AI RMF)
+===========================================================================================================
 Implementa:
-1. Cadena de Custodia Criptográfica (Hash-Chaining HMAC-SHA256) donde cada registro enlaza el hash anterior.
-2. Sellado y Verificación de Integridad de la Bóveda Local de Modelos IA (RAG/modelos_ia).
-3. Validación Forense de Magic Bytes (%PDF-) para prevención de payloads maliciosos.
-4. Comparación de firmas en tiempo constante (hmac.compare_digest) contra ataques de temporización.
+1. Cadena de Custodia Criptográfica (Hash-Chaining HMAC-SHA256) en `logs/audit_forensic.jsonl`.
+2. Sellado y Verificación de Integridad SHA-256 de la Bóveda Local de Modelos IA (`RAG/modelos_ia/`).
+3. Validación Forense de Magic Bytes (`%PDF-`) para prevención de payloads falsificados o corruptos.
+4. Comparación de firmas en tiempo constante (`hmac.compare_digest`).
 """
 
 from __future__ import annotations
@@ -18,21 +19,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-BASE_DIR = Path(__file__).resolve().parent
-DEFAULT_LOG_DIR = BASE_DIR / "logs"
-DEFAULT_VAULT_DIR = BASE_DIR / "RAG" / "modelos_ia"
+from jullbrain.config import LOGS_DIR, MODELS_VAULT_DIR
+
 GENESIS_HASH = "0" * 64
 
 
 class AuditLogger:
     """
-    Registrador forense con encadenamiento criptográfico HMAC-SHA256 (Blockchain-style Audit Log).
-    Cada evento incluye `prev_hash`, `hmac_sha256` y `signature_hash`, impidiendo la alteración
-    o borrado silencioso de registros intermedios.
+    Registrador forense con encadenamiento criptográfico HMAC-SHA256.
+    Cada evento enlaza `prev_hash` y genera `hmac_sha256` / `signature_hash`.
     """
 
     def __init__(self, log_dir: Optional[str | Path] = None, secret_key: Optional[str] = None) -> None:
-        self.log_dir = Path(log_dir or os.environ.get("JULLBRAIN_LOG_DIR", str(DEFAULT_LOG_DIR)))
+        self.log_dir = Path(log_dir or os.environ.get("JULLBRAIN_LOG_DIR", str(LOGS_DIR)))
         self.log_dir.mkdir(parents=True, exist_ok=True)
         self.log_file = self.log_dir / "audit_forensic.jsonl"
 
@@ -45,7 +44,7 @@ class AuditLogger:
         self._last_hash = self._recover_last_hash()
 
     def _recover_last_hash(self) -> str:
-        """Recupera el último hash de la cadena existente o retorna el GENESIS_HASH."""
+        """Recupera el último hash de la cadena existente o retorna `GENESIS_HASH`."""
         if not self.log_file.exists():
             return GENESIS_HASH
         try:
@@ -59,7 +58,7 @@ class AuditLogger:
             return GENESIS_HASH
 
     def _compute_hmac(self, payload: Dict[str, Any]) -> str:
-        """Calcula el HMAC-SHA256 canónico de un diccionario excluyendo los campos de firma."""
+        """Calcula el HMAC-SHA256 canónico excluyendo los campos de firma."""
         clean_payload = {
             k: v for k, v in payload.items() if k not in ("hmac_sha256", "signature_hash")
         }
@@ -78,6 +77,9 @@ class AuditLogger:
         action_details: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Registra un evento en la cadena forense y retorna el registro firmado."""
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+        self._last_hash = self._recover_last_hash()
+
         effective_actor = user_id or actor
         effective_details = action_details if action_details is not None else (details or {})
 
@@ -105,23 +107,39 @@ class AuditLogger:
 
         return entry
 
+    def read_recent_events(self, limit: int = 50) -> List[Dict[str, Any]]:
+        """Lee los eventos más recientes directamente desde `logs/audit_forensic.jsonl`."""
+        if not self.log_file.exists():
+            return []
+        entries: List[Dict[str, Any]] = []
+        try:
+            with open(self.log_file, "r", encoding="utf-8") as f:
+                lines = [line.strip() for line in f if line.strip()]
+            for raw in reversed(lines[-max(1, limit):]):
+                try:
+                    entries.append(json.loads(raw))
+                except Exception:
+                    continue
+        except Exception:
+            return []
+        return entries
+
     def verify_audit_integrity(self, log_entry: Dict[str, Any]) -> bool:
-        """Verifica en tiempo constante la firma HMAC-SHA256 de un único evento de auditoría."""
+        """Verifica en tiempo constante la firma HMAC-SHA256 de un evento."""
         recorded_sig = str(log_entry.get("hmac_sha256") or log_entry.get("signature_hash") or "")
         if not recorded_sig:
             return False
         expected_sig = self._compute_hmac(log_entry)
         return hmac.compare_digest(recorded_sig, expected_sig)
 
-    def seal_and_verify_model_vault(self, vault_dir: str | Path = DEFAULT_VAULT_DIR, update_seal: bool = False) -> Dict[str, Any]:
-        """Método de instancia que delega en seal_and_verify_model_vault()."""
+    def seal_and_verify_model_vault(
+        self, vault_dir: str | Path = MODELS_VAULT_DIR, update_seal: bool = False
+    ) -> Dict[str, Any]:
+        """Delega en `seal_and_verify_model_vault()`."""
         return seal_and_verify_model_vault(vault_dir=vault_dir, update_seal=update_seal)
 
     def verify_log_integrity(self) -> Dict[str, Any]:
-        """
-        Verifica criptográficamente toda la cadena de custodia (HMAC + eslabones prev_hash).
-        Utiliza hmac.compare_digest para resistencia contra ataques side-channel.
-        """
+        """Verifica criptográficamente toda la cadena (`prev_hash` + `hmac_sha256`)."""
         if not self.log_file.exists():
             return {
                 "valid": True,
@@ -180,9 +198,8 @@ def compute_file_sha256(file_path: str | Path) -> str:
 
 def validate_pdf_magic_bytes(file_or_bytes: str | Path | bytes) -> Dict[str, Any]:
     """
-    Inspección forense de cabecera binaria (%PDF-) para prevenir inyección de archivos
-    falsificados o corruptos antes de procesarlos con IBM Docling.
-    Acepta tanto una ruta (str | Path) como un buffer en memoria (bytes).
+    Inspección forense de cabecera binaria (`%PDF-`) antes de invocar IBM Docling.
+    Retorna un diccionario con `valid: bool`, `reason: str` y `sha256`.
     """
     if isinstance(file_or_bytes, (bytes, bytearray)):
         size = len(file_or_bytes)
@@ -220,10 +237,12 @@ def validate_pdf_magic_bytes(file_or_bytes: str | Path | bytes) -> Dict[str, Any
     }
 
 
-def seal_and_verify_model_vault(vault_dir: str | Path = DEFAULT_VAULT_DIR, update_seal: bool = False) -> Dict[str, Any]:
+def seal_and_verify_model_vault(
+    vault_dir: str | Path = MODELS_VAULT_DIR, update_seal: bool = False
+) -> Dict[str, Any]:
     """
-    Sella o verifica criptográficamente los pesos de modelos IA almacenados localmente en RAG/modelos_ia/.
-    Garantiza que ningún archivo .safetensors, .bin, .gguf u .onnx haya sido envenenado (Model Tampering).
+    Sella o verifica criptográficamente los pesos de modelos IA almacenados localmente en `RAG/modelos_ia/`.
+    Devuelve tanto `status` como `integrity_status` para consistencia transversal.
     """
     vault_path = Path(vault_dir)
     vault_path.mkdir(parents=True, exist_ok=True)
@@ -254,6 +273,7 @@ def seal_and_verify_model_vault(vault_dir: str | Path = DEFAULT_VAULT_DIR, updat
         return {
             "valid": True,
             "status": "VAULT_SEALED",
+            "integrity_status": "VAULT_SEALED",
             "total_artifacts": len(current_files),
             "tampered_files": [],
         }
@@ -263,7 +283,14 @@ def seal_and_verify_model_vault(vault_dir: str | Path = DEFAULT_VAULT_DIR, updat
             saved_manifest = json.load(f)
         saved_hashes: Dict[str, str] = saved_manifest.get("artifacts_sha256", {})
     except Exception as exc:
-        return {"valid": False, "status": "MANIFEST_CORRUPTED", "error": str(exc), "tampered_files": []}
+        return {
+            "valid": False,
+            "status": "MANIFEST_CORRUPTED",
+            "integrity_status": "MANIFEST_CORRUPTED",
+            "error": str(exc),
+            "total_artifacts": len(current_files),
+            "tampered_files": [],
+        }
 
     tampered: List[str] = []
     for rel_path, expected_hash in saved_hashes.items():
@@ -271,13 +298,14 @@ def seal_and_verify_model_vault(vault_dir: str | Path = DEFAULT_VAULT_DIR, updat
         if actual_hash is None or not hmac.compare_digest(actual_hash, expected_hash):
             tampered.append(rel_path)
 
+    status_label = "VAULT_VERIFIED" if len(tampered) == 0 else "MODEL_TAMPERING_DETECTED"
     return {
         "valid": len(tampered) == 0,
-        "status": "VAULT_VERIFIED" if len(tampered) == 0 else "MODEL_TAMPERING_DETECTED",
+        "status": status_label,
+        "integrity_status": status_label,
         "total_artifacts": len(current_files),
         "tampered_files": tampered,
     }
 
 
-# Instancia global por defecto para compatibilidad transversal
 default_audit_logger = AuditLogger()

@@ -1,14 +1,12 @@
 """
-jullbrain.interfaces — Dominio de Interfaces (Consola TUI Rich, API REST FastAPI Zero-Trust y Open WebUI Pipe)
+jullbrain.interfaces — Consola TUI Rich y API REST Zero-Trust / OpenRAG Workspace
 """
 
-from app import app
-from openwebui_pipeline import Pipeline
-from orquestador import JullBrainOrquestador
+from jullbrain.interfaces.api import app, run_server
+from jullbrain.interfaces.cli import JullBrainOrquestador
 
 __all__ = [
     "app",
-    "Pipeline",
+    "run_server",
     "JullBrainOrquestador",
 ]
-

@@ -1,22 +1,24 @@
 # ==============================================================================
-# JullBrain v0.2.0 — Containerfile Nativo para Podman (Windows & Linux Rootless)
-# Stack Exclusivo IBM (Docling CPU + Granite 3.3 + Granite Embedding R2 + Guardian)
+# JullBrain v0.4.0 — Containerfile Oracle Cloud Always Free Tier (ARM64/x86_64 CPU-Only)
+# Stack Exclusivo IBM (Docling CPU + DPK + Granite 3.3 + Embedding R2 + Guardian + OpenRAG)
 # ==============================================================================
 FROM docker.io/library/python:3.12-slim
 
 LABEL maintainer="Jullierms (Jull) — JullBrain Legal-RAG"
-LABEL org.opencontainers.image.title="JullBrain Legal-RAG (IBM Stack)"
-LABEL org.opencontainers.image.version="0.2.0"
+LABEL org.opencontainers.image.title="JullBrain Legal-RAG (IBM Stack CPU-Only)"
+LABEL org.opencontainers.image.version="0.4.0"
 LABEL org.opencontainers.image.vendor="JullBrain"
 LABEL io.containers.autoupdate="local"
 
-# 1. Variables de Entorno Zero-Trust y Bóveda Local de Modelos IA
+# 1. Variables Zero-Trust, CPU-Only y Bóveda Local de Modelos IA
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    JULLBRAIN_ENV=podman \
+    JULLBRAIN_ENV=oracle_free_tier \
     JULLBRAIN_PORT=8080 \
+    CUDA_VISIBLE_DEVICES="" \
+    PYTORCH_ENABLE_MPS_FALLBACK=0 \
     JULLBRAIN_MODEL_VAULT=/app/RAG/modelos_ia \
     DOCLING_ARTIFACTS_PATH=/app/RAG/modelos_ia/docling \
     HF_HOME=/app/RAG/modelos_ia/huggingface \
@@ -43,15 +45,14 @@ RUN groupadd -g 10001 jullbrain && \
 
 WORKDIR /app
 
-# 4. Instalación de dependencias Python (Stack IBM)
-COPY requirements.txt /app/requirements.txt
+# 4. Instalación de dependencias Python (CPU-Only para OCI Always Free)
+COPY requirements_oracle.txt /app/requirements_oracle.txt
 RUN pip install --upgrade pip && \
-    pip install --no-cache-dir -r /app/requirements.txt
+    pip install --no-cache-dir -r /app/requirements_oracle.txt
 
 # 5. Copia del código fuente y estructura del núcleo RAG/
 COPY --chown=jullbrain:jullbrain . /app
 
-# Asegurar estructura de directorios del núcleo RAG y permisos para Podman rootless
 RUN mkdir -p \
     /app/RAG/datos_brutos \
     /app/RAG/Informacion_docling_rag \
@@ -77,4 +78,3 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD curl -fsS http://localhost:8080/health || exit 1
 
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080"]
-

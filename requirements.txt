@@ -1,15 +1,16 @@
 # ==============================================================================
-# JullBrain v0.2.0 — Stack Tecnológico Exclusivo IBM (Local & Podman)
+# JullBrain v0.4.0 — Stack Tecnológico Exclusivo IBM (CPU-Only Local)
 # Compatible con Python 3.12 / 3.13 / 3.14 (64-bit)
 # ==============================================================================
+--extra-index-url https://download.pytorch.org/whl/cpu
 
-# 1. Motor de Extracción Estructural (IBM Docling — CPU Optimized)
+# 1. Motor de Extracción Estructural (IBM Docling — 100% CPU-Only)
 docling>=2.0.0
 docling-core>=2.0.0
 docling-ibm-models>=3.0.0
 docling-parse>=3.0.0
 
-# 2. Motor de Embeddings e Inferencia Semántica (IBM Granite Embedding R2)
+# 2. Motor de Embeddings e Inferencia Semántica (IBM Granite Multilingual R2)
 torch>=2.5.0
 sentence-transformers>=3.3.0
 transformers>=4.46.0
@@ -22,7 +23,7 @@ PyMuPDF>=1.24.10
 pypdf>=5.0.0
 PyYAML>=6.0.2
 
-# 4. Orquestador CLI, Diagnóstico de Hardware y API Local Zero-Trust
+# 4. Orquestador TUI, Perfilador CPU y API/Workspace OpenRAG Zero-Trust
 rich>=13.9.0
 psutil>=6.1.0
 fastapi>=0.115.0

@@ -1,8 +1,9 @@
 """
-parser_header_canonico.py — Validador del Encabezado Canónico de JullBrain & UMIF v0.2.0
-Verifica que los archivos .bat contengan todos los campos obligatorios del estándar
-canónico oficial, utilicen exclusivamente Google Antigravity + tecnología IBM, y estén
-codificados en UTF-8 sin BOM con saltos de línea CRLF.
+parser_header_canonico.py — Validador del Encabezado Canónico de JullBrain & UMIF v0.4.0
+Verifica que los archivos `.bat` contengan todos los campos obligatorios del estándar
+canónico oficial, utilicen exclusivamente Google Antigravity + tecnología IBM (CPU-Only),
+no mencionen tecnologías prohibidas ni dependencias GPU, y estén codificados en UTF-8
+sin BOM con saltos de línea CRLF.
 """
 
 from __future__ import annotations
@@ -25,11 +26,25 @@ REQUIRED_FIELDS = [
     "Licencia",
 ]
 
+FORBIDDEN_TECH = (
+    "Claude",
+    "OpenAI",
+    "ChatGPT",
+    "Qwen",
+    "Streamlit",
+    "Chocolatey",
+    "CUDA",
+    "DirectML",
+    "ROCm",
+    "BGE-M3",
+    "OpenWebUI",
+)
+
 FIELD_REGEX = re.compile(r"^@?REM\s+([^:]+?)\s*:\s*(.+)$")
 
 
 def parse_bat_header(filepath: str | Path) -> Dict[str, str]:
-    """Extrae los pares clave-valor del bloque @REM / REM canónico de un archivo .bat."""
+    """Extrae los pares clave-valor del bloque `@REM` / `REM` canónico de un archivo `.bat`."""
     path = Path(filepath)
     if not path.exists():
         raise FileNotFoundError(f"Archivo no encontrado: {path}")
@@ -62,7 +77,7 @@ def parse_bat_header(filepath: str | Path) -> Dict[str, str]:
 
 
 def validate_bat_header(filepath: str | Path) -> List[str]:
-    """Valida que el encabezado cumpla con el estándar canónico v0.2.0."""
+    """Valida que el encabezado cumpla con el estándar canónico v0.4.0."""
     errors: List[str] = []
     parsed = parse_bat_header(filepath)
 
@@ -76,7 +91,7 @@ def validate_bat_header(filepath: str | Path) -> List[str]:
             errors.append(f"Falta el campo canónico obligatorio: '{req}'")
 
     stack_text = parsed.get("Stack Tecnológico", "")
-    for forbidden in ("Claude", "OpenAI", "ChatGPT", "Qwen", "Streamlit", "Chocolatey"):
+    for forbidden in FORBIDDEN_TECH:
         if forbidden.lower() in stack_text.lower():
             errors.append(f"El Stack Tecnológico menciona tecnología no permitida: {forbidden}")
 

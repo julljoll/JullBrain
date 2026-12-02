@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# JullBrain v0.2.0 — Script de Despliegue Oficial en Oracle Cloud (OCI)
-# Configurado nativamente con Podman Rootless y Bóveda Local de Modelos IBM
+# JullBrain v0.4.0 — Despliegue Soberano en Oracle Cloud Always Free Tier (OCI)
+# Perfil Único Cloud: VM.Standard.A1.Flex (4 OCPUs ARM64, 24 GB RAM, CPU-Only)
+# Motor de Contenedores: Podman Nativo (Rootless) + Bóveda Local IBM
 # ==============================================================================
 set -euo pipefail
 
@@ -11,28 +12,24 @@ MODEL_VAULT="${RAG_DIR}/modelos_ia"
 PORT="${JULLBRAIN_PORT:-8080}"
 
 echo "======================================================================"
-echo "  JullBrain v0.2.0 — Despliegue Soberano en Oracle Cloud (OCI)"
-echo "  Stack Exclusivo IBM (Docling CPU + Granite 3.3 + Embedding R2 + Guardian)"
-echo "  Motor de Contenedores: Podman Nativo (Rootless)"
+echo "  JullBrain v0.4.0 — Oracle Cloud Always Free Tier (ARM64 CPU-Only)"
+echo "  Stack Exclusivo IBM: Docling CPU + DPK + Granite 3.3 + OpenRAG"
 echo "======================================================================"
 
-# 1. Detectar arquitectura y sistema operativo en OCI
 ARCH=$(uname -m)
 CORES=$(nproc || echo 4)
-echo "[INFO] Arquitectura detectada: ${ARCH} | Núcleos CPU para IBM Docling: ${CORES}"
+echo "[INFO] Arquitectura: ${ARCH} | Núcleos CPU asignados a Docling: ${CORES}"
 
-# 2. Instalar Podman y dependencias base según distribución (Oracle Linux / Ubuntu)
 if command -v dnf >/dev/null 2>&1; then
-    echo "[1/5] Instalando Podman y herramientas en Oracle Linux / RHEL..."
+    echo "[1/5] Instalando Podman y Python 3.12 en Oracle Linux..."
     sudo dnf install -y podman podman-compose git curl python3.12 python3.12-pip
 elif command -v apt-get >/dev/null 2>&1; then
-    echo "[1/5] Instalando Podman y herramientas en Ubuntu (OCI)..."
+    echo "[1/5] Instalando Podman y Python en Ubuntu (OCI)..."
     sudo apt-get update -y
     sudo apt-get install -y podman podman-compose git curl python3 python3-venv python3-pip
 fi
 
-# 3. Preparar estructura del Núcleo RAG y Bóveda Local de Modelos IA
-echo "[2/5] Inicializando núcleo RAG y bóveda criptográfica de modelos en ${RAG_DIR}..."
+echo "[2/5] Inicializando núcleo RAG y bóveda criptográfica en ${RAG_DIR}..."
 sudo mkdir -p \
     "${RAG_DIR}/datos_brutos" \
     "${RAG_DIR}/Informacion_docling_rag" \
@@ -50,23 +47,23 @@ sudo mkdir -p \
 
 sudo chown -R "$(id -u):$(id -g)" "${APP_DIR}"
 
-# 4. Construir imagen nativa con Podman usando Containerfile
-echo "[3/5] Construyendo imagen JullBrain con Podman (Containerfile)..."
+echo "[3/5] Construyendo imagen JullBrain CPU-Only con Podman (Containerfile)..."
 cd "${APP_DIR}"
-podman build -f Containerfile -t localhost/jullbrain-ibm:0.2.0 .
+podman build -f Containerfile -t localhost/jullbrain-ibm:0.4.0 .
 
-# 5. Desplegar servicios con Podman Compose o Podman Run Rootless
-echo "[4/5] Iniciando enclave Podman Rootless..."
+echo "[4/5] Iniciando enclave Podman Rootless (Always Free 24 GB RAM)..."
 if command -v podman-compose >/dev/null 2>&1; then
     podman-compose -f podman-compose.yml up -d
 else
     podman run -d \
         --name jullbrain-core \
         --replace \
+        --memory=6g \
         --security-opt=no-new-privileges \
         --userns=keep-id \
         -p "${PORT}:8080" \
-        -e JULLBRAIN_ENV=oracle \
+        -e JULLBRAIN_ENV=oracle_free_tier \
+        -e CUDA_VISIBLE_DEVICES="" \
         -e OMP_NUM_THREADS="${CORES}" \
         -e MKL_NUM_THREADS="${CORES}" \
         -e JULLBRAIN_MODEL_VAULT=/app/RAG/modelos_ia \
@@ -75,19 +72,21 @@ else
         -e TORCH_HOME=/app/RAG/modelos_ia/torch \
         -v "${RAG_DIR}:/app/RAG:Z" \
         -v "${APP_DIR}/logs:/app/logs:Z" \
-        localhost/jullbrain-ibm:0.2.0
+        localhost/jullbrain-ibm:0.4.0
 fi
 
-# 6. Descargar modelos IBM Granite en la bóveda local del contenedor Ollama (si está activo)
 if podman ps --format "{{.Names}}" | grep -q "jullbrain-ollama"; then
-    echo "[5/5] Aprovisionando modelos IBM Granite en bóveda local (${MODEL_VAULT}/ollama)..."
+    echo "[5/5] Aprovisionando modelos oficiales IBM Granite en ${MODEL_VAULT}/ollama..."
     podman exec jullbrain-ollama ollama pull granite3.3:8b || true
-    podman exec jullbrain-ollama ollama pull granite-guardian:3.2 || true
+    podman exec jullbrain-ollama ollama pull ibm/granite3.2-guardian:5b || true
 fi
+
+echo "[CHECK] Verificando salud del endpoint /health..."
+curl -fsS "http://localhost:${PORT}/health" || true
 
 echo "======================================================================"
-echo "  [OK] Despliegue en Oracle Cloud completado con éxito."
-echo "  - Endpoint local/OCI : http://localhost:${PORT}/health"
+echo "  [OK] Despliegue en Oracle Cloud Always Free Tier completado."
+echo "  - OpenRAG Workspace  : http://localhost:${PORT}/ui"
+echo "  - Endpoint Salud     : http://localhost:${PORT}/health"
 echo "  - Bóveda de Modelos  : ${MODEL_VAULT}"
-echo "  - Estado Podman      : podman ps"
 echo "======================================================================"

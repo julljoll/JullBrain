@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JullBrain &amp; UMIF — IBM OpenRAG Workspace</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge-ibm">100% IBM AI · CPU-ONLY</span>
+      <h1>JullBrain &amp; UMIF · OpenRAG Workspace</h1>
+    </div>
+    <div class="topbar-status">
+      <span id="status-env" class="pill pill-info">Cargando entorno...</span>
+      <span id="status-cpu" class="pill pill-ok">Docling CPU</span>
+      <span id="status-ollama" class="pill pill-warn">Ollama</span>
+      <span id="status-vault" class="pill pill-ok">Bóveda SHA-256</span>
+    </div>
+  </header>
+
+  <main class="workspace-grid">
+    <!-- PANEL IZQUIERDO: Cuadernos estilo AnythingLLM & Control IA IBM -->
+    <aside class="panel panel-left">
+      <section class="panel-section">
+        <div class="section-header">
+          <h2>Cuadernos (Expedientes)</h2>
+          <button id="btn-new-notebook" class="btn btn-primary btn-sm" type="button">+ Nuevo</button>
+        </div>
+        <div id="new-notebook-form" class="card hidden">
+          <input id="nb-name-input" type="text" placeholder="Nombre del expediente / causa..." />
+          <input id="nb-desc-input" type="text" placeholder="Descripción breve..." />
+          <div class="row-actions">
+            <button id="btn-create-notebook" class="btn btn-primary btn-sm" type="button">Crear con SHA-256</button>
+            <button id="btn-cancel-notebook" class="btn btn-ghost btn-sm" type="button">Cancelar</button>
+          </div>
+        </div>
+        <ul id="notebooks-list" class="notebooks-list"></ul>
+      </section>
+
+      <section class="panel-section ibm-control">
+        <h2>Control IA Local IBM</h2>
+        <label class="field">
+          <span>Motor OpenRAG</span>
+          <select id="cfg-openrag-mode">
+            <option value="embedded">Embebido Local (CPU)</option>
+            <option value="external">OpenRAG Server Externo</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Modelo LLM IBM Granite</span>
+          <input id="cfg-granite-model" type="text" value="granite3.3:8b" />
+        </label>
+        <label class="field">
+          <span>Temperatura Jurídica (0.0 – 0.1)</span>
+          <input id="cfg-temperature" type="number" min="0" max="0.1" step="0.05" value="0.0" />
+        </label>
+        <label class="field-check">
+          <input id="cfg-redact-pii" type="checkbox" />
+          <span>Redactar PII Venezolano (Cédula / RIF / Tel)</span>
+        </label>
+        <div class="row-actions">
+          <button id="btn-save-ibm-config" class="btn btn-secondary btn-sm" type="button">Guardar Control IBM</button>
+          <button id="btn-sync-openrag" class="btn btn-ghost btn-sm" type="button">Sync OpenRAG</button>
+        </div>
+        <p id="cfg-feedback" class="feedback-text"></p>
+      </section>
+    </aside>
+
+    <!-- PANEL CENTRAL: Chat Jurídico-Forense con Semáforo Anti-Alucinación -->
+    <section class="panel panel-center">
+      <div class="chat-header">
+        <div>
+          <h2 id="active-nb-title">Seleccione o cree un cuaderno</h2>
+          <p id="active-nb-sha" class="mono-dim">SHA-256: —</p>
+        </div>
+        <div class="principle-banner">
+          ⚖️ El sistema acelera, nunca decide ni sustituye el criterio jurisdiccional.
+        </div>
+      </div>
+
+      <div id="chat-messages" class="chat-messages">
+        <div class="empty-state">
+          Crea o selecciona un cuaderno en el panel izquierdo, vincula una ley del corpus <code>RAG/</code> o pega texto jurídico en el panel derecho, y formula tu consulta verificada por <strong>IBM Granite Guardian 6D</strong>.
+        </div>
+      </div>
+
+      <form id="query-form" class="chat-input-bar">
+        <textarea id="query-input" rows="2" placeholder="Consulta jurídica sobre el cuaderno activo (ej. ¿Qué dispone el Artículo 1 sobre juicio previo?)..."></textarea>
+        <button id="btn-send-query" class="btn btn-primary" type="submit">Consultar RAG</button>
+      </form>
+    </section>
+
+    <!-- PANEL DERECHO: Fuentes del Cuaderno, Corpus RAG, Notas y Auditoría HMAC-SHA256 -->
+    <aside class="panel panel-right">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="sources" type="button">Fuentes</button>
+        <button class="tab-btn" data-tab="notes" type="button">Notas</button>
+        <button class="tab-btn" data-tab="audit" type="button">Auditoría</button>
+      </div>
+
+      <div id="tab-sources" class="tab-pane active">
+        <div class="card">
+          <h3>Fuentes Activas del Cuaderno</h3>
+          <ul id="attached-docs-list" class="mini-list"></ul>
+        </div>
+
+        <div class="card">
+          <h3>Ingestar Texto Jurídico al Cuaderno</h3>
+          <input id="inline-doc-id" type="text" placeholder="Nombre de norma (ej. COPP_Extracto)" />
+          <textarea id="inline-doc-text" rows="4" placeholder="Pega artículos legales para chunking atómico..."></textarea>
+          <button id="btn-attach-inline" class="btn btn-primary btn-sm" type="button">Indexar en Cuaderno</button>
+        </div>
+
+        <div class="card">
+          <h3>Subir PDF Forense (%PDF- / SHA-256)</h3>
+          <input id="pdf-upload-input" type="file" accept=".pdf" />
+          <input id="pdf-category-input" type="text" value="Penal" placeholder="Categoría (Penal, Civil...)" />
+          <button id="btn-upload-pdf" class="btn btn-secondary btn-sm" type="button">Subir a RAG/datos_brutos</button>
+          <p id="upload-feedback" class="feedback-text"></p>
+        </div>
+
+        <div class="card">
+          <h3>Biblioteca Corpus RAG/</h3>
+          <ul id="corpus-docs-list" class="mini-list"></ul>
+        </div>
+      </div>
+
+      <div id="tab-notes" class="tab-pane">
+        <div class="card">
+          <h3>Fijar Nota Forense (Pin to Notes)</h3>
+          <input id="note-title-input" type="text" placeholder="Título de la nota..." />
+          <textarea id="note-body-input" rows="3" placeholder="Hallazgo o análisis preliminar..."></textarea>
+          <button id="btn-save-note" class="btn btn-primary btn-sm" type="button">Guardar Nota</button>
+        </div>
+        <div class="card">
+          <h3>Notas Fijadas</h3>
+          <ul id="notes-list" class="mini-list"></ul>
+        </div>
+      </div>
+
+      <div id="tab-audit" class="tab-pane">
+        <div class="card">
+          <div class="section-header">
+            <h3>Cadena HMAC-SHA256</h3>
+            <button id="btn-refresh-audit" class="btn btn-ghost btn-sm" type="button">Actualizar</button>
+          </div>
+          <p id="audit-chain-status" class="mono-dim">Verificando cadena...</p>
+          <ul id="audit-list" class="mini-list"></ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

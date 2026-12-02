@@ -1,47 +1,48 @@
-# Manual de Usuario — JullBrain v0.2.0 (Plataforma Legal-RAG con Tecnología IBM)
+# Manual de Usuario — JullBrain & UMIF `v0.4.0` (IBM OpenRAG Workspace)
+
+> **Principio Rector:** *"El sistema acelera, nunca decide ni sustituye el criterio jurisdiccional."*
+> **Stack IA:** Exclusivamente **IBM** (`IBM Docling CPU-Only` · `IBM DPK` · `IBM Granite 3.3 8B` · `IBM Granite Embedding 311M Multilingual R2` · `IBM Granite Guardian 6D` · `IBM OpenRAG Workspace`)
 
 ---
 
-## 🚀 Introducción
+## 🚀 1. Acceso Rápido al Sistema
 
-Bienvenido a **JullBrain v0.2.0**, el sistema soberano de Inteligencia Documental Jurídica e Informática Forense impulsado exclusivamente por tecnología de IA de **IBM** (`IBM Docling`, `IBM Granite 3.3 8B`, `IBM Granite Embedding R2` e `IBM Granite Guardian 3.2/3.3`).
+### Opción A — Consola TUI Interactiva (Local Windows CPU)
+Ejecuta [`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat) para acceder al menú de operaciones en terminal (`[1]`–`[10]`):
+- Revisar el estado del núcleo `RAG/` (`datos_brutos` vs `Informacion_docling_rag`).
+- Convertir normativas con **IBM Docling (CPU-Only)** + Doble Validación Cruzada PyMuPDF.
+- Verificar la bóveda `RAG/modelos_ia/`, ejecutar QA Testing y consultar la cadena `HMAC-SHA256`.
+- Elegir la opción **`[10]`** para iniciar el Workspace Web.
 
----
-
-## 💻 1. Acceso al Sistema
-
-### 1. Consola Interactiva TUI (Ejecución Local Recomendada)
-- **Inicio:** Ejecuta [`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat).
-- **Funciones del Menú Principal (`orquestador.py`):**
-  1. Conversión de normativas PDF/Word en `RAG/datos_brutos/` con `IBM Docling` en CPU.
-  2. Generación de embeddings semánticos `IBM Granite Embedding R2` (`768` dims) en `RAG/normativas_chunks/`.
-  3. Validación cruzada de calidad (`validator.py`) y auditoría de integridad de la bóveda `RAG/modelos_ia/`.
-  4. Ejecución de la suite de pruebas QA y ciberseguridad (`tests/`).
-
-### 2. Servidor Web & API Zero-Trust (`app.py`)
-- **URL Local:** `http://localhost:8050` (o `http://localhost:8080` en **Podman** / **Oracle Cloud**)
-- **Uso:** Estado del nodo, subida verificada de PDFs con validación `%PDF-` y `SHA-256`, gestión de expedientes y consultas RAG.
-
-### 3. Interfaz de Chat Documental (Open WebUI Pipeline)
-- **Conector:** [`openwebui_pipeline.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/openwebui_pipeline.py)
-- **Uso:** Consultas jurídicas conversacionales ancladas a los cuadernos de `RAG/notebooks_db/`.
+### Opción B — Interfaz Web *JullBrain OpenRAG Workspace* (Estilo AnythingLLM)
+Para abrir directamente la interfaz web en **`http://127.0.0.1:8080/ui`** (también disponible en OCI Always Free Tier en el puerto `:8080/ui`):
+```cmd
+orquestador_JullBrain.bat --web
+```
 
 ---
 
-## 📁 2. Gestión de Cuadernos / Expedientes (`RAG/notebooks_db/`)
+## 🧠 2. Guía de los 3 Paneles del OpenRAG Workspace (`/ui`)
 
-1. Cada expediente creado recibe automáticamente una firma criptográfica **SHA-256 inmutable** conforme a **ISO/IEC 27037**.
-2. Al subir un documento PDF mediante `/api/v1/upload` o colocarlo en `RAG/datos_brutos/`, el sistema verifica sus *magic bytes* (`%PDF-`) y calcula su huella `SHA-256`.
-3. Si un expediente es alterado externamente en disco, el sistema bloquea su lectura inmediatamente (`NotebookIntegrityError`) y registra la alerta en `logs/audit_forensic.jsonl`.
+1. **Panel Izquierdo — Cuadernos (`RAG/notebooks_db/`) & Control IA Local IBM:**
+   - **Cuadernos aislados con `SHA-256`:** Pulsa **`+ Nuevo`** para crear un expediente o causa penal. Cada cuaderno recibe un hash `SHA-256` inmutable (`NotebookManager`); si alguien altera el archivo en disco, el sistema bloquea su carga (`HTTP 403`) y registra una alerta crítica.
+   - **Control IA Local IBM:** Selecciona el motor OpenRAG (`Embebido Local (CPU)` u `OpenRAG Server Externo`), el modelo `granite3.3:8b`, la temperatura jurídica estricta (`0.0 – 0.1`) y activa o desactiva la redacción automática de PII venezolano (`Cédula V-/E-`, `RIF`, teléfonos, correos).
+2. **Panel Central — Chat Jurídico-Forense con Citas Verificadas:**
+   - Formula preguntas sobre las fuentes vinculadas al cuaderno activo.
+   - Cada respuesta incluye **tarjetas desplegables de trazabilidad** (Documento, Página, Artículo, Fragmento Literal y Confianza) y el botón **"Fijar en Notas"** (`Pin to Notes`) para preparar audiencias preliminares.
+3. **Panel Derecho — Fuentes, Biblioteca Corpus `RAG/`, Notas y Auditoría:**
+   - **Pestaña `Fuentes`:** Sube PDFs forenses (validación estricta `%PDF-` y `SHA-256`), ingesta texto legal directo por artículo o vincula leyes ya convertidas desde `RAG/Informacion_docling_rag/` con un clic.
+   - **Pestaña `Notas`:** Consulta y redacta notas fijadas del expediente.
+   - **Pestaña `Auditoría`:** Visualiza en tiempo real la cadena criptográfica `HMAC-SHA256` (`logs/audit_forensic.jsonl`) y su estado (`CHAIN_VERIFIED`).
 
 ---
 
-## 🔍 3. Reglas de Consulta Jurídica y Ciberseguridad IBM Granite Guardian
+## 🚦 3. Semáforo Anti-Alucinación IBM Granite Guardian 6D
 
-Todas las consultas pasan por el guardrail de 6 dimensiones **IBM Granite Guardian**:
+Todas las consultas pasan por validación Pre y Post inferencia:
 
-- **Protección de Datos Personales (PII Venezolano):** Detecta y protege números de Cédula (`V-/E-`), `RIF`, teléfonos y correos electrónicos.
-- **Defensa contra Inyección de Instrucciones:** Bloquea cualquier intento de ignorar las reglas procesales o fabricar artículos inexistentes.
-- **Garantía Cero Alucinación y Abstención Explícita:** El sistema responde **únicamente** con evidencia contenida en `RAG/normativas_chunks/`. Si no existe respaldo documental, responde exactamente:
-  > *"No encontré evidencia suficiente en los documentos cargados para responder esta pregunta."*
-- **Citas Legales Verificadas (`Groundedness`):** Cada respuesta incluye Documento, Página, Capítulo, Artículo, Fragmento Literal y Nivel de Confianza (%).
+| Semáforo | Estado | Significado para el Operador de Justicia |
+| :--- | :--- | :--- |
+| 🟢 **Verde** | `GROUNDED_OK` | Todas las citas de artículos existen literalmente en los fragmentos recuperados del cuaderno. |
+| 🟡 **Ámbar** | `ABSTENTION_VERIFIED` | No existe respaldo suficiente en las fuentes cargadas; el sistema se abstiene con: *"No encontré evidencia suficiente en los documentos cargados para responder esta pregunta."* |
+| 🔴 **Rojo** | `GUARDIAN_BLOCKED` / `MISGROUNDING_DETECTED` | Bloqueo por intento de Prompt Injection/manipulación forense (HAP) o sustitución de una cita LLM no respaldada por evidencia literal. |

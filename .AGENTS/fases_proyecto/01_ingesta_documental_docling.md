@@ -13,12 +13,13 @@ Convertir expedientes penales en sus formatos originales (PDF nativo, PDF escane
 - Documento estructurado en formato Markdown/JSON (`DoclingDocument`), con metadato de folio y posición por cada elemento.
 
 ## 5. Dependencias tecnológicas
-Docling (IBM Research), Python 3.11+.
+IBM Docling (CPU-Only via [`jullbrain/transforms/docling_converter.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/transforms/docling_converter.py) y [`jullbrain/runtime/cpu_profiler.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/runtime/cpu_profiler.py)), PyMuPDF, Python `3.12–3.14`.
 
 ## 6. Reglas obligatorias
 1. **Espejo documental (principio forense, R7):** ningún texto se descarta, resume ni corrige en esta etapa. Lo que Docling no puede leer con confianza se marca, no se omite.
-2. Cada elemento extraído (párrafo, tabla, firma, sello) conserva su número de folio y posición de origen.
-3. No se realiza ningún tipo de inferencia semántica en esta skill — es exclusivamente conversión estructural.
+2. **100% CPU-Only (`CUDA_VISIBLE_DEVICES=""`):** `AcceleratorDevice.CPU` obligatorio; se usa `detect_pdf_needs_ocr()` para desactivar OCR en PDFs digitales nativos y `EasyOcrOptions(lang=["es"], use_gpu=False)` solo en escaneados.
+3. Cada elemento extraído (párrafo, tabla, firma, sello) conserva su número de folio y posición de origen (`RAG/Informacion_docling_rag/`).
+4. No se realiza inferencia semántica en esta fase — es conversión estructural determinista + validación de magic bytes `%PDF-`.
 
 ## 7. Implementación de referencia
 

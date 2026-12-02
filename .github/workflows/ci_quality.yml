@@ -1,4 +1,4 @@
-name: 🔬 JullBrain — QA Suite & Offline Integrity (IBM Stack)
+name: 🔬 JullBrain — QA Suite & Offline Integrity (IBM Stack CPU-Only)
 
 on:
   push:
@@ -23,16 +23,16 @@ jobs:
           python-version: "3.12"
           cache: 'pip'
 
-      - name: 📦 Instalar dependencias para pruebas
+      - name: 📦 Instalar dependencias CPU-Only para pruebas
         run: |
           pip install --upgrade pip
-          pip install PyMuPDF pypdf PyYAML rich psutil pydantic fastapi httpx
+          pip install PyMuPDF pypdf PyYAML rich psutil pydantic fastapi httpx python-multipart
 
       - name: 🔐 Validar Encabezado Canónico (.bat)
         run: |
           python Idea-Principal/parser_header_canonico.py orquestador_JullBrain.bat
           python Idea-Principal/parser_header_canonico.py Idea-Principal/header_canonico.bat
 
-      - name: 🧪 Ejecución de Suite de Pruebas Unitarias y Forenses
+      - name: 🧪 Ejecución de Suite de Pruebas Unitarias, OpenRAG Workspace y Forenses
         run: |
-          python -m unittest discover tests
+          python -m unittest discover tests -v

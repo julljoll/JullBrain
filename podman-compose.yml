@@ -1,6 +1,7 @@
 # ==============================================================================
-# JullBrain v0.2.0 — Orquestación Nativa Podman (Windows & Linux Rootless)
-# Uso: podman compose -f podman-compose.yml up -d --build
+# JullBrain v0.4.0 — Orquestación Podman Rootless para Oracle Cloud Always Free Tier
+# Perfil base (24 GB RAM ARM64): jullbrain-core + jullbrain-ollama
+# Perfil opcional OpenRAG Server completo: podman compose --profile openrag-full up -d
 # ==============================================================================
 version: "3.9"
 
@@ -9,16 +10,20 @@ services:
     build:
       context: .
       dockerfile: Containerfile
-    image: localhost/jullbrain-ibm:0.2.0
+    image: localhost/jullbrain-ibm:0.4.0
     container_name: jullbrain-core
     restart: unless-stopped
+    mem_limit: 6g
     security_opt:
       - no-new-privileges:true
     ports:
       - "8080:8080"
     environment:
-      - JULLBRAIN_ENV=podman
+      - JULLBRAIN_ENV=oracle_free_tier
       - JULLBRAIN_PORT=8080
+      - CUDA_VISIBLE_DEVICES=
+      - OMP_NUM_THREADS=4
+      - MKL_NUM_THREADS=4
       - JULLBRAIN_MODEL_VAULT=/app/RAG/modelos_ia
       - DOCLING_ARTIFACTS_PATH=/app/RAG/modelos_ia/docling
       - HF_HOME=/app/RAG/modelos_ia/huggingface
@@ -38,18 +43,47 @@ services:
     image: docker.io/ollama/ollama:latest
     container_name: jullbrain-ollama
     restart: unless-stopped
+    mem_limit: 14g
     security_opt:
       - no-new-privileges:true
     ports:
       - "11434:11434"
     environment:
       - OLLAMA_MODELS=/models/ollama
+      - OLLAMA_NUM_PARALLEL=1
     volumes:
       - ./RAG/modelos_ia/ollama:/models/ollama:Z
+    networks:
+      - jullbrain_enclave
+
+  jullbrain-opensearch:
+    image: docker.io/opensearchproject/opensearch:2.18.0
+    container_name: jullbrain-opensearch
+    profiles: ["openrag-full"]
+    restart: unless-stopped
+    mem_limit: 1536m
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    networks:
+      - jullbrain_enclave
+
+  jullbrain-langflow:
+    image: docker.io/langflowai/langflow:latest
+    container_name: jullbrain-langflow
+    profiles: ["openrag-full"]
+    restart: unless-stopped
+    mem_limit: 2g
+    ports:
+      - "7860:7860"
+    environment:
+      - DO_NOT_TRACK=true
     networks:
       - jullbrain_enclave
 
 networks:
   jullbrain_enclave:
     driver: bridge
-
