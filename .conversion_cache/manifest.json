@@ -16,5 +16,41 @@
     "md_file": "Documentos Ondina Silva Lopez\\sucesión Ramón silva .md",
     "articulos": 0,
     "estado_val": "WARNING"
+  },
+  "Tributario\\SIDUNEA\\manual-de-usuario-Pase-de-Salida.pdf": {
+    "sha256": "1ca87728c18679abbcc826c74e10c34c7ff72cca47c2c54a1ef84a5409b206a0",
+    "md_file": "Tributario\\SIDUNEA\\manual-de-usuario-Pase-de-Salida.md",
+    "articulos": 0,
+    "estado_val": "WARNING"
+  },
+  "Tributario\\SIDUNEA\\manual-de-usuario-transportista-Manifiesto-de-Importacion.pdf": {
+    "sha256": "8fe11ba3a26d7dd8849bcda9c1c3c9040e164750b2eb579b70b225e4e1ce6314",
+    "md_file": "Tributario\\SIDUNEA\\manual-de-usuario-transportista-Manifiesto-de-Importacion.md",
+    "articulos": 0,
+    "estado_val": "WARNING"
+  },
+  "Tributario\\SIDUNEA\\manual-de-usuario-transportista.pdf": {
+    "sha256": "210797e6e0616aacd1cc769951a1e56cce818a6b665f0815a3f0e6cbaa805ac7",
+    "md_file": "Tributario\\SIDUNEA\\manual-de-usuario-transportista.md",
+    "articulos": 0,
+    "estado_val": "WARNING"
+  },
+  "Caso Seniat Codigo 1904\\27a-04. Código Civil..pdf": {
+    "sha256": "d02ba1178189f7b2b2a2a03897ac16efd5ef7b669c8bb7b82d8ed356741142d3",
+    "md_file": "Caso Seniat Codigo 1904\\27a-04. Código Civil..md",
+    "articulos": 0,
+    "estado_val": "WARNING"
+  },
+  "Caso Seniat Codigo 1904\\27a-05. Código de Procedimiento Civil..pdf": {
+    "sha256": "ccfa1b8e49f83f3cc31dc49a42b6f41c8653f7458bdc3487b138ff41133855cd",
+    "md_file": "Caso Seniat Codigo 1904\\27a-05. Código de Procedimiento Civil..md",
+    "articulos": 0,
+    "estado_val": "WARNING"
+  },
+  "Tributario\\ley-de-impuesto-sobre-sucesiones-donaciones-y-demas-ramos-conexos-1999.pdf": {
+    "sha256": "490fe569b87b8d0a80baf9a66a21f79ce558ac19889f079cee5d411ca82570a8",
+    "md_file": "Tributario\\ley-de-impuesto-sobre-sucesiones-donaciones-y-demas-ramos-conexos-1999.md",
+    "articulos": 104,
+    "estado_val": "WARNING"
   }
 }

@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import argparse
 import gc
+import importlib.util
 import json
 import logging
 import shutil
 import subprocess
 import sys
 import tempfile
+import warnings
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -57,6 +59,9 @@ ensure_rag_directories()
 HOST_INFO = configurar_entorno_cpu_docling()
 
 logger = logging.getLogger("jullbrain.docling_converter")
+logging.getLogger("pypdf").setLevel(logging.ERROR)
+logging.getLogger("pypdf._reader").setLevel(logging.ERROR)
+warnings.filterwarnings("ignore", message=".*Provenance bbox coordinate.*")
 
 HEADER_TEMPLATE = f"""# 🏛️ PROCESAMIENTO ESTRUCTURADO DE NORMATIVAS Y LEYES
 
@@ -76,6 +81,8 @@ HEADER_TEMPLATE = f"""# 🏛️ PROCESAMIENTO ESTRUCTURADO DE NORMATIVAS Y LEYES
 
 FOOTER_TEMPLATE = ""
 
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tiff", ".tif", ".bmp", ".webp"}
+
 
 def get_pdf_page_count(file_path: Path) -> Any:
     """Retorna la cantidad de páginas de un PDF sin cargar modelos neuronales."""
@@ -88,7 +95,7 @@ def get_pdf_page_count(file_path: Path) -> Any:
         return len(reader.pages)
     except Exception:
         try:
-            import fitz
+            import pymupdf as fitz
 
             doc = fitz.open(file_path)
             num = len(doc)
@@ -100,12 +107,13 @@ def get_pdf_page_count(file_path: Path) -> Any:
 
 def detect_pdf_needs_ocr(pdf_path: Path) -> bool:
     """
-    Inspecciona una muestra distribuida de hasta 10 páginas con PyMuPDF para determinar
-    si el PDF contiene texto digital nativo o es un documento escaneado que requiere OCR.
-    Evita alucinaciones por ruido OCR y acelera el parseo en CPU.
+    Inspecciona una muestra distribuida de hasta 20 páginas con PyMuPDF para determinar
+    si el PDF contiene texto digital nativo en la mayoría de sus páginas o si es un
+    documento escaneado/mixto (p. ej. portada digital + cuerpo escaneado) que requiere OCR.
+    Evita falsos negativos en PDFs donde solo la portada tiene texto digital.
     """
     try:
-        import fitz
+        import pymupdf as fitz
 
         doc = fitz.open(str(pdf_path))
         total = len(doc)
@@ -113,26 +121,102 @@ def detect_pdf_needs_ocr(pdf_path: Path) -> bool:
             doc.close()
             return True
 
-        step = max(1, total // 10)
-        sample_indices = list(range(0, total, step))[:10]
-        char_counts: List[int] = []
-        printable_ratios: List[float] = []
+        sample_count = min(20, total)
+        if total <= sample_count:
+            sample_indices = list(range(total))
+        else:
+            step = (total - 1) / (sample_count - 1)
+            sample_indices = sorted({int(round(i * step)) for i in range(sample_count)})
 
+        digital_pages = 0
         for idx in sample_indices:
             txt = doc[idx].get_text("text") or ""
             stripped = txt.strip()
-            char_counts.append(len(stripped))
-            if stripped:
+            if len(stripped) >= 80:
                 valid = sum(1 for ch in stripped if ch.isalnum() or ch.isspace() or ch in ".,;:()-%°º/-\"'")
-                printable_ratios.append(valid / max(1, len(stripped)))
+                if (valid / max(1, len(stripped))) >= 0.85:
+                    digital_pages += 1
         doc.close()
 
-        avg_chars = sum(char_counts) / max(1, len(char_counts))
-        avg_ratio = sum(printable_ratios) / max(1, len(printable_ratios)) if printable_ratios else 0.0
-        # Si tiene texto digital limpio en promedio, no requiere OCR
-        return not (avg_chars >= 80 and avg_ratio >= 0.85)
+        digital_ratio = digital_pages / max(1, len(sample_indices))
+        # Solo si al menos el 80% de las páginas muestreadas tienen texto digital limpio
+        # se considera PDF digital nativo; de lo contrario requiere OCR obligatoriamente.
+        return digital_ratio < 0.80
     except Exception:
         return True
+
+
+def _strip_md_metadata_and_header(md_text: str) -> str:
+    """Elimina YAML frontmatter y encabezado canónico para medir el cuerpo real extraído."""
+    body = md_text
+    if body.startswith("---\n"):
+        end_fm = body.find("\n---\n", 4)
+        if end_fm > 0:
+            body = body[end_fm + 5 :]
+    sep = body.find("\n---\n")
+    if sep >= 0 and "PROCESAMIENTO ESTRUCTURADO" in body[:sep]:
+        body = body[sep + 5 :]
+    return body.strip()
+
+
+def check_md_completeness(
+    source_path: Path,
+    md_path: Path,
+    total_pages: Optional[int] = None,
+) -> Dict[str, Any]:
+    """
+    Verifica si un `.md` generado está realmente completo respecto al documento fuente.
+    Evita marcar como 'convertido' archivos vacíos, truncados o escaneados sin OCR.
+    """
+    if not md_path.exists():
+        return {"exists": False, "complete": False, "reason": "NO_EXISTE"}
+
+    try:
+        md_text = md_path.read_text(encoding="utf-8", errors="replace")
+    except Exception as exc:
+        return {"exists": True, "complete": False, "reason": f"ERROR_LECTURA: {exc}"}
+
+    body = _strip_md_metadata_and_header(md_text)
+    body_chars = len(body)
+
+    if body_chars < 50:
+        return {"exists": True, "complete": False, "reason": f"CUERPO_VACIO ({body_chars} chars)"}
+
+    if source_path.suffix.lower() != ".pdf":
+        return {"exists": True, "complete": True, "reason": "OK", "body_chars": body_chars}
+
+    pages = total_pages if isinstance(total_pages, int) and total_pages > 0 else get_pdf_page_count(source_path)
+    if not isinstance(pages, int) or pages <= 0:
+        pages = 1
+
+    chars_per_page = body_chars / pages
+    if pages >= 5 and chars_per_page < 100:
+        return {
+            "exists": True,
+            "complete": False,
+            "reason": f"INCOMPLETO ({body_chars} chars en {pages} págs = {chars_per_page:.0f} ch/pág; probable PDF escaneado sin OCR)",
+            "body_chars": body_chars,
+        }
+
+    # Si es un PDF con texto digital nativo abundante, verificar que no esté severamente truncado
+    try:
+        import pymupdf as fitz
+
+        doc = fitz.open(str(source_path))
+        pdf_chars = sum(len((pg.get_text("text") or "").strip()) for pg in doc)
+        doc.close()
+        if pdf_chars >= 2000 and body_chars < (pdf_chars * 0.50):
+            ratio_pct = (body_chars / pdf_chars) * 100.0
+            return {
+                "exists": True,
+                "complete": False,
+                "reason": f"TRUNCADO ({body_chars}/{pdf_chars} chars = {ratio_pct:.1f}%)",
+                "body_chars": body_chars,
+            }
+    except Exception:
+        pass
+
+    return {"exists": True, "complete": True, "reason": "OK", "body_chars": body_chars}
 
 
 def try_convert_doc_to_docx(doc_path: Path) -> Optional[Path]:
@@ -156,17 +240,50 @@ def try_convert_doc_to_docx(doc_path: Path) -> Optional[Path]:
         return None
 
 
-def _build_easyocr_cpu_options(languages: List[str]) -> Any:
-    """Construye EasyOcrOptions forzado en español y CPU (`use_gpu=False`)."""
-    from docling.datamodel.pipeline_options import EasyOcrOptions
+def _build_easyocr_cpu_options(languages: List[str], force_full_page_ocr: bool = False) -> Any:
+    """
+    Construye opciones OCR 100% CPU-Only para IBM Docling:
+    - Usa `EasyOcrOptions(lang=languages, use_gpu=False)` si `easyocr` está instalado.
+    - Fallback automático a `RapidOcrOptions` (CPU/ONNXRuntime) si `easyocr` no está instalado,
+      garantizando que la lectura OCR de imágenes y PDFs escaneados funcione sin errores.
+    """
+    from docling.datamodel.pipeline_options import EasyOcrOptions, RapidOcrOptions
 
+    if importlib.util.find_spec("easyocr") is not None:
+        try:
+            return EasyOcrOptions(lang=languages, use_gpu=False, force_full_page_ocr=force_full_page_ocr)
+        except TypeError:
+            try:
+                return EasyOcrOptions(lang=languages, use_gpu=False)
+            except TypeError:
+                return EasyOcrOptions(lang=languages)
+
+    ocr_backend = "torch"
     try:
-        return EasyOcrOptions(lang=languages, use_gpu=False)
+        import onnxruntime  # noqa: F401
+
+        ocr_backend = "onnxruntime"
+    except Exception:
+        ocr_backend = "torch"
+
+    logger.info(
+        "easyocr no está instalado en el entorno; usando RapidOcrOptions (backend=%s, CPU-Only) para OCR.",
+        ocr_backend,
+    )
+    try:
+        return RapidOcrOptions(backend=ocr_backend, force_full_page_ocr=force_full_page_ocr)
     except TypeError:
-        return EasyOcrOptions(lang=languages)
+        try:
+            return RapidOcrOptions(force_full_page_ocr=force_full_page_ocr)
+        except TypeError:
+            return RapidOcrOptions()
 
 
-def build_cpu_converter(do_ocr: bool = True, table_mode: str = "accurate") -> Any:
+def build_cpu_converter(
+    do_ocr: bool = True,
+    table_mode: str = "accurate",
+    force_full_page_ocr: bool = False,
+) -> Any:
     """
     Construye un `DocumentConverter` de IBM Docling 100% CPU-Only para PDF, Imagen y DOCX,
     usando los pesos locales de `RAG/modelos_ia/docling/`.
@@ -180,7 +297,7 @@ def build_cpu_converter(do_ocr: bool = True, table_mode: str = "accurate") -> An
         TableFormerMode,
         TableStructureOptions,
     )
-    from docling.document_converter import DocumentConverter, PdfFormatOption
+    from docling.document_converter import DocumentConverter, ImageFormatOption, PdfFormatOption
 
     cfg = load_pipeline_config()
     docling_cfg = cfg.get("docling_cpu", {})
@@ -199,15 +316,24 @@ def build_cpu_converter(do_ocr: bool = True, table_mode: str = "accurate") -> An
         generate_picture_images=False,
     )
     if do_ocr:
-        pdf_opts.ocr_options = _build_easyocr_cpu_options(ocr_langs)
+        pdf_opts.ocr_options = _build_easyocr_cpu_options(ocr_langs, force_full_page_ocr=force_full_page_ocr)
 
-    if DOCLING_MODELS_DIR.exists() and any(DOCLING_MODELS_DIR.iterdir()):
+    from docling.datamodel.settings import settings as docling_settings
+
+    has_local_docling_models = DOCLING_MODELS_DIR.exists() and any(DOCLING_MODELS_DIR.rglob("*.safetensors"))
+    if has_local_docling_models:
         pdf_opts.artifacts_path = DOCLING_MODELS_DIR
+    else:
+        pdf_opts.artifacts_path = None
+        docling_settings.artifacts_path = None
 
     return DocumentConverter(
         format_options={
             InputFormat.PDF: PdfFormatOption(
                 backend=PyPdfiumDocumentBackend,
+                pipeline_options=pdf_opts,
+            ),
+            InputFormat.IMAGE: ImageFormatOption(
                 pipeline_options=pdf_opts,
             ),
         }
@@ -280,23 +406,25 @@ def convert_single_document(
         file_cache_dir.mkdir(parents=True, exist_ok=True)
 
         docs: List[DoclingDocument] = []
-        converter = build_cpu_converter(do_ocr=effective_ocr, table_mode=table_mode)
+        converter = build_cpu_converter(
+            do_ocr=effective_ocr,
+            table_mode=table_mode,
+            force_full_page_ocr=effective_ocr,
+        )
 
         for start_page in range(1, total_pages + 1, batch_size):
             end_page = min(start_page + batch_size - 1, total_pages)
             json_path = file_cache_dir / f"chunk_{start_page}_{end_page}.json"
             if json_path.exists():
                 try:
-                    docs.append(DoclingDocument.load_from_json(json_path))
-                    continue
+                    cached_doc = DoclingDocument.load_from_json(json_path)
+                    # Ignorar caché corrupta o vacía de intentos previos sin OCR
+                    if len(cached_doc.export_to_markdown().strip()) >= 50:
+                        docs.append(cached_doc)
+                        continue
                 except Exception:
                     pass
-            try:
-                res = converter.convert(file_path, page_range=(start_page, end_page))
-            except Exception:
-                # Fallback seguro sin OCR si falla el lote OCR en CPU
-                fallback_conv = build_cpu_converter(do_ocr=False, table_mode=table_mode)
-                res = fallback_conv.convert(file_path, page_range=(start_page, end_page))
+            res = converter.convert(file_path, page_range=(start_page, end_page))
 
             res.document.save_as_json(json_path)
             docs.append(res.document)
@@ -304,7 +432,27 @@ def convert_single_document(
         merged_doc = DoclingDocument.concatenate(docs)
         raw_markdown = merged_doc.export_to_markdown()
         page_map = _extract_docling_page_map(merged_doc)
+
+        # Puerta forense de completitud (Principio Error Cero): nunca guardar .md vacío o truncado
+        raw_chars = len(raw_markdown.strip())
+        if total_pages >= 5 and (raw_chars / total_pages) < 100:
+            shutil.rmtree(file_cache_dir, ignore_errors=True)
+            raise RuntimeError(
+                f"Extracción incompleta detectada para {file_path.name}: solo {raw_chars} caracteres "
+                f"en {total_pages} páginas ({raw_chars / total_pages:.1f} ch/pág). "
+                "Abortando para evitar guardar un Markdown incompleto."
+            )
         shutil.rmtree(file_cache_dir, ignore_errors=True)
+    elif suffix in IMAGE_EXTENSIONS:
+        effective_ocr = True if do_ocr is None else bool(do_ocr)
+        converter = build_cpu_converter(
+            do_ocr=effective_ocr,
+            table_mode=table_mode,
+            force_full_page_ocr=effective_ocr,
+        )
+        res = converter.convert(file_path)
+        raw_markdown = res.document.export_to_markdown()
+        page_map = {}
     else:
         converter = build_cpu_converter(do_ocr=False, table_mode=table_mode)
         res = converter.convert(file_path)
@@ -436,15 +584,22 @@ def main() -> None:
             sys.exit(1)
         targets = [p]
     else:
-        for ext in ("*.pdf", "*.PDF", "*.docx", "*.DOCX", "*.doc", "*.DOC", "*.png", "*.jpg", "*.jpeg", "*.tiff"):
+        for ext in (
+            "*.pdf", "*.PDF",
+            "*.docx", "*.DOCX", "*.doc", "*.DOC",
+            "*.png", "*.PNG", "*.jpg", "*.JPG", "*.jpeg", "*.JPEG",
+            "*.tiff", "*.TIFF", "*.tif", "*.TIF", "*.bmp", "*.BMP", "*.webp", "*.WEBP",
+        ):
             targets.extend(input_root.rglob(ext))
         targets = sorted({f for f in targets if not f.name.startswith(("_repaired_", "_temp_", "~"))})
 
     manifest = load_manifest(str(MANIFEST_PATH))
+    failures = 0
     for item in targets:
         if item.suffix.lower() == ".doc":
             converted = try_convert_doc_to_docx(item)
             if not converted:
+                failures += 1
                 continue
             item = converted
 
@@ -453,8 +608,10 @@ def main() -> None:
         except ValueError:
             rel = Path(item.name)
 
-        if not args.single_file and (output_root / rel.with_suffix(".md")).exists():
-            continue
+        if not args.single_file:
+            md_target = output_root / rel.with_suffix(".md")
+            if md_target.exists() and check_md_completeness(item, md_target).get("complete", False):
+                continue
 
         try:
             res = convert_single_document(
@@ -474,7 +631,11 @@ def main() -> None:
             save_manifest(str(MANIFEST_PATH), manifest)
             print(f"[OK] {item.name} -> {res['articles']} arts | Val: {res['validation_status']}")
         except Exception as exc:
+            failures += 1
             logger.error("[ERR] Falló %s: %s", item.name, exc)
+
+    if failures > 0:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

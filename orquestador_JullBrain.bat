@@ -28,8 +28,8 @@ title JullBrain ^& UMIF v1.0.0 - Centro de Control Legal-RAG (100%% IBM CPU-Only
 if not "%~1"=="" goto SKIP_ELEVATION
 net session >nul 2>&1
 if %errorlevel% neq 0 (
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process cmd.exe -ArgumentList '/k \"\"%~f0\"\" ELEVATED' -Verb RunAs" 2>nul
-    if %errorlevel% equ 0 exit /b
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process cmd.exe -ArgumentList '/k \"\"%~f0\" ELEVATED\"' -Verb RunAs" 2>nul
+    if not errorlevel 1 exit /b
     echo  [AVISO] Continuando en modo usuario estandar...
 )
 :SKIP_ELEVATION
@@ -51,7 +51,7 @@ echo %COLOR_H1%   ╚█████╔╝╚██████╔╝███�
 echo %COLOR_H1%    ╚════╝  ╚═════╝ ╚══════╝╚══════╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
 echo %COLOR_TXT%   JullBrain ^& UMIF v1.0.0 - Pipeline Forense Legal-RAG [IBM Docling CPU-Only + IBM OpenRAG]%COLOR_RESET%
-echo %COLOR_CYAN%   Entorno Local Windows CPU | Boveda IA en .\RAG\modelos_ia | Workspace en http://127.0.0.1:8080/ui%COLOR_RESET%
+echo %COLOR_CYAN%   Entorno Local Windows CPU ^| Boveda IA en .\RAG\modelos_ia ^| Workspace en http://127.0.0.1:8080/ui%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
 
 :: ── FASE 3: Análisis del Procesador (100% CPU-Only) y Bóveda RAG/modelos_ia ──
@@ -104,12 +104,16 @@ if not exist "logs" mkdir "logs"
 :: Localizar el interprete Python compatible [3.12 prioritario para ruedas binarias Docling/NumPy, fallback 3.14]
 set "SYS_PYTHON="
 if exist "%LOCALAPPDATA%\Python\pythoncore-3.12-64\python.exe" set "SYS_PYTHON=%LOCALAPPDATA%\Python\pythoncore-3.12-64\python.exe"
-if "%SYS_PYTHON%"=="" if exist "%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe" set "SYS_PYTHON=%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe"
-if "%SYS_PYTHON%"=="" (
-    for /f "delims=" %%p in ('where python 2^>nul') do (
-        if "%SYS_PYTHON%"=="" set "SYS_PYTHON=%%p"
+if not defined SYS_PYTHON if exist "%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe" set "SYS_PYTHON=%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe"
+if defined SYS_PYTHON goto PYTHON_DETECTED
+for /f "delims=" %%p in ('where python 2^>nul') do (
+    echo "%%p" | findstr /i "WindowsApps" >nul
+    if errorlevel 1 (
+        set "SYS_PYTHON=%%p"
+        goto PYTHON_DETECTED
     )
 )
+:PYTHON_DETECTED
 
 echo %COLOR_CYAN%  [2/4] Verificando entorno virtual 'docling_env'...%COLOR_RESET%
 set "VENV_VALID=0"

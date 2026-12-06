@@ -127,7 +127,10 @@ def configurar_entorno_cpu_docling() -> Dict[str, Any]:
     os.environ.setdefault("JULLBRAIN_MODEL_VAULT", str(MODELS_VAULT_DIR))
     os.environ.setdefault("HF_HOME", str(HF_CACHE_DIR))
     os.environ.setdefault("SENTENCE_TRANSFORMERS_HOME", str(GRANITE_EMB_DIR))
-    os.environ.setdefault("DOCLING_ARTIFACTS_PATH", str(DOCLING_MODELS_DIR))
+    if DOCLING_MODELS_DIR.exists() and any(DOCLING_MODELS_DIR.rglob("*.safetensors")):
+        os.environ["DOCLING_ARTIFACTS_PATH"] = str(DOCLING_MODELS_DIR)
+    else:
+        os.environ.pop("DOCLING_ARTIFACTS_PATH", None)
     os.environ.setdefault("TORCH_HOME", str(TORCH_CACHE_DIR))
     os.environ.setdefault("OLLAMA_MODELS", str(OLLAMA_MODELS_DIR))
 

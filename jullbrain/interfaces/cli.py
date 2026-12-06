@@ -46,7 +46,7 @@ from jullbrain.config import (
 )
 from jullbrain.runtime import cleanup, cpu_profiler
 from jullbrain.security.audit_logger import compute_file_sha256, default_audit_logger
-from jullbrain.transforms.docling_converter import get_pdf_page_count
+from jullbrain.transforms.docling_converter import check_md_completeness, get_pdf_page_count
 from jullbrain.version import __version__
 
 THEME_BG = "#081118"
@@ -133,7 +133,8 @@ class JullBrainOrquestador:
         """Escanea recursivamente `RAG/datos_brutos/` y comprueba su estado en `RAG/Informacion_docling_rag/`."""
         extensions = (
             "*.pdf", "*.PDF", "*.png", "*.PNG", "*.jpg", "*.JPG",
-            "*.jpeg", "*.JPEG", "*.tiff", "*.TIFF", "*.bmp", "*.BMP",
+            "*.jpeg", "*.JPEG", "*.tiff", "*.TIFF", "*.tif", "*.TIF",
+            "*.bmp", "*.BMP", "*.webp", "*.WEBP",
             "*.docx", "*.DOCX", "*.doc", "*.DOC",
         )
         encontrados: List[Path] = []
@@ -153,6 +154,8 @@ class JullBrainOrquestador:
             categoria = rel_path.parent.name if rel_path.parent.name else "Raíz"
             md_path = INFORMACION_RAG_DIR / rel_path.with_suffix(".md")
             tipo = "PDF" if file_path.suffix.lower() == ".pdf" else ("Word" if file_path.suffix.lower() in (".doc", ".docx") else "Imagen")
+            paginas = get_pdf_page_count(file_path)
+            comp = check_md_completeness(file_path, md_path, total_pages=paginas if isinstance(paginas, int) else None)
             resultados.append({
                 "indice": idx,
                 "file_path": file_path,
@@ -160,9 +163,11 @@ class JullBrainOrquestador:
                 "categoria": categoria,
                 "nombre": file_path.name,
                 "tipo": tipo,
-                "paginas": get_pdf_page_count(file_path),
+                "paginas": paginas,
                 "md_path": md_path,
-                "convertido": md_path.exists(),
+                "convertido": bool(comp.get("complete", False)),
+                "incompleto": bool(comp.get("exists", False) and not comp.get("complete", False)),
+                "estado_detalle": comp.get("reason", ""),
             })
         return resultados
 
@@ -188,10 +193,14 @@ class JullBrainOrquestador:
         tabla.add_column("Estado de Conversión", justify="center", width=22)
 
         total_convertidos = 0
+        total_incompletos = 0
         for item in archivos:
             if item["convertido"]:
                 total_convertidos += 1
                 estado_str = f"[bold {THEME_GREEN}]🟢 Ya convertido [OK][/]"
+            elif item.get("incompleto"):
+                total_incompletos += 1
+                estado_str = "[bold dark_orange]🟠 Incompleto [Reconv][/]"
             else:
                 estado_str = "[bold yellow]🔴 Pendiente [..][/]"
             tabla.add_row(
@@ -208,7 +217,9 @@ class JullBrainOrquestador:
         resumen = Text()
         resumen.append("\n  Resumen del Núcleo RAG: ", style="bold")
         resumen.append(f"{len(archivos)} documentos totales  |  ", style="white")
-        resumen.append(f"{total_convertidos} convertidos  |  ", style=f"bold {THEME_EMERALD}")
+        resumen.append(f"{total_convertidos} convertidos OK  |  ", style=f"bold {THEME_EMERALD}")
+        if total_incompletos > 0:
+            resumen.append(f"{total_incompletos} incompletos  |  ", style="bold dark_orange")
         resumen.append(f"{pendientes} pendientes\n", style="bold yellow" if pendientes > 0 else f"bold {THEME_GREEN}")
         self.console.print(resumen)
         return archivos
