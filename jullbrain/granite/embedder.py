@@ -1,9 +1,9 @@
 """
-jullbrain/granite/embedder.py — Embeddings IBM Granite Multilingual R2 (768 dims, CPU-Only)
-===========================================================================================
+jullbrain/granite/embedder.py — Embeddings IBM Granite Multilingual R2 (768 dims, Auto GPU / CPU)
+=================================================================================================
 Motor de embeddings semánticos en español jurídico con `ibm-granite/granite-embedding-311m-multilingual-r2`
-(768 dimensiones, 32K tokens de contexto, `trust_remote_code=False`), almacenado localmente en
-`RAG/modelos_ia/granite_embeddings/` y sellado con SHA-256.
+(768 dimensiones, 32K tokens de contexto, `trust_remote_code=False`), acelerado automáticamente
+en GPU compatible si existe (o CPU como fallback), almacenado en `RAG/modelos_ia/granite_embeddings/`.
 """
 
 from __future__ import annotations
@@ -25,14 +25,14 @@ from jullbrain.config import (
 from jullbrain.runtime.cpu_profiler import configurar_entorno_cpu_docling
 from jullbrain.security.audit_logger import default_audit_logger
 
-configurar_entorno_cpu_docling()
+HOST_INFO = configurar_entorno_cpu_docling()
 
 logger = logging.getLogger("jullbrain.granite.embedder")
 
 _DEFAULT_MODEL = "ibm-granite/granite-embedding-311m-multilingual-r2"
 _DEFAULT_BACKEND = "sentence-transformers"
 _DEFAULT_BATCH = 32
-_DEFAULT_DEVICE = "cpu"
+_DEFAULT_DEVICE = str(HOST_INFO.get("embedding_device", "cpu"))
 
 
 def load_embedding_config() -> Dict[str, Any]:
@@ -42,7 +42,7 @@ def load_embedding_config() -> Dict[str, Any]:
 
 class GraniteEmbedder:
     """
-    Motor de embeddings semánticos usando IBM Granite Embedding 311M Multilingual R2 (CPU-Only)
+    Motor de embeddings semánticos usando IBM Granite Embedding 311M Multilingual R2 (Auto GPU / CPU)
     con almacenamiento local aislado en `RAG/modelos_ia/granite_embeddings/`.
     """
 
@@ -60,7 +60,7 @@ class GraniteEmbedder:
 
         self.model_name = resolved_model
         self.backend = str(backend or cfg.get("embedding_backend", _DEFAULT_BACKEND))
-        self.device = _DEFAULT_DEVICE  # 100% CPU-Only
+        self.device = str(HOST_INFO.get("embedding_device", _DEFAULT_DEVICE))
         self.batch_size = int(batch_size or cfg.get("embedding_batch_size", _DEFAULT_BATCH))
         self.ollama_url = ollama_url.rstrip("/")
         self.cache_dir = str(GRANITE_EMB_DIR)
@@ -100,7 +100,7 @@ class GraniteEmbedder:
 
         self._model = SentenceTransformer(
             target_source,
-            device="cpu",
+            device=self.device,
             cache_folder=self.cache_dir,
             trust_remote_code=False,
         )

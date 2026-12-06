@@ -1,7 +1,7 @@
 """
 jullbrain/interfaces/api.py — API REST Zero-Trust & Servidor JullBrain OpenRAG Workspace (:8080)
 =================================================================================================
-Modo 100% Local (Windows CPU) & Oracle Cloud Always Free Tier (VM.Standard.A1.Flex ARM64 CPU-Only).
+Modo Local Adaptativo (Auto GPU compatible / CPU) & Oracle Cloud Always Free Tier (ARM64).
 Impulsado exclusivamente por IBM Docling, IBM DPK, IBM Granite 3.3, Granite Embedding R2,
 IBM Granite Guardian (6D) e IBM OpenRAG con cuadernos estilo AnythingLLM (`/ui`).
 """
@@ -59,7 +59,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
 pipeline_logs: deque[str] = deque(maxlen=500)
-pipeline_logs.append(f"[{datetime.now().strftime('%H:%M:%S')}] [INIT] Servidor JullBrain v{__version__} iniciado (CPU-Only).")
+pipeline_logs.append(f"[{datetime.now().strftime('%H:%M:%S')}] [INIT] Servidor JullBrain v{__version__} iniciado (Auto GPU/CPU).")
 pipeline_logs.append(f"[{datetime.now().strftime('%H:%M:%S')}] [OK] OpenRAG Workspace activo en /ui.")
 
 app = FastAPI(
@@ -204,7 +204,7 @@ def read_root():
         "semver_spec": SEMVER_SPEC_VERSION,
         "workspace_ui": "/ui",
         "openrag_mode": cfg.get("openrag", {}).get("mode", "embedded"),
-        "stack": "100% IBM (Docling CPU-Only + IBM DPK + Granite 3.3 + Granite Embedding Multilingual R2 + Granite Guardian 6D + OpenRAG)",
+        "stack": "100% IBM (Docling Auto GPU/CPU + IBM DPK + Granite 3.3 + Granite Embedding Multilingual R2 + Granite Guardian 6D + OpenRAG)",
         "runtime_env": detect_runtime_env(),
     }
 
@@ -223,13 +223,15 @@ def health_check():
     """Verifica salud de los componentes IBM, bóveda local, OpenRAG y cadena forense."""
     openrag_status = default_openrag_adapter.get_status()
     guardian_status = "available" if default_guardian_guardrail.is_model_available() else "standby"
+    host_info = analizar_computadora_host()
     return {
         "status": "healthy",
         "version": __version__,
         "semver": get_version_metadata(),
         "runtime_env": detect_runtime_env(),
-        "docling_device": "cpu",
-        "gpu_disabled": True,
+        "docling_device": host_info["docling_device"],
+        "gpu_compatible": host_info["gpu_compatible"],
+        "gpu_disabled": host_info["gpu_disabled"],
         "openrag": openrag_status,
         "granite_guardian": guardian_status,
         "notebook_storage": Path(default_notebook_manager.storage_dir).exists(),
@@ -259,8 +261,11 @@ def get_ibm_models_status():
             "nucleos_fisicos": host_info["nucleos_fisicos"],
             "nucleos_logicos": host_info["nucleos_logicos"],
             "hilos_docling": host_info["hilos_optimos_docling"],
-            "docling_device": "cpu",
-            "gpu_disabled": True,
+            "docling_device": host_info["docling_device"],
+            "gpu_compatible": host_info["gpu_compatible"],
+            "gpu_disabled": host_info["gpu_disabled"],
+            "gpu_resumen": host_info["gpu_resumen"],
+            "perfil_hardware": host_info["perfil_hardware"],
             "ram_disponible_gb": host_info["ram_disponible_gb"],
             "ram_total_gb": host_info["ram_total_gb"],
         },

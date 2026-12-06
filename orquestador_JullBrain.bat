@@ -9,7 +9,7 @@
 @REM Rol Profesional  : Abogado - Diseñador UX/UI Especializado en LegalTech & Forense Digital
 @REM Certificación UX : IBM Enterprise Design Thinking / IBM UX Design Professional
 @REM Sitio Web        : http://www.sha256.us/
-@REM Stack Tecnológico: IBM Docling (CPU-Only), IBM DPK, IBM Granite 3.3, Granite Embedding R2,
+@REM Stack Tecnológico: IBM Docling (Auto GPU/CPU), IBM DPK, IBM Granite 3.3, Granite Embedding R2,
 @REM                    IBM Granite Guardian (Ciberseguridad & Anti-Alucinaciones), IBM OpenRAG,
 @REM                    Google OKF, Google Antigravity, Podman, Oracle Cloud Free Tier, SHA-256.
 @REM Leyes Nacionales : Ley Delitos Informáticos (G.O. 37.313) | Ley Mensajes de Datos y Firmas (G.O. 37.072)
@@ -22,7 +22,7 @@
 
 chcp 65001 >nul 2>nul
 cd /d "%~dp0"
-title JullBrain ^& UMIF v1.0.0 - Centro de Control Legal-RAG (100%% IBM CPU-Only)
+title JullBrain ^& UMIF v1.0.0 - Centro de Control Legal-RAG (100%% IBM Auto GPU/CPU)
 
 :: ── FASE 1: Auto-Elevación de Privilegios con Fallback Seguro ──
 if not "%~1"=="" goto SKIP_ELEVATION
@@ -50,16 +50,15 @@ echo %COLOR_H1%   ██║██║   ██║██║     ██║     █�
 echo %COLOR_H1%   ╚█████╔╝╚██████╔╝███████╗███████╗██████╔╝██║  ██║██║  ██║██║██║ ╚████║%COLOR_RESET%
 echo %COLOR_H1%    ╚════╝  ╚═════╝ ╚══════╝╚══════╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
-echo %COLOR_TXT%   JullBrain ^& UMIF v1.0.0 - Pipeline Forense Legal-RAG [IBM Docling CPU-Only + IBM OpenRAG]%COLOR_RESET%
-echo %COLOR_CYAN%   Entorno Local Windows CPU ^| Boveda IA en .\RAG\modelos_ia ^| Workspace en http://127.0.0.1:8080/ui%COLOR_RESET%
+echo %COLOR_TXT%   JullBrain ^& UMIF v1.0.0 - Pipeline Forense Legal-RAG [IBM Docling Auto GPU/CPU + IBM OpenRAG]%COLOR_RESET%
+echo %COLOR_CYAN%   Entorno Local Auto GPU/CPU ^| Boveda IA en .\RAG\modelos_ia ^| Workspace en http://127.0.0.1:8080/ui%COLOR_RESET%
+echo %COLOR_TXT%   Controles de conversion en vivo: [P] Pausar ^| [R] Reanudar ^| [C] Cancelar y guardar progreso%COLOR_RESET%
+echo %COLOR_CYAN%   Modos rapidos: --solo-texto [PDF Texto sin OCR] ^| --solo-ocr [Imagenes/Escaneados] ^| --marcar-corruptos%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
 
-:: ── FASE 3: Análisis del Procesador (100% CPU-Only) y Bóveda RAG/modelos_ia ──
+:: ── FASE 3: Detección y Autoconfiguración Adaptativa de Hardware (jullbrain/runtime/configuracion_hardware.py) ──
 echo.
-echo %COLOR_CYAN%  [1/4] Configurando Procesador [CPU-Only] para IBM Docling e IBM Granite...%COLOR_RESET%
-echo         Arquitectura : %PROCESSOR_ARCHITECTURE%
-echo         Procesador   : %PROCESSOR_IDENTIFIER%
-echo         Hilos Logicos: %NUMBER_OF_PROCESSORS% nucleos detectados
+echo %COLOR_CYAN%  [1/4] [██████░░░░░░░░░░░░░░░░░░]  25%% - Probando Hardware del dispositivo [Auto GPU compatible / CPU]...%COLOR_RESET%
 
 set /a "DOCLING_THREADS=%NUMBER_OF_PROCESSORS%-1"
 if %DOCLING_THREADS% LSS 2 set "DOCLING_THREADS=2"
@@ -67,13 +66,32 @@ if %DOCLING_THREADS% GTR 8 set "DOCLING_THREADS=8"
 
 set "JULLBRAIN_ENV=local"
 set "JULLBRAIN_PORT=8080"
-set "CUDA_VISIBLE_DEVICES="
-set "PYTORCH_ENABLE_MPS_FALLBACK=0"
+set "JULLBRAIN_DEVICE=cpu"
+set "JULLBRAIN_USE_GPU=0"
+set "JULLBRAIN_HW_MODE=CPU (Fallback)"
 set "OMP_NUM_THREADS=%DOCLING_THREADS%"
 set "MKL_NUM_THREADS=%DOCLING_THREADS%"
 set "OPENBLAS_NUM_THREADS=%DOCLING_THREADS%"
 set "TORCH_NUM_THREADS=%DOCLING_THREADS%"
 set "DOCLING_NUM_THREADS=%DOCLING_THREADS%"
+set "JULLBRAIN_HW_PROFILE=estandar"
+set "JULLBRAIN_BATCH_PAGES=15"
+set "JULLBRAIN_HW_CPU=%PROCESSOR_IDENTIFIER%"
+set "JULLBRAIN_HW_RAM=Pendiente de deteccion Python"
+set "JULLBRAIN_HW_GPU=Probando compatibilidad GPU..."
+
+if exist "docling_env\Scripts\python.exe" (
+    for /f "usebackq tokens=1,* delims==" %%a in (`"docling_env\Scripts\python.exe" -m jullbrain.runtime.configuracion_hardware --emit-env 2^>nul`) do (
+        set "%%a=%%b"
+    )
+)
+
+echo         Perfil Hardware  : %JULLBRAIN_HW_PROFILE% [%PROCESSOR_ARCHITECTURE%]
+echo         Modo Aceleracion : %JULLBRAIN_HW_MODE% [Dispositivo IA: %JULLBRAIN_DEVICE%]
+echo         Procesador CPU   : %JULLBRAIN_HW_CPU%
+echo         Hilos / Lote     : %NUMBER_OF_PROCESSORS% nucleos detectados -^> %DOCLING_NUM_THREADS% hilos / lote %JULLBRAIN_BATCH_PAGES% pags
+echo         Memoria RAM      : %JULLBRAIN_HW_RAM%
+echo         GPU Detectada    : %JULLBRAIN_HW_GPU%
 
 :: Variables de Ciberseguridad IBM y Bóveda Local Air-Gapped en RAG\modelos_ia
 set "HF_HUB_DISABLE_TELEMETRY=1"
@@ -115,7 +133,7 @@ for /f "delims=" %%p in ('where python 2^>nul') do (
 )
 :PYTHON_DETECTED
 
-echo %COLOR_CYAN%  [2/4] Verificando entorno virtual 'docling_env'...%COLOR_RESET%
+echo %COLOR_CYAN%  [2/4] [████████████░░░░░░░░░░░░]  50%% - Verificando entorno virtual 'docling_env'...%COLOR_RESET%
 set "VENV_VALID=0"
 if exist "docling_env\Scripts\python.exe" (
     "docling_env\Scripts\python.exe" -c "import sys; print('        Python Venv activo:', sys.version.split()[0])" 2>nul
@@ -142,16 +160,23 @@ if "%VENV_VALID%"=="0" (
 call "docling_env\Scripts\activate.bat"
 chcp 65001 >nul 2>nul
 
-:: ── FASE 4: Instalación de Dependencias CPU-Only y Ejecución ──
-echo %COLOR_CYAN%  [3/4] Verificando dependencias IBM Docling CPU, Granite y OpenRAG Workspace...%COLOR_RESET%
-"docling_env\Scripts\python.exe" -c "import docling, rich, fitz, pypdf, yaml, fastapi" 2>nul
+:: Si docling_env fue recien creado, aplicar ahora la autoconfiguracion de hardware
+if "%VENV_VALID%"=="0" (
+    for /f "usebackq tokens=1,* delims==" %%a in (`"docling_env\Scripts\python.exe" -m jullbrain.runtime.configuracion_hardware --emit-env 2^>nul`) do (
+        set "%%a=%%b"
+    )
+)
+
+:: ── FASE 4: Instalación de Dependencias IBM y Ejecución ──
+echo %COLOR_CYAN%  [3/4] [██████████████████░░░░░░]  75%% - Verificando dependencias IBM Docling, EasyOCR, Granite y OpenRAG Workspace...%COLOR_RESET%
+"docling_env\Scripts\python.exe" -c "import docling, rich, pymupdf, pypdf, yaml, fastapi" 2>nul
 if errorlevel 1 (
-    echo %COLOR_H1%        Descargando e instalando paquetes CPU-Only desde requirements.txt...%COLOR_RESET%
+    echo %COLOR_H1%        Descargando e instalando paquetes desde requirements.txt...%COLOR_RESET%
     "docling_env\Scripts\python.exe" -m pip install --upgrade pip
     "docling_env\Scripts\python.exe" -m pip install -r requirements.txt
 )
 
-echo %COLOR_CYAN%  [4/4] Iniciando Orquestador Principal JullBrain v1.0.0...%COLOR_RESET%
+echo %COLOR_CYAN%  [4/4] [████████████████████████] 100%% - Iniciando Orquestador Principal JullBrain v1.0.0...%COLOR_RESET%
 echo.
 if "%~1"=="ELEVATED" (
     "docling_env\Scripts\python.exe" orquestador.py

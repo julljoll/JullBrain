@@ -1,9 +1,9 @@
 """
-jullbrain/interfaces/cli.py — Orquestador Terminal TUI (Rich) 100% IBM CPU-Only
-==============================================================================
+jullbrain/interfaces/cli.py — Orquestador Terminal TUI (Rich) 100% IBM (Auto GPU / CPU)
+=======================================================================================
 Centro de Control Forense para JullBrain & UMIF:
-- Perfilado automático de procesador CPU (sin GPU).
-- Conversión segura con IBM Docling (CPU-Only) + IBM DPK + Validación Cruzada PyMuPDF.
+- Perfilado automático de hardware (GPU compatible si existe; fallback automático a CPU).
+- Conversión segura con IBM Docling (Auto GPU/CPU) + IBM DPK + Validación Cruzada PyMuPDF.
 - Embeddings con IBM Granite Embedding 311M Multilingual R2 (768d).
 - Lanzamiento del Workspace Web IBM OpenRAG (`/ui` en puerto 8080).
 - Visor en vivo de la cadena criptográfica `HMAC-SHA256` (`logs/audit_forensic.jsonl`).
@@ -11,6 +11,7 @@ Centro de Control Forense para JullBrain & UMIF:
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from datetime import datetime
@@ -37,8 +38,11 @@ from rich.text import Text
 
 from jullbrain.config import (
     BASE_DIR,
+    CACHE_DIR,
+    CHUNKS_DIR,
     DATOS_BRUTOS_DIR,
     INFORMACION_RAG_DIR,
+    MANIFEST_PATH,
     detect_runtime_env,
     ensure_rag_directories,
     get_server_port,
@@ -46,7 +50,14 @@ from jullbrain.config import (
 )
 from jullbrain.runtime import cleanup, cpu_profiler
 from jullbrain.security.audit_logger import compute_file_sha256, default_audit_logger
-from jullbrain.transforms.docling_converter import check_md_completeness, get_pdf_page_count
+from jullbrain.transforms.docling_converter import (
+    CONVERSION_CANCELLED_EXIT_CODE,
+    IMAGE_EXTENSIONS,
+    check_md_completeness,
+    detect_pdf_needs_ocr,
+    get_pdf_page_count,
+)
+from jullbrain.transforms.metadata_extractor import load_manifest, save_manifest
 from jullbrain.version import __version__
 
 THEME_BG = "#081118"
@@ -66,6 +77,7 @@ class JullBrainOrquestador:
         self.config = load_pipeline_config()
         self.entorno = detect_runtime_env()
         self.host_info: Dict[str, Any] = {}
+        self._last_conversion_cancelled: bool = False
 
     def inicializar_hardware_y_modelos(self) -> None:
         """Analiza procesador CPU para Docling y verifica la bóveda local `RAG/modelos_ia/`."""
@@ -93,16 +105,16 @@ class JullBrainOrquestador:
         self.console.print(f"[bold {THEME_TEAL}]{banner_ascii}[/]")
         self.console.print(
             f"\n[bold {THEME_CERULEAN}]   JullBrain & UMIF Legal-RAG — Versión v{__version__} "
-            f"[{THEME_TEAL}](Entorno: {self.entorno.upper()} | 100% IBM CPU-Only)[/][/]"
+            f"[{THEME_TEAL}](Entorno: {self.entorno.upper()} | 100% IBM Auto GPU/CPU)[/][/]"
         )
         self.console.print(
             f"""
 [{THEME_EMERALD}]   Laboratorio Móvil de IA Local e Informática Forense (Descongestión Judicial)
    Desarrollado por: [{THEME_TEAL}]Jull Ortiz — Abogado & Diseñador UX/UI LegalTech & Forense Digital[/]
 
-   [{THEME_TEAL}]Stack IBM[/]    : IBM Docling (CPU-Only) + IBM DPK + Granite 3.3 + Granite Embedding R2 + Guardian 6D
+   [{THEME_TEAL}]Stack IBM[/]    : IBM Docling (Auto GPU/CPU) + IBM DPK + Granite 3.3 + Granite Embedding R2 + Guardian 6D
    [{THEME_TEAL}]Workspace[/]    : IBM OpenRAG Cuadernos (Estilo AnythingLLM) -> http://127.0.0.1:8080/ui
-   [{THEME_TEAL}]Despliegue[/]   : Local (Windows CPU) | Oracle Cloud Always Free Tier (VM.Standard.A1.Flex ARM64)
+   [{THEME_TEAL}]Despliegue[/]   : Local (Auto GPU/CPU) | Oracle Cloud Always Free Tier (VM.Standard.A1.Flex ARM64)
    [{THEME_TEAL}]Licencia[/]     : Apache 2.0 — Web Oficial: http://www.sha256.us/[/]
 [bold {THEME_TEAL}]  =========================================================================================[/]\n"""
         )
@@ -110,23 +122,26 @@ class JullBrainOrquestador:
     def mostrar_menu(self) -> str:
         """Muestra el menú de operaciones y solicita opción al usuario."""
         self.console.print(f"[bold {THEME_TEAL}]  SELECCIONE UNA OPCIÓN DEL CENTRO DE OPERACIONES JULLBRAIN:[/]\n")
-        self.console.print(f"    [bold {THEME_EMERALD}][1][/] [white]Ver Estado del Núcleo ./RAG/ (Documentos Brutos vs Procesados)[/]")
-        self.console.print(f"    [bold {THEME_EMERALD}][2][/] [white]Convertir UN Archivo Específico con IBM Docling CPU (Modo Seguro)[/]")
-        self.console.print(f"    [bold {THEME_EMERALD}][3][/] [white]Convertir Todos los Archivos Pendientes (Secuencial CPU-Only)[/]")
-        self.console.print(f"    [bold {THEME_EMERALD}][4][/] [white]Verificación QA de Integridad Cruzada (PDF vs Markdown)[/]")
-        self.console.print(f"    [bold {THEME_EMERALD}][5][/] [white]Verificar / Generar Embeddings IBM Granite Multilingual R2 (768d)[/]")
-        self.console.print(f"    [bold {THEME_EMERALD}][6][/] [white]Solo Post-Procesado Legal (IBM DPK + Legalizer + Frontmatter OKF)[/]")
-        self.console.print(f"    [bold {THEME_EMERALD}][7][/] [white]Ejecutar Suite Exhaustiva de QA Testing & Ciberseguridad Offline[/]")
-        self.console.print(f"    [bold {THEME_EMERALD}][8][/] [white]Sellar Bóveda Local de Modelos IBM (RAG/modelos_ia) y Limpiar Caché[/]")
-        self.console.print(f"    [bold {THEME_CERULEAN}][9][/] [white]Ver Registro Forense Criptográfico (logs/audit_forensic.jsonl)[/]")
-        self.console.print(f"    [bold {THEME_TEAL}][10][/] [{THEME_TEAL}]Iniciar Interfaz Web OpenRAG Workspace (Cuadernos estilo AnythingLLM :8080/ui)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][1][/] [white]Ver Estado del Núcleo ./RAG/ (Convertidos OK vs No Convertidos / Corruptos)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][2][/] [white]Convertir UN Archivo Específico (Elegir: Auto / PDF Texto / OCR Imágenes)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][3][/] [white]Convertir SOLO PDFs de Texto / Word Pendientes (Sin OCR — Máxima Velocidad)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][4][/] [white]Convertir SOLO Imágenes y PDFs Escaneados (Con OCR Auto GPU/CPU)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][5][/] [white]Convertir TODOS los Pendientes / Corruptos (Modo Automático Inteligente)[/]")
+        self.console.print(f"    [bold red][6][/] [white]Marcar y Restablecer Archivos Corruptos / con Errores como No Convertidos[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][7][/] [white]Verificación QA de Integridad Cruzada (PDF vs Markdown)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][8][/] [white]Verificar / Generar Embeddings IBM Granite Multilingual R2 (768d)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][9][/] [white]Solo Post-Procesado Legal (IBM DPK + Legalizer + Frontmatter OKF)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][10][/] [white]Ejecutar Suite Exhaustiva de QA Testing & Ciberseguridad Offline[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][11][/] [white]Sellar Bóveda Local de Modelos IBM (RAG/modelos_ia) y Limpiar Caché[/]")
+        self.console.print(f"    [bold {THEME_CERULEAN}][12][/] [white]Ver Registro Forense Criptográfico (logs/audit_forensic.jsonl)[/]")
+        self.console.print(f"    [bold {THEME_TEAL}][13][/] [{THEME_TEAL}]Iniciar Interfaz Web OpenRAG Workspace (Cuadernos estilo AnythingLLM :8080/ui)[/]")
         self.console.print(f"    [bold {THEME_COBALT}][0][/] [dim white]Salir[/]\n")
         self.console.print(f"[bold {THEME_TEAL}]  =========================================================================================[/]")
 
         return Prompt.ask(
-            f"  [bold {THEME_TEAL}]Ingrese el número de la opción deseada [0-10][/]",
-            choices=[str(i) for i in range(11)],
-            default="10",
+            f"  [bold {THEME_TEAL}]Ingrese el número de la opción deseada [0-13][/]",
+            choices=[str(i) for i in range(14)],
+            default="13",
         )
 
     def escanear_archivos(self) -> List[Dict[str, Any]]:
@@ -190,19 +205,19 @@ class JullBrainOrquestador:
         tabla.add_column("Documento Fuente", style="white")
         tabla.add_column("Tipo", justify="center", style=THEME_EMERALD, width=8)
         tabla.add_column("Págs", justify="center", style="dim white", width=6)
-        tabla.add_column("Estado de Conversión", justify="center", width=22)
+        tabla.add_column("Estado de Conversión", justify="center", width=28)
 
         total_convertidos = 0
-        total_incompletos = 0
+        corruptos: List[Dict[str, Any]] = []
         for item in archivos:
             if item["convertido"]:
                 total_convertidos += 1
-                estado_str = f"[bold {THEME_GREEN}]🟢 Ya convertido [OK][/]"
+                estado_str = f"[bold {THEME_GREEN}]🟢 Convertido [OK][/]"
             elif item.get("incompleto"):
-                total_incompletos += 1
-                estado_str = "[bold dark_orange]🟠 Incompleto [Reconv][/]"
+                corruptos.append(item)
+                estado_str = "[bold red]🔴 No convertido [Corrupto][/]"
             else:
-                estado_str = "[bold yellow]🔴 Pendiente [..][/]"
+                estado_str = "[bold yellow]🟡 No convertido [Pendiente][/]"
             tabla.add_row(
                 str(item["indice"]),
                 item["categoria"],
@@ -218,26 +233,63 @@ class JullBrainOrquestador:
         resumen.append("\n  Resumen del Núcleo RAG: ", style="bold")
         resumen.append(f"{len(archivos)} documentos totales  |  ", style="white")
         resumen.append(f"{total_convertidos} convertidos OK  |  ", style=f"bold {THEME_EMERALD}")
-        if total_incompletos > 0:
-            resumen.append(f"{total_incompletos} incompletos  |  ", style="bold dark_orange")
-        resumen.append(f"{pendientes} pendientes\n", style="bold yellow" if pendientes > 0 else f"bold {THEME_GREEN}")
+        if corruptos:
+            resumen.append(f"{len(corruptos)} corruptos/error (No convertidos)  |  ", style="bold red")
+        resumen.append(f"{pendientes} pendientes totales\n", style="bold yellow" if pendientes > 0 else f"bold {THEME_GREEN}")
         self.console.print(resumen)
+        if corruptos:
+            self.console.print("[bold red]  [!] Archivos marcados como NO CONVERTIDOS por error/corrupción:[/]")
+            for c in corruptos:
+                self.console.print(f"      - #{c['indice']} {c['rel_path']} -> [dim]{c['estado_detalle']}[/]")
+            self.console.print("[dim]      Usa opción [3] (Texto), [4] (OCR), [5] (Todos) o [6] (Purgar corruptos) para reconvertir.[/]\n")
         return archivos
 
-    def convertir_archivo(self, archivo: Path) -> bool:
-        """Convierte un solo archivo verificando SHA-256 pre/post conversión."""
+    @staticmethod
+    def _clasificar_modo_archivo(archivo: Path) -> str:
+        """Determina si el archivo requiere OCR ('ocr') o puede procesarse rápido como texto ('texto')."""
+        suf = archivo.suffix.lower()
+        if suf in IMAGE_EXTENSIONS:
+            return "ocr"
+        if suf == ".pdf":
+            return "ocr" if detect_pdf_needs_ocr(archivo) else "texto"
+        return "texto"
+
+    def convertir_archivo(self, archivo: Path, modo: str = "auto") -> bool:
+        """
+        Convierte un solo archivo verificando SHA-256 pre/post conversión y soporte de pausa/cancelación.
+        `modo`: 'auto' (detección inteligente), 'texto' (--no-ocr rápido), 'ocr' (--force-ocr).
+        """
+        self._last_conversion_cancelled = False
         if not archivo.exists():
             self.console.print(f"[bold red][ERROR] El archivo no existe: {archivo}[/]")
             return False
 
-        self.console.print(f"\n[bold {THEME_TEAL}]─── Conversión Forense IBM Docling (CPU-Only): {archivo.name} ───[/]")
+        dev_activo = str(self.host_info.get("docling_device", "cpu")).upper()
+        etiqueta_modo = {
+            "texto": f"PDF Texto / Sin OCR (Rápido {dev_activo})",
+            "ocr": f"OCR Imágenes / Escaneados ({dev_activo})",
+            "auto": f"Automático Inteligente ({dev_activo})",
+        }.get(modo, f"Automático ({dev_activo})")
+
+        self.console.print(f"\n[bold {THEME_TEAL}]─── Conversión Forense IBM Docling [{etiqueta_modo}]: {archivo.name} ───[/]")
         sha_antes = compute_file_sha256(archivo)
         inicio = datetime.now()
         cmd = [sys.executable, str(BASE_DIR / "convert_normativas.py"), "--single-file", str(archivo)]
-        resultado = subprocess.run(cmd, cwd=str(BASE_DIR))
+        if modo == "texto":
+            cmd.append("--no-ocr")
+        elif modo == "ocr":
+            cmd.append("--force-ocr")
+
+        try:
+            resultado = subprocess.run(cmd, cwd=str(BASE_DIR))
+            returncode = resultado.returncode
+        except KeyboardInterrupt:
+            returncode = CONVERSION_CANCELLED_EXIT_CODE
         duracion = (datetime.now() - inicio).total_seconds()
         sha_despues = compute_file_sha256(archivo)
         integridad_ok = sha_antes == sha_despues
+        cancelado = returncode == CONVERSION_CANCELLED_EXIT_CODE
+        self._last_conversion_cancelled = cancelado
 
         default_audit_logger.log_event(
             event_type="DOCLING_CONVERSION",
@@ -245,12 +297,14 @@ class JullBrainOrquestador:
             document_sha256=sha_antes,
             action_details={
                 "entorno": self.entorno,
-                "docling_device": "cpu",
+                "docling_device": str(self.host_info.get("docling_device", "cpu")),
+                "modo_conversion": modo,
                 "archivo": archivo.name,
                 "sha256_pdf_antes": sha_antes,
                 "sha256_pdf_despues": sha_despues,
                 "integridad_pdf": "OK" if integridad_ok else "ALERTA_MODIFICACION",
-                "exito_conversion": resultado.returncode == 0,
+                "exito_conversion": returncode == 0,
+                "cancelado_usuario": cancelado,
                 "duracion_seg": round(duracion, 2),
             },
         )
@@ -258,10 +312,16 @@ class JullBrainOrquestador:
         if not integridad_ok:
             self.console.print("[bold red]  [ALERTA FORENSE CRÍTICA] El archivo fuente fue alterado.[/]")
             return False
-        if resultado.returncode == 0:
+        if cancelado:
+            self.console.print(
+                f"  [bold yellow]⏹ Conversión cancelada por el usuario tras {duracion:.1f}s. "
+                "Progreso parcial guardado en .conversion_cache/ (vuelve a ejecutar para reanudar).[/]\n"
+            )
+            return False
+        if returncode == 0:
             self.console.print(f"  [bold {THEME_EMERALD}]✅ Conversión completada en {duracion:.2f}s (Espejo Documental OK).[/]\n")
             return True
-        self.console.print(f"  [bold red]❌ Error en conversión (código {resultado.returncode}).[/]\n")
+        self.console.print(f"  [bold red]❌ Error en conversión (código {returncode}). Archivo permanece marcado como NO CONVERTIDO.[/]\n")
         return False
 
     def _seleccionar_y_convertir(self) -> None:
@@ -277,36 +337,186 @@ class JullBrainOrquestador:
             if not seleccionado:
                 self.console.print(f"[bold red]Índice fuera de rango: {idx}[/]")
                 return
-            self.convertir_archivo(seleccionado["file_path"])
+            self.console.print(
+                f"  Modo de conversión: [bold cyan][1][/] Automático  |  "
+                f"[bold green][2][/] Solo PDF Texto (Sin OCR, rápido)  |  "
+                f"[bold yellow][3][/] Forzar OCR (Imágenes / Escaneados)"
+            )
+            modo_sel = Prompt.ask("  Seleccione modo", choices=["1", "2", "3"], default="1")
+            modo = {"1": "auto", "2": "texto", "3": "ocr"}[modo_sel]
+            self.convertir_archivo(seleccionado["file_path"], modo=modo)
         except ValueError:
             self.console.print("[bold red]Entrada no válida.[/]")
 
-    def _convertir_todos_pendientes(self) -> None:
-        pendientes = [a for a in self.escanear_archivos() if not a["convertido"]]
-        if not pendientes:
-            self.console.print(f"[bold {THEME_GREEN}]✅ No hay archivos pendientes.[/]\n")
-            return
-        if not Confirm.ask(f"Se detectaron [bold {THEME_TEAL}]{len(pendientes)}[/] pendientes. ¿Convertir en CPU secuencialmente?"):
+    @staticmethod
+    def _format_duration(seconds: float) -> str:
+        secs = max(0, int(round(seconds)))
+        mins, rem = divmod(secs, 60)
+        hrs, mins = divmod(mins, 60)
+        if hrs > 0:
+            return f"{hrs:02d}:{mins:02d}:{rem:02d}"
+        return f"{mins:02d}:{rem:02d}"
+
+    def _convertir_todos_pendientes(self, modo: str = "auto", auto_confirm: bool = False) -> None:
+        """
+        Convierte documentos pendientes/corruptos filtrados por estrategia de recursos:
+          - 'texto': solo PDFs de texto digital y Word (sin OCR, máxima velocidad CPU).
+          - 'ocr': solo imágenes y PDFs escaneados / con OCR heredado corrupto (con OCR CPU).
+          - 'auto': todos los pendientes/corruptos usando detección automática inteligente.
+        """
+        pendientes_all = [a for a in self.escanear_archivos() if not a["convertido"]]
+        if not pendientes_all:
+            self.console.print(f"[bold {THEME_GREEN}]✅ No hay archivos pendientes ni corruptos.[/]\n")
             return
 
+        if modo in ("texto", "ocr"):
+            self.console.print(f"  [dim]Clasificando {len(pendientes_all)} archivos pendientes/corruptos para modo '{modo.upper()}'...[/]")
+            pendientes = [a for a in pendientes_all if self._clasificar_modo_archivo(a["file_path"]) == modo]
+        else:
+            pendientes = pendientes_all
+
+        if not pendientes:
+            self.console.print(
+                f"[bold {THEME_GREEN}]✅ No hay archivos pendientes para el modo '{modo.upper()}' "
+                f"(hay {len(pendientes_all)} pendientes en el otro modo).[/]\n"
+            )
+            return
+
+        etiqueta = {
+            "texto": "SOLO PDF Texto / Word (Sin OCR — Máxima Velocidad)",
+            "ocr": "SOLO Imágenes y PDFs Escaneados (Con OCR Auto GPU/CPU)",
+            "auto": "TODOS los Pendientes / Corruptos (Automático)",
+        }.get(modo, modo)
+
+        corruptos_en_cola = sum(1 for a in pendientes if a.get("incompleto"))
+        extra_corr = f" (incluye {corruptos_en_cola} corruptos marcados para reconversión)" if corruptos_en_cola else ""
+        if not auto_confirm:
+            if not Confirm.ask(
+                f"Modo [bold {THEME_CERULEAN}]{etiqueta}[/]: se procesarán [bold {THEME_TEAL}]{len(pendientes)}[/] archivos{extra_corr}. ¿Continuar?"
+            ):
+                return
+
+        total = len(pendientes)
         exitos = fallos = 0
-        with Progress(
-            SpinnerColumn(),
-            TextColumn(f"[bold {THEME_TEAL}]{{task.description}}"),
-            BarColumn(),
-            MofNCompleteColumn(),
-            TimeRemainingColumn(),
-            console=self.console,
-        ) as progress:
-            tarea = progress.add_task("Procesando documentos...", total=len(pendientes))
-            for item in pendientes:
-                progress.update(tarea, description=f"Procesando: [white]{item['nombre'][:35]}[/]")
-                if self.convertir_archivo(item["file_path"]):
-                    exitos += 1
-                else:
-                    fallos += 1
-                progress.advance(tarea)
-        self.console.print(f"\n[bold {THEME_EMERALD}]Proceso finalizado: {exitos} exitosos, {fallos} errores.[/]\n")
+        inicio_lote = datetime.now()
+        cancelado_lote = False
+
+        self.console.print(
+            f"\n  [bold {THEME_CERULEAN}]Controles durante la conversión: "
+            f"[bold cyan][P][/] Pausar  |  [bold green][R][/] Reanudar  |  [bold red][C][/] Cancelar y guardar progreso[/]\n"
+        )
+
+        for idx, item in enumerate(pendientes, start=1):
+            procesados = idx - 1
+            transcurrido = (datetime.now() - inicio_lote).total_seconds()
+            if procesados > 0:
+                eta_str = self._format_duration((transcurrido / procesados) * (total - procesados))
+            else:
+                eta_str = "calculando..."
+
+            pct = (procesados / total) * 100.0
+            bloques_llenos = int(round((procesados / total) * 24))
+            barra = "█" * bloques_llenos + "░" * (24 - bloques_llenos)
+            self.console.print(
+                f"[bold {THEME_TEAL}]  Lote [{barra}] {procesados}/{total} ({pct:.1f}%)  •  "
+                f"Transcurrido: {self._format_duration(transcurrido)}  •  ETA lote: ~{eta_str}[/]"
+            )
+            self.console.print(
+                f"  [dim]Archivo {idx}/{total}: {item['nombre']} ({item['paginas']} págs) | Modo: {modo.upper()}[/]"
+            )
+
+            if self.convertir_archivo(item["file_path"], modo=modo):
+                exitos += 1
+            elif self._last_conversion_cancelled:
+                cancelado_lote = True
+                break
+            else:
+                fallos += 1
+
+        total_tiempo = self._format_duration((datetime.now() - inicio_lote).total_seconds())
+        if cancelado_lote:
+            restantes = total - exitos - fallos
+            self.console.print(
+                f"\n[bold yellow]⏹ Lote pausado/cancelado tras {total_tiempo}: "
+                f"{exitos} exitosos, {fallos} errores, {restantes} pendientes. "
+                "Vuelve a ejecutar esta opción para reanudar exactamente donde quedó.[/]\n"
+            )
+        else:
+            self.console.print(
+                f"\n[bold {THEME_EMERALD}]✅ Proceso finalizado en {total_tiempo}: "
+                f"{exitos} exitosos, {fallos} errores.[/]\n"
+            )
+
+    def _marcar_y_purgar_corruptos(self, auto_confirm: bool = False) -> int:
+        """
+        Detecta todos los archivos `.md` corruptos, incompletos o con errores de articulado,
+        los marca como NO CONVERTIDOS (actualizando manifest.json) y purga los `.md`, `.json`,
+        chunks y caché corruptos para forzar una reconversión limpia desde `RAG/datos_brutos/`.
+        """
+        archivos = self.escanear_archivos()
+        corruptos = [a for a in archivos if a.get("incompleto")]
+        if not corruptos:
+            self.console.print(f"[bold {THEME_GREEN}]✅ No se encontraron archivos corruptos ni incompletos en ./RAG/.[/]\n")
+            return 0
+
+        self.console.print(f"\n[bold red]  Se detectaron {len(corruptos)} archivos CORRUPTOS o INCOMPLETOS:[/]")
+        for item in corruptos:
+            modo_rec = self._clasificar_modo_archivo(item["file_path"]).upper()
+            self.console.print(
+                f"    - #{item['indice']} [white]{item['rel_path']}[/] [cyan](Recomendado: {modo_rec})[/]\n"
+                f"      Motivo: [dim]{item['estado_detalle']}[/]"
+            )
+
+        if not auto_confirm:
+            if not Confirm.ask(
+                f"\n¿Eliminar los `.md`/`.json`/caché corruptos de estos {len(corruptos)} archivos "
+                "y marcarlos como [bold red]NO CONVERTIDOS[/] (los originales en RAG/datos_brutos/ NO se tocan)?"
+            ):
+                return 0
+
+        manifest = load_manifest(str(MANIFEST_PATH))
+        limpiados = 0
+        for item in corruptos:
+            md_path: Path = item["md_path"]
+            json_path = md_path.with_suffix(".json")
+            chunk_dir = CHUNKS_DIR / item["rel_path"].parent / item["file_path"].stem
+            cache_dir = CACHE_DIR / item["file_path"].stem.strip()
+
+            for p in (md_path, json_path):
+                if p.exists():
+                    try:
+                        p.unlink()
+                    except Exception as exc:
+                        self.console.print(f"  [yellow][!] No se pudo borrar {p.name}: {exc}[/]")
+
+            for d in (chunk_dir, cache_dir):
+                if d.exists():
+                    shutil.rmtree(d, ignore_errors=True)
+
+            rel_key = str(item["rel_path"])
+            manifest.pop(rel_key, None)
+            manifest.pop(rel_key.replace("\\", "/"), None)
+            limpiados += 1
+
+            default_audit_logger.log_event(
+                event_type="CORRUPT_MD_RESET",
+                user_id="orquestador_local",
+                document_sha256=compute_file_sha256(item["file_path"]),
+                action_details={
+                    "archivo": item["nombre"],
+                    "rel_path": rel_key,
+                    "motivo": item["estado_detalle"],
+                    "accion": "MARCADO_NO_CONVERTIDO_PARA_RECONVERSION",
+                },
+            )
+
+        save_manifest(str(MANIFEST_PATH), manifest)
+        self.console.print(
+            f"\n[bold {THEME_EMERALD}]✅ {limpiados} archivos corruptos purgados y marcados como NO CONVERTIDOS.[/]\n"
+            "  Usa opción [bold cyan][3][/] (PDF Texto rápido), [bold yellow][4][/] (OCR Imágenes/Escaneados) "
+            "o [bold green][5][/] (Todos Automático) para volver a convertirlos.\n"
+        )
+        return limpiados
 
     def _ver_audit_log(self, ultimas: int = 20) -> None:
         lineas = list(reversed(default_audit_logger.read_recent_events(limit=ultimas)))
@@ -367,28 +577,34 @@ class JullBrainOrquestador:
         elif opcion == "2":
             self._seleccionar_y_convertir()
         elif opcion == "3":
-            self._convertir_todos_pendientes()
+            self._convertir_todos_pendientes(modo="texto")
         elif opcion == "4":
+            self._convertir_todos_pendientes(modo="ocr")
+        elif opcion == "5":
+            self._convertir_todos_pendientes(modo="auto")
+        elif opcion == "6":
+            self._marcar_y_purgar_corruptos()
+        elif opcion == "7":
             self._ejecutar_subproceso(
                 [sys.executable, "-m", "jullbrain.transforms.validator", str(INFORMACION_RAG_DIR)],
                 titulo="Verificación QA de Integridad Cruzada PDF vs MD",
             )
-        elif opcion == "5":
+        elif opcion == "8":
             self._ejecutar_subproceso(
                 [sys.executable, "-c", "import json; from jullbrain.granite.embedder import GraniteEmbedder; print(json.dumps(GraniteEmbedder().validate_model_health(), indent=2, ensure_ascii=False))"],
                 titulo="Verificación IBM Granite Embedding 311M Multilingual R2 (768d CPU)",
             )
-        elif opcion == "6":
+        elif opcion == "9":
             self._ejecutar_subproceso(
                 [sys.executable, str(BASE_DIR / "convert_normativas.py"), "--post-process-only"],
                 titulo="Post-Procesado Legal (IBM DPK + Legalizer + Frontmatter OKF)",
             )
-        elif opcion == "7":
+        elif opcion == "10":
             self._ejecutar_subproceso(
                 [sys.executable, "-m", "unittest", "discover", "tests", "-v"],
                 titulo="Suite Exhaustiva de QA Testing & Ciberseguridad Offline",
             )
-        elif opcion == "8":
+        elif opcion == "11":
             self._ejecutar_subproceso(
                 [sys.executable, str(BASE_DIR / "convert_normativas.py"), "--bootstrap-models"],
                 titulo="Sellado SHA-256 de Modelos IBM en RAG/modelos_ia",
@@ -396,9 +612,9 @@ class JullBrainOrquestador:
             pyc = cleanup.purge_pycache()
             cc = cleanup.purge_conversion_cache()
             self.console.print(f"[{THEME_EMERALD}][OK] Caché depurada: {pyc} __pycache__, {cc} artefactos temporales.[/]\n")
-        elif opcion == "9":
+        elif opcion == "12":
             self._ver_audit_log(ultimas=25)
-        elif opcion == "10":
+        elif opcion == "13":
             self._iniciar_workspace_web()
         elif opcion == "0":
             self.console.print(f"[bold {THEME_EMERALD}]  Sesión de JullBrain finalizada de forma segura.[/]")
@@ -426,25 +642,40 @@ def main() -> None:
         if flag == "--web":
             orq._iniciar_workspace_web()
             sys.exit(0)
+        if flag == "--solo-texto":
+            orq.mostrar_banner()
+            orq.inicializar_hardware_y_modelos()
+            orq._convertir_todos_pendientes(modo="texto")
+            sys.exit(0)
+        if flag == "--solo-ocr":
+            orq.mostrar_banner()
+            orq.inicializar_hardware_y_modelos()
+            orq._convertir_todos_pendientes(modo="ocr")
+            sys.exit(0)
+        if flag == "--marcar-corruptos":
+            orq.mostrar_banner()
+            orq.inicializar_hardware_y_modelos()
+            orq._marcar_y_purgar_corruptos(auto_confirm="--yes" in sys.argv)
+            sys.exit(0)
         if flag == "--full":
             orq.mostrar_banner()
             orq.inicializar_hardware_y_modelos()
-            orq._convertir_todos_pendientes()
+            orq._convertir_todos_pendientes(modo="auto")
             sys.exit(0)
         if flag == "--qa":
-            orq.despachar("4")
-            sys.exit(0)
-        if flag == "--post":
-            orq.despachar("6")
-            sys.exit(0)
-        if flag == "--embed":
-            orq.despachar("5")
-            sys.exit(0)
-        if flag == "--test":
             orq.despachar("7")
             sys.exit(0)
-        if flag == "--clean":
+        if flag == "--post":
+            orq.despachar("9")
+            sys.exit(0)
+        if flag == "--embed":
             orq.despachar("8")
+            sys.exit(0)
+        if flag == "--test":
+            orq.despachar("10")
+            sys.exit(0)
+        if flag == "--clean":
+            orq.despachar("11")
             sys.exit(0)
         if flag == "--audit":
             orq._ver_audit_log()

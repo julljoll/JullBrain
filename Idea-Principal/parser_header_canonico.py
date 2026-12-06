@@ -1,9 +1,8 @@
 """
 parser_header_canonico.py — Validador del Encabezado Canónico de JullBrain & UMIF v1.0.0
 Verifica que los archivos `.bat` contengan todos los campos obligatorios del estándar
-canónico oficial, utilicen exclusivamente Google Antigravity + tecnología IBM (CPU-Only),
-no mencionen tecnologías prohibidas ni dependencias GPU, y estén codificados en UTF-8
-sin BOM con saltos de línea CRLF.
+canónico oficial, utilicen exclusivamente Google Antigravity + tecnología IBM (Auto GPU/CPU),
+no mencionen tecnologías prohibidas, y estén codificados en UTF-8 sin BOM con CRLF.
 """
 
 from __future__ import annotations
@@ -33,9 +32,6 @@ FORBIDDEN_TECH = (
     "Qwen",
     "Streamlit",
     "Chocolatey",
-    "CUDA",
-    "DirectML",
-    "ROCm",
     "BGE-M3",
     "OpenWebUI",
 )

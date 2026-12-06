@@ -27,6 +27,7 @@ INFORMACION_RAG_DIR = RAG_DIR / "Informacion_docling_rag"
 CHUNKS_DIR = RAG_DIR / "normativas_chunks"
 MODELS_VAULT_DIR = RAG_DIR / "modelos_ia"
 DOCLING_MODELS_DIR = MODELS_VAULT_DIR / "docling"
+EASYOCR_MODELS_DIR = MODELS_VAULT_DIR / "easyocr"
 GRANITE_EMB_DIR = MODELS_VAULT_DIR / "granite_embeddings"
 GRANITE_LLM_DIR = MODELS_VAULT_DIR / "granite_llm"
 GRANITE_GUARDIAN_DIR = MODELS_VAULT_DIR / "granite_guardian"
@@ -68,7 +69,7 @@ DEFAULT_PIPELINE_CONFIG: Dict[str, Any] = {
         "lightrag_db": "./RAG/lightrag_db",
     },
     "docling_cpu": {
-        "device": "cpu",
+        "device": "auto",
         "auto_tune_threads": True,
         "ocr_auto_detect": True,
         "ocr_lang": ["es"],
@@ -89,7 +90,7 @@ DEFAULT_PIPELINE_CONFIG: Dict[str, Any] = {
     "embedding_dim": 768,
     "embedding_backend": "sentence-transformers",
     "embedding_batch_size": 32,
-    "embedding_device": "cpu",
+    "embedding_device": "auto",
     "embedding_cache_dir": "./RAG/modelos_ia/granite_embeddings",
     "guardian_enabled": True,
     "guardian_model": "ibm/granite3.2-guardian:5b",
@@ -117,7 +118,7 @@ DEFAULT_PIPELINE_CONFIG: Dict[str, Any] = {
     },
     "entorno_activo": "local",
     "local_profile": {
-        "device": "cpu",
+        "device": "auto",
         "docling_device": "cpu",
         "embedding_device": "cpu",
         "embedding_batch_size": 32,
@@ -149,6 +150,7 @@ def ensure_rag_directories() -> None:
         CHUNKS_DIR,
         MODELS_VAULT_DIR,
         DOCLING_MODELS_DIR,
+        EASYOCR_MODELS_DIR,
         GRANITE_EMB_DIR,
         GRANITE_LLM_DIR,
         GRANITE_GUARDIAN_DIR,

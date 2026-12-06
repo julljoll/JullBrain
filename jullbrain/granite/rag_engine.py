@@ -112,13 +112,20 @@ class GraniteLegalRAGEngine:
             },
         }
         try:
+            # Sondeo rápido (<1.5s) para confirmar si Ollama local está activo sin bloquear modo offline
+            ping_req = urllib.request.Request(f"{self.ollama_host}/api/tags", method="GET")
+            with urllib.request.urlopen(ping_req, timeout=1.5) as ping_resp:
+                if ping_resp.status != 200:
+                    return None
+
+            gen_timeout = float(os.environ.get("JULLBRAIN_OLLAMA_TIMEOUT", "120"))
             req = urllib.request.Request(
                 f"{self.ollama_host}/api/generate",
                 data=json.dumps(payload).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=2.5) as resp:
+            with urllib.request.urlopen(req, timeout=gen_timeout) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
                 answer = str(body.get("response", "")).strip()
                 return answer or None

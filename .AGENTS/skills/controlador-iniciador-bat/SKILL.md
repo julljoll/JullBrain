@@ -7,14 +7,14 @@ description: Skill para administrar, proteger y modificar la lógica visual, est
 
 Este skill define las reglas para mantener [`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat) y [`header_canonico.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/Idea-Principal/header_canonico.bat) en **JullBrain v1.0.0**.
 
-## 1. Arquitectura CPU-Only (`v1.0.0`)
-- Fuerza `CUDA_VISIBLE_DEVICES=` (vacío), `PYTORCH_ENABLE_MPS_FALLBACK=0`, `JULLBRAIN_ENV=local` y `JULLBRAIN_PORT=8080`.
-- Configura hilos CPU (`OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `TORCH_NUM_THREADS`, `DOCLING_NUM_THREADS`) y variables de bóveda (`HF_HOME`, `SENTENCE_TRANSFORMERS_HOME`, `DOCLING_ARTIFACTS_PATH`, `TORCH_HOME`, `OLLAMA_MODELS`).
-- Verifica `docling_env` sobre Python 3.12–3.14 e instala `requirements.txt` (PyTorch CPU-only) si falta alguna dependencia.
+## 1. Arquitectura Adaptativa Auto GPU / CPU (`v1.0.0`)
+- Invoca `jullbrain.runtime.configuracion_hardware --emit-env` como paso `[1/4]` para probar compatibilidad real de GPU (`CUDA`/`MPS`) y seleccionar automáticamente GPU compatible o CPU como fallback.
+- Configura hilos CPU (`OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `TORCH_NUM_THREADS`, `DOCLING_NUM_THREADS`), `JULLBRAIN_DEVICE`, `JULLBRAIN_BATCH_PAGES` y variables de bóveda (`HF_HOME`, `SENTENCE_TRANSFORMERS_HOME`, `DOCLING_ARTIFACTS_PATH`, `TORCH_HOME`, `OLLAMA_MODELS`, `EASYOCR_MODULE_PATH`).
+- Verifica `docling_env` sobre Python 3.12–3.14 e instala `requirements.txt` si falta alguna dependencia.
 - Lanza [`orquestador.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador.py) (`jullbrain.interfaces.cli`).
 
 ## 2. Reglas Críticas No Negociables para Archivos `.bat`
-1. **Prohibido usar GPU (`CUDA`/`DirectML`/`ROCm`), `Chocolatey`, `Streamlit` o `OpenWebUI`.**
+1. **Prohibido usar `Chocolatey`, `Streamlit` o `OpenWebUI`.**
 2. **Prohibido usar paréntesis literales sin escapar dentro de bloques `if (...) else (...)`.**
 3. **Codificación Obligatoria UTF-8 sin BOM + CRLF (`\r\n`)**:
 ```powershell

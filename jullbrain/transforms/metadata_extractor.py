@@ -105,21 +105,44 @@ def detect_legal_category(text: str) -> List[str]:
 
 
 def extract_official_title(text: str, filename: str = "") -> str:
-    """Extrae el título oficial del documento."""
-    for line in text.splitlines()[:35]:
+    """Extrae el título oficial del documento ignorando encabezados estructurales genéricos."""
+    generic_headings = (
+        "PREAMBULO",
+        "PREÁMBULO",
+        "INDICE DE ARTICULOS",
+        "ÍNDICE DE ARTÍCULOS",
+        "PROCESAMIENTO ESTRUCTURADO",
+        "DIGITALIZADO POR",
+        "DISPOSICIONES",
+        "LIBRO ",
+        "TITULO ",
+        "TÍTULO ",
+        "CAPITULO ",
+        "CAPÍTULO ",
+        "SECCION ",
+        "SECCIÓN ",
+    )
+    for line in text.splitlines()[:45]:
         stripped = line.strip()
         if stripped.startswith("## ") and len(stripped) > 5:
             title = stripped.lstrip("#").strip()
-            if len(title) > 5 and not title.startswith("["):
+            if len(title) > 5 and not title.startswith("[") and not title.upper().startswith(generic_headings):
                 return title
 
-    for line in text.splitlines()[:55]:
+    for line in text.splitlines()[:65]:
         stripped = line.strip()
-        if 10 < len(stripped) < 200 and stripped.isupper():
+        if (
+            10 < len(stripped) < 200
+            and stripped.isupper()
+            and not stripped.startswith(generic_headings)
+            and not stripped.startswith(("#", ">", "|", "-"))
+        ):
             return stripped.title()
 
     if filename:
-        return Path(filename).stem.replace("_", " ").replace("-", " ").title()
+        stem = Path(filename).stem.rstrip(".").replace("_", " ").replace("-", " ")
+        stem = re.sub(r"\s+", " ", stem).strip()
+        return stem or "Instrumento Legal"
     return "Instrumento Legal"
 
 

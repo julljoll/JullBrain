@@ -52,5 +52,11 @@
     "md_file": "Tributario\\ley-de-impuesto-sobre-sucesiones-donaciones-y-demas-ramos-conexos-1999.md",
     "articulos": 104,
     "estado_val": "WARNING"
+  },
+  "Penal\\ley-organica-del-ministerio-publico.pdf": {
+    "sha256": "5f55daa598762ce35d01ed2d68dc196ef7fbdddac57e93879f185596f4401471",
+    "md_file": "Penal\\ley-organica-del-ministerio-publico.md",
+    "articulos": 101,
+    "estado_val": "WARNING"
   }
 }

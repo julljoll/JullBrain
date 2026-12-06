@@ -46,6 +46,7 @@ class LocalHybridIndexer:
         self.storage_dir = Path(storage_dir or NOTEBOOKS_DB_DIR)
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         self._cache: Dict[str, Dict[str, Any]] = {}
+        self._bm25_cache: Dict[str, Dict[str, Any]] = {}
 
     def _get_index_file(self, notebook_id: str) -> Path:
         nb_dir = self.storage_dir / notebook_id
@@ -62,6 +63,7 @@ class LocalHybridIndexer:
             "embeddings": embeddings,
         }
         self._cache[notebook_id] = data
+        self._bm25_cache.pop(notebook_id, None)
         try:
             filepath = self._get_index_file(notebook_id)
             filepath.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -80,6 +82,7 @@ class LocalHybridIndexer:
             try:
                 data = json.loads(filepath.read_text(encoding="utf-8"))
                 self._cache[notebook_id] = data
+                self._bm25_cache.pop(notebook_id, None)
                 return data
             except Exception as e:
                 logger.error("[LocalIndexer] Error al leer índice local: %s", e)
@@ -163,29 +166,48 @@ class LocalHybridIndexer:
         if not query_tokens:
             return []
 
-        doc_tokens_list: List[List[str]] = []
-        df: Dict[str, int] = {}
-        for c in chunks:
-            text = f"{c.get('content', '')} {c.get('article', '')} {c.get('chapter', '')} {c.get('document_id', '')}"
-            tokens = _tokenize(text)
-            doc_tokens_list.append(tokens)
-            for t in set(tokens):
-                df[t] = df.get(t, 0) + 1
+        cached_bm25 = self._bm25_cache.get(notebook_id)
+        if cached_bm25 is None or cached_bm25.get("count") != len(chunks):
+            doc_tf_list: List[Dict[str, int]] = []
+            doc_lens: List[int] = []
+            df: Dict[str, int] = {}
+            for c in chunks:
+                text = f"{c.get('content', '')} {c.get('article', '')} {c.get('chapter', '')} {c.get('document_id', '')}"
+                tokens = _tokenize(text)
+                doc_lens.append(len(tokens))
+                tc: Dict[str, int] = {}
+                for t in tokens:
+                    tc[t] = tc.get(t, 0) + 1
+                doc_tf_list.append(tc)
+                for t in tc:
+                    df[t] = df.get(t, 0) + 1
+            n_docs = len(chunks)
+            avgdl = sum(doc_lens) / max(1, n_docs)
+            cached_bm25 = {
+                "count": n_docs,
+                "doc_tf_list": doc_tf_list,
+                "doc_lens": doc_lens,
+                "df": df,
+                "avgdl": avgdl,
+            }
+            self._bm25_cache[notebook_id] = cached_bm25
 
-        n_docs = len(chunks)
-        avgdl = sum(len(d) for d in doc_tokens_list) / max(1, n_docs)
+        doc_tf_list = cached_bm25["doc_tf_list"]
+        doc_lens = cached_bm25["doc_lens"]
+        df = cached_bm25["df"]
+        n_docs = cached_bm25["count"]
+        avgdl = cached_bm25["avgdl"]
         k1 = 1.5
         b = 0.75
 
-        art_query_nums = set(re.findall(r"\bart[ií]culo\s+(\d+)\b", query, re.IGNORECASE))
+        art_query_nums = {
+            m.replace(".", "")
+            for m in re.findall(r"\bart(?:[ií]culo|\.)\s*(\d{1,2}\.\d{3}|\d{1,4})\b", query, re.IGNORECASE)
+        }
         scores: List[Dict[str, Any]] = []
 
-        for idx, (chunk, tokens) in enumerate(zip(chunks, doc_tokens_list)):
+        for idx, (chunk, token_counts, doc_len) in enumerate(zip(chunks, doc_tf_list, doc_lens)):
             score = 0.0
-            doc_len = len(tokens)
-            token_counts: Dict[str, int] = {}
-            for t in tokens:
-                token_counts[t] = token_counts.get(t, 0) + 1
 
             for qt in query_tokens:
                 if qt in df:

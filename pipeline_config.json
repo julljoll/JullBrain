@@ -16,7 +16,7 @@
     "lightrag_db": "./RAG/lightrag_db"
   },
   "docling_cpu": {
-    "device": "cpu",
+    "device": "auto",
     "auto_tune_threads": true,
     "ocr_auto_detect": true,
     "ocr_lang": [
@@ -39,7 +39,7 @@
   "embedding_dim": 768,
   "embedding_backend": "sentence-transformers",
   "embedding_batch_size": 32,
-  "embedding_device": "cpu",
+  "embedding_device": "auto",
   "embedding_cache_dir": "./RAG/modelos_ia/granite_embeddings",
   "guardian_enabled": true,
   "guardian_model": "ibm/granite3.2-guardian:5b",
@@ -67,9 +67,9 @@
   },
   "entorno_activo": "local",
   "local_profile": {
-    "device": "cpu",
-    "docling_device": "cpu",
-    "embedding_device": "cpu",
+    "device": "auto",
+    "docling_device": "auto",
+    "embedding_device": "auto",
     "embedding_batch_size": 32,
     "table_mode": "accurate",
     "max_workers": 2

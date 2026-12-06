@@ -108,12 +108,12 @@ def extract_article_blocks(md_text: str) -> List[Dict[str, Any]]:
 
     if not articles:
         for m in re.finditer(
-            r"(?<!\w)Art[ií]culo\s+(\d+)\.\s*(.*?)(?=(?<!\w)Art[ií]culo\s+\d+\.|\Z)",
+            r"(?<!\w)Art[ií]culo\s+(\d{1,2}\.\d{3}|\d{1,4})\.\s*(.*?)(?=(?<!\w)Art[ií]culo\s+(?:\d{1,2}\.\d{3}|\d{1,4})\.|\Z)",
             md_text,
             re.IGNORECASE | re.DOTALL,
         ):
             articles.append({
-                "number": int(m.group(1)),
+                "number": int(m.group(1).replace(".", "")),
                 "hint": "",
                 "body": m.group(2).strip(),
                 "format": "raw",
@@ -175,14 +175,19 @@ def cross_validate_against_pdf(pdf_path: str, md_path: str) -> Dict[str, Any]:
         return result
 
     try:
-        import fitz
+        import pymupdf as fitz
 
         doc = fitz.open(str(pdf_file))
         full_text = "\n".join(page.get_text() for page in doc)
         doc.close()
 
-        pdf_art_pattern = re.compile(r"(?:^|\n)\s*(?:Art[íi]culo|Art\.?)\s+(?:N[°º\.]\s*)?(\d+)", re.IGNORECASE)
-        result["pdf_articles"] = sorted(set(int(m.group(1)) for m in pdf_art_pattern.finditer(full_text)))
+        pdf_art_pattern = re.compile(
+            r"(?:^|\n)\s*(?:Art[íi]culo|Art\.?)\s*(?:N[°º\.]\s*)?(\d{1,2}\.\d{3}|\d{1,4})\b",
+            re.IGNORECASE,
+        )
+        result["pdf_articles"] = sorted(
+            set(int(m.group(1).replace(".", "")) for m in pdf_art_pattern.finditer(full_text))
+        )
     except ImportError:
         result["error"] = "PyMuPDF (fitz) no disponible para validación cruzada"
         return result

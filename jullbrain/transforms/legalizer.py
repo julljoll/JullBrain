@@ -107,19 +107,27 @@ def clean_noise(text: str) -> str:
     return text.strip()
 
 
+def _parse_article_number(raw_num: str) -> int:
+    """Convierte numeración legal venezolana con o sin punto de millar ('1.955' -> 1955)."""
+    return int(re.sub(r"[.,\s]", "", raw_num))
+
+
 def normalize_article_marker(text: str) -> str:
     """
     Normaliza marcadores de artículo al inicio de línea a `ARTICULO_N_SEP`
     para segmentación determinista sin capturar citas internas.
+    Soporta numeración venezolana >= 1.000 con punto de millar (`Art. 1.955`, `Artículo 1.001`)
+    y formatos OCR compactos (`Art.32.`).
     """
+    num_re = r"(\d{1,2}\.\d{3}|\d{1,4})"
     range_pattern = re.compile(
-        r"(^|\n)(\s*(?:#{1,6}\s+)?(?:\*\*|__)?)\b(?:Art[\xed\xcc\u00ed\u0131]?culos|Artic[uú]los|Art[i\xed]culos|Arts\.?)\s+(\d+)\s+(?:al?|a)\s+(\d+)\s*(?:[°\xba]|[-\u2013\.\s]*)?(?:\*\*|__)?",
+        rf"(^|\n)(\s*(?:#{{1,6}}\s+)?(?:\*\*|__)?)\b(?:Art[\xed\xcc\u00ed\u0131]?culos|Artic[uú]los|Art[i\xed]culos|Arts\.?)\s+{num_re}\s+(?:al?|a)\s+{num_re}\s*(?:[°\xba]|[-\u2013\.\s]*)?(?:\*\*|__)?",
         re.IGNORECASE,
     )
 
     def expand_range(m: re.Match[str]) -> str:
-        start_art = int(m.group(3))
-        end_art = int(m.group(4))
+        start_art = _parse_article_number(m.group(3))
+        end_art = _parse_article_number(m.group(4))
         prefix = f"{m.group(1)}{m.group(2)}"
         if start_art < end_art and (end_art - start_art) <= 50:
             return "\n".join(f"{prefix}ARTICULO_{n}_SEP (Derogado)" for n in range(start_art, end_art + 1))
@@ -128,10 +136,13 @@ def normalize_article_marker(text: str) -> str:
     text = range_pattern.sub(expand_range, text)
 
     pattern = re.compile(
-        r"(^|\n)(\s*(?:#{1,6}\s+)?(?:\*\*|__)?)\b(?:Art[\xed\xcc\u00ed\u0131]?culo|Artic[uú]lo|Art[i\xed]culo|Art\.?)\s+(?:N[°º\.]\s*)?(\d+)\s*(?:[°\xba]|[-\u2013\.\s]*)?(?:\*\*|__)?",
+        rf"(^|\n)(\s*(?:#{{1,6}}\s+)?(?:\*\*|__)?)\b(?:Art[\xed\xcc\u00ed\u0131]?culo|Artic[uú]lo|Art[i\xed]culo|Art\.?)\s*(?:N[°º\.]\s*)?{num_re}(?=\s|[°º\.\-—:\*]|$)\s*(?:[°\xba]|[-\u2013\.\s]*)?(?:\*\*|__)?",
         re.IGNORECASE,
     )
-    return pattern.sub(lambda m: f"{m.group(1)}{m.group(2)}ARTICULO_{m.group(3)}_SEP ", text)
+    return pattern.sub(
+        lambda m: f"{m.group(1)}{m.group(2)}ARTICULO_{_parse_article_number(m.group(3))}_SEP ",
+        text,
+    )
 
 
 def detect_instrument_type(text: str) -> str:
@@ -194,9 +205,10 @@ def split_into_articles(text: str) -> List[Tuple[int, str, str, int]]:
         body = re.sub(r"^ARTICULO_\d+_SEP\s*", "", body).strip()
 
         hint = ""
-        hint_match = re.match(r"^([A-Za-záéíóúÁÉÍÓÚñÑ][^.]{3,65})\.\s+", body)
+        first_line = body.splitlines()[0].strip() if body else ""
+        hint_match = re.match(r"^([A-Za-záéíóúÁÉÍÓÚñÑ][^.]{3,65})\.\s+", first_line)
         if hint_match and len(hint_match.group(1).split()) <= 9:
-            hint = hint_match.group(1).strip()
+            hint = re.sub(r"\s+", " ", hint_match.group(1)).strip()
 
         articles.append((num, hint, body, start))
 
@@ -213,9 +225,11 @@ def validate_article_sequence(articles: List[Tuple[Any, ...]]) -> List[Dict[str,
         expected = nums[i - 1] + 1
         actual = nums[i]
         if actual > expected:
+            missing_list = list(range(expected, actual))
+            preview = str(missing_list) if len(missing_list) <= 10 else f"{missing_list[:5]} ... {missing_list[-2:]}"
             issues.append({
                 "tipo": "salto",
-                "descripcion": f"Salto Art. {nums[i - 1]} -> Art. {actual} (faltan: {list(range(expected, actual))})",
+                "descripcion": f"Salto Art. {nums[i - 1]} -> Art. {actual} (faltan {len(missing_list)}: {preview})",
             })
         elif actual == nums[i - 1]:
             issues.append({"tipo": "duplicado", "descripcion": f"Art. {actual} duplicado"})
@@ -266,9 +280,10 @@ def generate_toc(articles_with_ctx: List[Dict[str, Any]]) -> str:
     ]
     for item in articles_with_ctx:
         num = item["number"]
-        hint = item.get("hint", "") or (item["body"][:60].replace("\n", " ").strip() + "...")
+        raw_hint = item.get("hint", "") or (item["body"][:60].strip() + "...")
+        hint = re.sub(r"\s+", " ", raw_hint).replace("|", "/").strip()
         ubicacion_parts = [item.get("titulo", ""), item.get("capitulo", ""), item.get("disposicion", ""), item.get("anexo", "")]
-        ubicacion = " / ".join(p for p in ubicacion_parts if p) or "---"
+        ubicacion = re.sub(r"\s+", " ", " / ".join(p for p in ubicacion_parts if p)).replace("|", "/").strip() or "---"
         lines.append(f"| {num} | {hint} | {ubicacion} |")
     return "\n".join(lines)
 

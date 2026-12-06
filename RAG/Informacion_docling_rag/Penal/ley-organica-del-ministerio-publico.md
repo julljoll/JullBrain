@@ -1,26 +1,28 @@
 ---
-tipo_instrumento: "Norma"
+tipo_instrumento: "Instrumento Legal"
 nombre_oficial: "INDICE DE ARTICULOS"
+pais: ""
+organismo_emisor: "Ministerio Público"
 gaceta_oficial: ""
 fecha_publicacion: ""
 articulos_detectados: 101
-categorias: ["tributario", "informatico", "internacional"]
+categorias: ["tributario", "internacional"]
 hash_pdf_sha256: "5f55daa598762ce35d01ed2d68dc196ef7fbdddac57e93879f185596f4401471"
-autor_procesamiento: "Jull Ortiz (Arquitecto de Información IA y bases de datos vectoriales)"
-sistema: "IBM Docling + LegalProcessor v2"
-version_md: "2.0"
-procesado_en: "2026-07-30T14:58:46"
+autor_procesamiento: "Jull Ortiz (LegalTech & Informática Forense)"
+sistema: "IBM Docling CPU + IBM DPK JullBrain v1.0.0"
+version_md: "2.1"
+procesado_en: "2026-12-03T22:20:23"
 ---
 # 🏛️ PROCESAMIENTO ESTRUCTURADO DE NORMATIVAS Y LEYES
 
 > [!NOTE]
-> **JULLBRAIN RAG-PIPELINE - VERSIÓN 2.0 (ENTORNO LOCAL DE PYTHON)**
+> **JULLBRAIN & UMIF RAG-PIPELINE - VERSIÓN 1.0.0 (LOCAL CPU / ORACLE CLOUD FREE TIER)**
 > 
-> Este script Orquesta el Diseño y Estructura de Conocimientos para la Inteligencia Artificial, está especializado en convertir leyes venezolanas a estructuras para el entrenamiento de IAs.
+> Este script Orquesta el Diseño y Estructura de Conocimientos para la Inteligencia Artificial, especializado en convertir leyes y expedientes venezolanos a estructuras determinísticas bajo el estándar Google OKF e IBM Granite / OpenRAG.
 > 
-> * **Motor de IA:** IBM Docling (Licencia MIT) - https://github.com/docling-project/docling-ibm-models.git
-> * **Propósito:** Aportar tecnología y automatización al Estado venezolano para prevenir la corrupción y el retardo procesal.
-> * **Desarrollado por:** Jull Ortiz - Rol: Arquitecto de Datos con y para la Inteligencia Artificial Jurídica - Web: http://www.sha256.us/
+> * **Motor de IA:** IBM Docling (CPU-Only) + IBM Data Prep Kit + IBM Granite 3.3 + Granite Embedding R2 + IBM Granite Guardian
+> * **Propósito:** Aportar tecnología pericial al sistema de justicia para prevenir la corrupción y erradicar el retardo procesal.
+> * **Desarrollado por:** Jull Ortiz - Rol: Abogado - Diseñador UX/UI Especializado en LegalTech & Forense Digital - Web: http://www.sha256.us/
 > * **Licencia del Orquestador:** Apache 2.0
 
 ---

@@ -141,4 +141,105 @@ class LegalArticleChunker:
                     },
                 })
 
+        if chunks:
+            return chunks
+
+        return self._chunk_non_article_document(
+            markdown_text=markdown_text,
+            doc_stem=doc_stem,
+            instrument_type=instrument_type,
+            gaceta=gaceta,
+            fecha=fecha,
+            pdf_sha256=pdf_sha256,
+        )
+
+    def _chunk_non_article_document(
+        self,
+        markdown_text: str,
+        doc_stem: str,
+        instrument_type: str,
+        gaceta: str,
+        fecha: str,
+        pdf_sha256: str,
+    ) -> List[Dict[str, Any]]:
+        """
+        Chunking estructural por secciones/párrafos para expedientes penales, sentencias TSJ,
+        escrituras, informes periciales y manuales forenses que no usan numeración por artículos.
+        """
+        body = markdown_text
+        if body.startswith("---\n"):
+            end_fm = body.find("\n---\n", 4)
+            if end_fm > 0:
+                body = body[end_fm + 5 :]
+        sep = body.find("\n---\n")
+        if sep >= 0 and "PROCESAMIENTO ESTRUCTURADO" in body[:sep]:
+            body = body[sep + 5 :]
+        body = body.strip()
+        if len(body) < 40:
+            return []
+
+        section_limit = min(self.max_chars, 2400)
+        sections: List[tuple[str, str]] = []
+        current_title = "Documento"
+        current_lines: List[str] = []
+
+        for line in body.splitlines():
+            m = re.match(r"^(#{2,5})\s+(.+)$", line.strip())
+            if m:
+                sec_body = "\n".join(current_lines).strip()
+                if len(sec_body) >= 40:
+                    sections.append((current_title, sec_body))
+                current_title = m.group(2).strip()[:90]
+                current_lines = []
+            else:
+                current_lines.append(line)
+        tail_body = "\n".join(current_lines).strip()
+        if len(tail_body) >= 40:
+            sections.append((current_title, tail_body))
+
+        if not sections:
+            sections = [("Documento", body)]
+
+        chunks: List[Dict[str, Any]] = []
+        sec_idx = 0
+        old_max = self.max_chars
+        self.max_chars = section_limit
+        try:
+            for title, sec_body in sections:
+                parts = self._split_oversized_body(sec_body)
+                total_parts = len(parts)
+                for p_idx, part_body in enumerate(parts, start=1):
+                    if len(part_body.strip()) < 30:
+                        continue
+                    sec_idx += 1
+                    clause_label = "Completo" if total_parts == 1 else f"Parte {p_idx}/{total_parts}"
+                    sec_label = f"Sección {sec_idx} - {title}"
+                    contextual_text = f"[{doc_stem} | {instrument_type} | {sec_label}]\n{part_body}"
+                    chunks.append({
+                        "id": f"{doc_stem}_sec_{sec_idx}",
+                        "document_id": doc_stem,
+                        "instrument_type": instrument_type,
+                        "gaceta_oficial": gaceta,
+                        "fecha_publicacion": fecha,
+                        "hash_pdf_sha256": pdf_sha256,
+                        "libro": "",
+                        "titulo": title,
+                        "chapter": title,
+                        "seccion": sec_label,
+                        "article": sec_label,
+                        "article_number": None,
+                        "clause": clause_label,
+                        "page_number": 1,
+                        "content": part_body,
+                        "text": contextual_text,
+                        "legal_metadata": {
+                            "instrumento": instrument_type,
+                            "gaceta_oficial": gaceta,
+                            "fecha_publicacion": fecha,
+                            "hash_pdf_sha256": pdf_sha256,
+                        },
+                    })
+        finally:
+            self.max_chars = old_max
+
         return chunks

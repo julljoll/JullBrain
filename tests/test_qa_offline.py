@@ -112,8 +112,9 @@ class TestOpenRAGWorkspaceE2E(_IsolatedAPIMixin, unittest.TestCase):
     def test_ibm_governance_config_endpoint(self):
         models_resp = self.client.get("/api/v1/ibm/models")
         self.assertEqual(models_resp.status_code, 200)
-        self.assertEqual(models_resp.json()["cpu"]["docling_device"], "cpu")
-        self.assertTrue(models_resp.json()["cpu"]["gpu_disabled"])
+        cpu_payload = models_resp.json()["cpu"]
+        self.assertIn(cpu_payload["docling_device"], ("cpu", "cuda", "mps"))
+        self.assertEqual(cpu_payload["gpu_disabled"], not cpu_payload["gpu_compatible"])
 
         # Rechazar modelo no-IBM
         bad_model = self.client.post("/api/v1/ibm/config", json={"granite_model": "gpt-4o"})

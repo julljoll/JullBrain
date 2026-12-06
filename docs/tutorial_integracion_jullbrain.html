@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutorial de Integración Paso a Paso — JullBrain &amp; UMIF v1.0.0 (Legal-RAG 100% IBM Auto GPU/CPU)</title>
+  <style>
+    :root {
+      --bg: #071018;
+      --bg-elev: #0c1824;
+      --bg-card: #102030;
+      --bg-code: #060d14;
+      --border: #1d364d;
+      --border-hi: #29A99F;
+      --teal: #29A99F;
+      --emerald: #28A872;
+      --cerulean: #288AA8;
+      --cobalt: #2861A8;
+      --green: #28A847;
+      --amber: #E5A93B;
+      --red: #E05A5A;
+      --text: #E6F0F5;
+      --text-dim: #9AB3C4;
+      --text-muted: #6C879B;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      --radius: 12px;
+      --mono: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 18% 0%, #0e2235 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.65;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Reading progress bar */
+    #read-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--emerald), var(--cerulean));
+      z-index: 1000;
+      transition: width 0.1s linear;
+    }
+
+    /* Sidebar */
+    aside.sidebar {
+      width: 295px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: rgba(8, 17, 24, 0.96);
+      border-right: 1px solid var(--border);
+      padding: 22px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+      background: rgba(41, 169, 159, 0.12);
+      border: 1px solid rgba(41, 169, 159, 0.35);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 8px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.02em;
+      color: #fff;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .search-box input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 2px rgba(41, 169, 159, 0.2);
+    }
+
+    nav.toc {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    nav.toc a {
+      text-decoration: none;
+      color: var(--text-dim);
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border-left: 2px solid transparent;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    nav.toc a:hover, nav.toc a.active {
+      background: rgba(41, 169, 159, 0.12);
+      color: #fff;
+      border-left-color: var(--teal);
+    }
+    .toc-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--teal);
+      min-width: 22px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Main content */
+    main.content {
+      flex: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 36px 42px 80px;
+      min-width: 0;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(41, 169, 159, 0.14), rgba(40, 97, 168, 0.18));
+      border: 1px solid rgba(41, 169, 159, 0.35);
+      border-radius: 16px;
+      padding: 32px 34px;
+      margin-bottom: 34px;
+      box-shadow: var(--shadow);
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 32, 48, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+    .pill.teal { color: var(--teal); border-color: rgba(41, 169, 159, 0.45); }
+    .pill.emerald { color: var(--emerald); border-color: rgba(40, 168, 114, 0.45); }
+    .pill.cerulean { color: #67c9e6; border-color: rgba(40, 138, 168, 0.45); }
+
+    .hero h2 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      line-height: 1.25;
+      color: #fff;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 15px;
+      max-width: 820px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .kpi {
+      background: rgba(7, 16, 24, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi .k-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--teal);
+      font-family: var(--mono);
+    }
+    .kpi .k-lbl {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    section.step {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 30px;
+      margin-bottom: 26px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 20px;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .step-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--teal), var(--cobalt));
+      color: #fff;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-header h3 {
+      margin: 0;
+      font-size: 21px;
+      color: #fff;
+    }
+    .step-header .step-sub {
+      font-size: 13px;
+      color: var(--teal);
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    h4 {
+      color: #bfe9e5;
+      margin: 22px 0 8px;
+      font-size: 15.5px;
+    }
+    p { margin: 0 0 12px; color: var(--text); font-size: 14.5px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; font-size: 14.3px; }
+    li { margin-bottom: 6px; color: var(--text); }
+    code {
+      font-family: var(--mono);
+      font-size: 12.8px;
+      background: rgba(41, 169, 159, 0.12);
+      color: #8ee6df;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 14px 0 16px;
+      border-left: 4px solid var(--teal);
+      background: rgba(41, 169, 159, 0.08);
+      font-size: 13.8px;
+    }
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: rgba(229, 169, 59, 0.09);
+    }
+    .callout.danger {
+      border-left-color: var(--red);
+      background: rgba(224, 90, 90, 0.1);
+    }
+    .callout.ok {
+      border-left-color: var(--emerald);
+      background: rgba(40, 168, 114, 0.1);
+    }
+    .callout strong { color: #fff; }
+
+    /* Code blocks */
+    .code-wrap {
+      position: relative;
+      margin: 12px 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-code);
+      overflow: hidden;
+    }
+    .code-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      background: #0b1622;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-dim);
+    }
+    .copy-btn {
+      background: rgba(41, 169, 159, 0.15);
+      color: var(--teal);
+      border: 1px solid rgba(41, 169, 159, 0.4);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-family: var(--sans);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover { background: var(--teal); color: #051017; }
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.6px;
+      line-height: 1.55;
+      color: #d7ebf5;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.3px;
+    }
+    th {
+      background: #0d1f30;
+      color: var(--teal);
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(29, 54, 77, 0.65);
+      vertical-align: top;
+      color: var(--text);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(41, 169, 159, 0.04); }
+
+    /* Cards Grid */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin: 14px 0 16px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card .card-title {
+      font-weight: 700;
+      color: var(--teal);
+      font-size: 14.5px;
+      margin-bottom: 6px;
+    }
+    .card p { font-size: 13.2px; color: var(--text-dim); margin: 0; }
+
+    /* Semáforo */
+    .semaphore {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .sem-box {
+      border-radius: 10px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .sem-box.v { border-top: 4px solid var(--green); }
+    .sem-box.a { border-top: 4px solid var(--amber); }
+    .sem-box.r { border-top: 4px solid var(--red); }
+    .sem-box h5 { margin: 0 0 6px; font-size: 14px; }
+    .sem-box p { margin: 0; font-size: 13px; color: var(--text-dim); }
+
+    /* Interactive Tabs */
+    .tabs { margin: 14px 0 18px; }
+    .tab-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--bg-card);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: rgba(41, 169, 159, 0.18);
+      border-color: var(--teal);
+      color: #fff;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Interactive Checklist */
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .checklist li {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0;
+    }
+    .checklist input[type="checkbox"] {
+      margin-top: 4px;
+      accent-color: var(--teal);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    .checklist label {
+      cursor: pointer;
+      font-size: 13.8px;
+      flex: 1;
+    }
+    .checklist li.checked label {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+    .check-status {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--emerald);
+      margin-top: 8px;
+    }
+
+    /* SVG Architecture Diagram */
+    .diagram-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      margin: 14px 0 18px;
+    }
+    .diagram-box svg {
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+      display: block;
+    }
+
+    /* Method pills */
+    .m-pill {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      min-width: 52px;
+      text-align: center;
+    }
+    .m-get { background: rgba(40, 168, 114, 0.2); color: #59e3a8; }
+    .m-post { background: rgba(40, 138, 168, 0.22); color: #67d0f0; }
+    .m-del { background: rgba(224, 90, 90, 0.22); color: #ff8e8e; }
+
+    @media (max-width: 960px) {
+      body { flex-direction: column; }
+      aside.sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      main.content { padding: 22px 18px 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="read-progress"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge">⚖️ JULLBRAIN &amp; UMIF v1.0.0</div>
+      <h1>Guía de Integración</h1>
+      <p>Solución de Análisis de Datos Legal-RAG<br>100% IBM · Auto GPU / CPU Forense</p>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="toc-filter" placeholder="Filtrar secciones o tecnologías..." aria-label="Filtrar secciones" />
+    </div>
+
+    <nav class="toc" id="toc-nav">
+      <a href="#arquitectura"><span class="toc-num">00</span>Arquitectura y Stack IBM</a>
+      <a href="#paso-1"><span class="toc-num">01</span>Hardware Adaptativo GPU / CPU</a>
+      <a href="#paso-2"><span class="toc-num">02</span>Núcleo RAG/ y Cadena Forense</a>
+      <a href="#paso-3"><span class="toc-num">03</span>IBM Docling + OCR Inteligente</a>
+      <a href="#paso-4"><span class="toc-num">04</span>Pipeline IBM DPK (5 Etapas)</a>
+      <a href="#paso-5"><span class="toc-num">05</span>Granite Embeddings + BM25/RRF</a>
+      <a href="#paso-6"><span class="toc-num">06</span>Granite 3.3 + Guardian 6D</a>
+      <a href="#paso-7"><span class="toc-num">07</span>IBM OpenRAG Workspace &amp; API</a>
+      <a href="#paso-8"><span class="toc-num">08</span>Operación del Orquestador .BAT</a>
+      <a href="#paso-9"><span class="toc-num">09</span>Despliegue Oracle Cloud ARM64</a>
+      <a href="#paso-10"><span class="toc-num">10</span>QA Testing y Checklist Final</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <strong>Autor:</strong> Jull Ortiz<br>
+      LegalTech &amp; Informática Forense<br>
+      Licencia Apache 2.0 · <span style="color:var(--teal)">sha256.us</span>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="content">
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-top">
+        <span class="pill teal">IBM Docling (Auto GPU/CPU)</span>
+        <span class="pill emerald">IBM Data Prep Kit (DPK)</span>
+        <span class="pill cerulean">IBM Granite 3.3 &amp; Embedding R2</span>
+        <span class="pill teal">IBM Granite Guardian 6D</span>
+        <span class="pill emerald">IBM OpenRAG Workspace</span>
+        <span class="pill cerulean">ISO/IEC 27037 · 27042 · 42001</span>
+      </div>
+      <h2>Cómo Integrar JullBrain &amp; UMIF: Tutorial Técnico Paso a Paso</h2>
+      <p>
+        Guía completa y verificada sobre el código fuente real de <strong>JullBrain v1.0.0</strong> para desplegar, integrar y operar una solución soberana de <strong>análisis forense de datos jurídicos (Legal-RAG)</strong> —desde la ingesta de PDFs, leyes, expedientes escaneados e imágenes hasta la consulta en cuadernos estilo AnythingLLM con verificación anti-alucinación y trazabilidad criptográfica <code>HMAC-SHA256</code>.
+      </p>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="k-val">GPU / CPU</div>
+          <div class="k-lbl">Autodetección adaptativa (Local y ARM64)</div>
+        </div>
+        <div class="kpi">
+          <div class="k-val">768 dims</div>
+          <div class="k-lbl">IBM Granite Embedding 311M R2</div>
+        </div>
+        <div class="kpi">
+          <div class="k-val">T = 0.0</div>
+          <div class="k-lbl">Determinismo jurídico (seed=42)</div>
+        </div>
+        <div class="kpi">
+          <div class="k-val">20 REST</div>
+          <div class="k-lbl">Endpoints FastAPI Zero-Trust (:8080)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 00 ARQUITECTURA -->
+    <section class="step" id="arquitectura">
+      <div class="step-header">
+        <div class="step-badge">00</div>
+        <div>
+          <h3>Arquitectura Completa e Inventario de Tecnologías</h3>
+          <div class="step-sub">Flujo de datos extremo a extremo · 100% Stack IBM Air-Gapped</div>
+        </div>
+      </div>
+
+      <p>
+        <strong>JullBrain &amp; UMIF</strong> (Unidad Móvil de Informática Forense) está diseñado bajo un principio rector: <em>«El sistema acelera el análisis documental y evita el retardo procesal, pero nunca decide ni sustituye el criterio jurídico»</em>. Cada dato procesado atraviesa <strong>6 capas desacopladas</strong> con sellado criptográfico en cada salto:
+      </p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 980 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de Arquitectura JullBrain">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#29A99F" />
+            </marker>
+            <linearGradient id="gTeal" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#133142" />
+              <stop offset="100%" stop-color="#0d2233" />
+            </linearGradient>
+          </defs>
+
+          <!-- Layer boxes -->
+          <rect x="12" y="24" width="140" height="118" rx="10" fill="url(#gTeal)" stroke="#29A99F" stroke-width="1.5"/>
+          <text x="82" y="48" fill="#29A99F" font-size="11" font-weight="700" text-anchor="middle" font-family="Segoe UI">1. INGESTA &amp; HW</text>
+          <text x="82" y="70" fill="#E6F0F5" font-size="11.5" font-weight="700" text-anchor="middle" font-family="Segoe UI">orquestador.bat</text>
+          <text x="82" y="88" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Consolas">config_hardware.py</text>
+          <text x="82" y="106" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Segoe UI">PDF · Word · Imágenes</text>
+          <text x="82" y="124" fill="#28A872" font-size="10" text-anchor="middle" font-family="Consolas">SHA-256 + %PDF-</text>
+
+          <line x1="152" y1="83" x2="180" y2="83" stroke="#29A99F" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="184" y="24" width="150" height="118" rx="10" fill="url(#gTeal)" stroke="#28A872" stroke-width="1.5"/>
+          <text x="259" y="48" fill="#28A872" font-size="11" font-weight="700" text-anchor="middle" font-family="Segoe UI">2. EXTRACCIÓN CPU</text>
+          <text x="259" y="70" fill="#E6F0F5" font-size="11.5" font-weight="700" text-anchor="middle" font-family="Segoe UI">IBM Docling CPU</text>
+          <text x="259" y="88" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Consolas">docling_converter.py</text>
+          <text x="259" y="106" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Segoe UI">EasyOCR / RapidOCR</text>
+          <text x="259" y="124" fill="#28A872" font-size="10" text-anchor="middle" font-family="Consolas">Puerta Completitud</text>
+
+          <line x1="334" y1="83" x2="362" y2="83" stroke="#29A99F" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="366" y="24" width="155" height="118" rx="10" fill="url(#gTeal)" stroke="#288AA8" stroke-width="1.5"/>
+          <text x="443" y="48" fill="#67c9e6" font-size="11" font-weight="700" text-anchor="middle" font-family="Segoe UI">3. IBM DPK (5 ETAPAS)</text>
+          <text x="443" y="70" fill="#E6F0F5" font-size="11.5" font-weight="700" text-anchor="middle" font-family="Segoe UI">Legalizer + Chunker</text>
+          <text x="443" y="88" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Consolas">dpk_framework.py</text>
+          <text x="443" y="106" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Segoe UI">YAML OKF + Art. 1.000+</text>
+          <text x="443" y="124" fill="#28A872" font-size="10" text-anchor="middle" font-family="Consolas">Cross-Val PyMuPDF</text>
+
+          <line x1="521" y1="83" x2="549" y2="83" stroke="#29A99F" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="553" y="24" width="160" height="118" rx="10" fill="url(#gTeal)" stroke="#29A99F" stroke-width="1.5"/>
+          <text x="633" y="48" fill="#29A99F" font-size="11" font-weight="700" text-anchor="middle" font-family="Segoe UI">4. ÍNDICE HÍBRIDO</text>
+          <text x="633" y="70" fill="#E6F0F5" font-size="11.5" font-weight="700" text-anchor="middle" font-family="Segoe UI">Granite Emb R2 (768d)</text>
+          <text x="633" y="88" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Consolas">hybrid_indexer.py</text>
+          <text x="633" y="106" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Segoe UI">BM25 + k-NN + RRF</text>
+          <text x="633" y="124" fill="#28A872" font-size="10" text-anchor="middle" font-family="Consolas">LightRAG Graph DB</text>
+
+          <line x1="713" y1="83" x2="741" y2="83" stroke="#29A99F" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <rect x="745" y="24" width="220" height="118" rx="10" fill="url(#gTeal)" stroke="#28A847" stroke-width="1.5"/>
+          <text x="855" y="48" fill="#59e3a8" font-size="11" font-weight="700" text-anchor="middle" font-family="Segoe UI">5. INFERENCIA &amp; WORKSPACE</text>
+          <text x="855" y="70" fill="#E6F0F5" font-size="11.5" font-weight="700" text-anchor="middle" font-family="Segoe UI">Granite 3.3 + Guardian 6D</text>
+          <text x="855" y="88" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Consolas">rag_engine.py · api.py</text>
+          <text x="855" y="106" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Segoe UI">OpenRAG UI (:8080/ui)</text>
+          <text x="855" y="124" fill="#E5A93B" font-size="10" text-anchor="middle" font-family="Consolas">Semáforo Anti-Alucinación</text>
+
+          <!-- Cross-cutting Security & Vault Bar -->
+          <rect x="12" y="176" width="953" height="82" rx="10" fill="#0a1622" stroke="#2861A8" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="488" y="201" fill="#67c9e6" font-size="12" font-weight="700" text-anchor="middle" font-family="Segoe UI">
+            6. CAPA TRANSVERSAL DE CIBERSEGURIDAD FORENSE &amp; BÓVEDA SOBERANA AIR-GAPPED
+          </text>
+          <text x="488" y="224" fill="#E6F0F5" font-size="11.5" text-anchor="middle" font-family="Consolas">
+            RAG/modelos_ia/ (Sellado SHA-256)  •  logs/audit_forensic.jsonl (Cadena Inmutable HMAC-SHA256)  •  Zero-Telemetry
+          </text>
+          <text x="488" y="244" fill="#9AB3C4" font-size="11" text-anchor="middle" font-family="Segoe UI">
+            Entornos autorizados: Local Windows CPU (orquestador_JullBrain.bat)  |  Oracle Cloud Always Free ARM64 (Podman Rootless)
+          </text>
+
+          <!-- Vertical connectors -->
+          <line x1="82" y1="142" x2="82" y2="174" stroke="#2861A8" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <line x1="259" y1="142" x2="259" y2="174" stroke="#2861A8" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <line x1="443" y1="142" x2="443" y2="174" stroke="#2861A8" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <line x1="633" y1="142" x2="633" y2="174" stroke="#2861A8" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <line x1="855" y1="142" x2="855" y2="174" stroke="#2861A8" stroke-width="1.4" stroke-dasharray="3 3"/>
+        </svg>
+      </div>
+
+      <h4>Mapa Detallado de Cada Tecnología Implementada</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tecnología</th>
+              <th>Rol en la Solución</th>
+              <th>Módulo / Archivo Real</th>
+              <th>Configuración Clave</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>IBM Docling (CPU-Only)</strong></td>
+              <td>Extracción estructural de PDFs, tablas, Word (`.docx`) e imágenes (`.png/.jpg/.tif/.webp`) a Markdown/JSON.</td>
+              <td><code>jullbrain/transforms/docling_converter.py</code></td>
+              <td><code>AcceleratorDevice.CPU</code>, <code>PyPdfiumDocumentBackend</code>, <code>TableFormerMode.ACCURATE</code></td>
+            </tr>
+            <tr>
+              <td><strong>EasyOCR / RapidOCR (PyTorch CPU)</strong></td>
+              <td>OCR en español para imágenes y PDFs escaneados o con capa OCR antigua corrupta.</td>
+              <td><code>docling_converter.py</code> (<code>_build_easyocr_cpu_options</code>)</td>
+              <td><code>EasyOcrOptions(lang=["es"], use_gpu=False)</code> o fallback <code>RapidOcrOptions(backend="torch")</code></td>
+            </tr>
+            <tr>
+              <td><strong>IBM Data Prep Kit (DPK)</strong></td>
+              <td>Orquestación modular de 5 transformaciones auditables (<code>AbstractIBMTransform</code> + <code>TransformResult</code>).</td>
+              <td><code>jullbrain/dpk_framework.py</code></td>
+              <td>Huella <code>SHA-256</code> de entrada y salida por cada etapa + registro <code>HMAC-SHA256</code></td>
+            </tr>
+            <tr>
+              <td><strong>PyMuPDF (<code>pymupdf</code>) &amp; <code>pypdf</code></strong></td>
+              <td>Auto-detección de OCR, medición de cobertura de escaneo, validación cruzada PDF vs MD (Error Cero).</td>
+              <td><code>docling_converter.py</code>, <code>validator.py</code></td>
+              <td>Muestra de 20 páginas (`&gt;=80%` digitales), <code>cross_validate_against_pdf()</code></td>
+            </tr>
+            <tr>
+              <td><strong>IBM Granite Embedding 311M R2</strong></td>
+              <td>Vectorización semántica multilingüe (español jurídico nativo) en CPU.</td>
+              <td><code>jullbrain/granite/embedder.py</code></td>
+              <td><code>ibm-granite/granite-embedding-311m-multilingual-r2</code> (<code>768</code> dims, <code>trust_remote_code=False</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Motor Híbrido Local + LightRAG</strong></td>
+              <td>Recuperación 100% offline combinando Okapi BM25 cacheado + k-NN coseno + Fusión RRF + grafo de entidades.</td>
+              <td><code>jullbrain/retrieval/hybrid_indexer.py</code>, <code>granite/lightrag_graph.py</code></td>
+              <td>Bonificación exacta de artículos (<code>Art. 1.955</code>), persistencia JSON en <code>RAG/notebooks_db/</code></td>
+            </tr>
+            <tr>
+              <td><strong>IBM Granite 3.3 (8B vía Ollama)</strong></td>
+              <td>Inferencia LLM local determinista anclada estrictamente a la evidencia recuperada.</td>
+              <td><code>jullbrain/granite/rag_engine.py</code></td>
+              <td><code>granite3.3:8b</code>, <code>T=0.0</code> (máx. <code>0.1</code>), <code>seed=42</code>, fallback extractivo offline</td>
+            </tr>
+            <tr>
+              <td><strong>IBM Granite Guardian (6D)</strong></td>
+              <td>Ciberseguridad cognitiva y semáforo anti-alucinación post-generación.</td>
+              <td><code>jullbrain/security/guardian_guardrail.py</code></td>
+              <td><code>ibm/granite3.2-guardian:5b</code>: Prompt Injection, HAP, PII VE, Groundedness, Context &amp; Answer Relevance</td>
+            </tr>
+            <tr>
+              <td><strong>FastAPI + IBM OpenRAG Workspace</strong></td>
+              <td>API REST Zero-Trust y aplicación web de cuadernos por expediente estilo AnythingLLM.</td>
+              <td><code>jullbrain/interfaces/api.py</code>, <code>granite/openrag_adapter.py</code></td>
+              <td>Puerto <code>:8080</code>, interfaz <code>/ui</code>, cabeceras de endurecimiento HTTP, CORS restringido</td>
+            </tr>
+            <tr>
+              <td><strong>Podman Rootless + OCI ARM64</strong></td>
+              <td>Despliegue productivo en Oracle Cloud Always Free Tier (<code>VM.Standard.A1.Flex</code>).</td>
+              <td><code>Containerfile</code>, <code>podman-compose.yml</code>, <code>deploy_oracle.sh</code></td>
+              <td>4 OCPUs ARM64, 24 GB RAM, <code>no-new-privileges:true</code>, perfil opcional <code>openrag-full</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PASO 1 -->
+    <section class="step" id="paso-1">
+      <div class="step-header">
+        <div class="step-badge">01</div>
+        <div>
+          <h3>Preparación del Entorno y Autoconfiguración Adaptativa de Hardware (GPU / CPU)</h3>
+          <div class="step-sub">orquestador_JullBrain.bat · jullbrain/runtime/configuracion_hardware.py · requirements.txt</div>
+        </div>
+      </div>
+
+      <p>
+        Para garantizar que JullBrain funcione desde <strong>cualquier equipo</strong> sin edición manual, el iniciador maestro <code>orquestador_JullBrain.bat</code> ejecuta automáticamente el módulo <code>jullbrain/runtime/configuracion_hardware.py</code> como <strong>Paso [1/4]</strong>.
+      </p>
+
+      <h4>1.1 Qué detecta y configura automáticamente en cualquier dispositivo</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Perfil Auto-Detectado</th>
+              <th>Condición de Hardware</th>
+              <th>Hilos CPU Asignados</th>
+              <th>Lote Óptimo (<code>JULLBRAIN_BATCH_PAGES</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ligero</code></td>
+              <td>RAM total &lt; 8.5 GB</td>
+              <td>Máx. 4 hilos</td>
+              <td>5 páginas por lote (evita OOM)</td>
+            </tr>
+            <tr>
+              <td><code>estandar</code></td>
+              <td>RAM entre 8.5 y 16.5 GB</td>
+              <td><code>núcleos - 1</code> (rango 2–8)</td>
+              <td>10 páginas por lote</td>
+            </tr>
+            <tr>
+              <td><code>alto_rendimiento</code></td>
+              <td>RAM &gt; 16.5 GB</td>
+              <td><code>núcleos - 1</code> (rango 2–8)</td>
+              <td>15 páginas (5 en OCR)</td>
+            </tr>
+            <tr>
+              <td><code>gpu_acelerado</code></td>
+              <td>GPU compatible verificada (<code>CUDA</code> / <code>MPS</code>)</td>
+              <td>GPU activa + hilos auxiliares CPU</td>
+              <td>15–20 páginas por lote</td>
+            </tr>
+            <tr>
+              <td><code>oracle_arm64_free</code></td>
+              <td><code>JULLBRAIN_ENV=oracle_free_tier</code></td>
+              <td>2–4 hilos (1 worker)</td>
+              <td>10 páginas (ARM64 24 GB RAM)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Autodetección Adaptativa GPU / CPU y Zero-Telemetry:</strong> Al arrancar, <code>configuracion_hardware.py</code> ejecuta una prueba real de tensor en PyTorch (<code>CUDA</code> / <code>MPS</code>). Si detecta una <strong>GPU compatible</strong>, la activa automáticamente en IBM Docling, EasyOCR y Granite Embeddings; si no existe GPU compatible (o si se define <code>JULLBRAIN_FORCE_CPU=1</code> / entorno Oracle Free ARM64), conmuta de forma transparente a <strong>CPU</strong>, manteniendo siempre telemetría cero (<code>HF_HUB_DISABLE_TELEMETRY=1</code>, <code>DO_NOT_TRACK=1</code>).
+      </div>
+
+      <h4>1.2 Instalación y arranque en Windows Local</h4>
+      <div class="code-wrap">
+        <div class="code-bar"><span>PowerShell / CMD — Instalación automática vía Orquestador</span><button class="copy-btn" data-copy>Copiar</button></div>
+        <pre># 1. Clonar o ubicarse en el directorio del proyecto
+cd "c:\VS CODE\CODIGO\JullBrain"
+
+# 2. Ejecutar el Orquestador Maestro (crea docling_env en Python 3.12-3.14 e instala requirements.txt CPU-Only)
+.\orquestador_JullBrain.bat
+
+# 3. (Opcional) Inspeccionar el perfil de hardware detectado en formato legible o JSON
+.\docling_env\Scripts\python.exe -m jullbrain.runtime.configuracion_hardware
+.\docling_env\Scripts\python.exe -m jullbrain.runtime.configuracion_hardware --json</pre>
+      </div>
+    </section>
+
+    <!-- PASO 2 -->
+    <section class="step" id="paso-2">
+      <div class="step-header">
+        <div class="step-badge">02</div>
+        <div>
+          <h3>Núcleo Único de Información (<code>RAG/</code>) y Cadena de Custodia Forense</h3>
+          <div class="step-sub">jullbrain/config.py · jullbrain/security/audit_logger.py</div>
+        </div>
+      </div>
+
+      <p>
+        Todos los insumos, resultados transformados, pesos de IA y bases vectoriales viven dentro de un único directorio soberano (<code>./RAG/</code>) que facilita auditoría, respaldo y migración entre entorno local y Oracle Cloud:
+      </p>
+
+      <div class="code-wrap">
+        <div class="code-bar"><span>Estructura de Directorios — Núcleo RAG/ y Auditoría Forense</span><button class="copy-btn" data-copy>Copiar</button></div>
+        <pre>JullBrain/
+├── RAG/
+│   ├── datos_brutos/              # Documentos fuente INMUTABLES (PDF, DOCX, DOC, PNG, JPG, TIF, WEBP)
+│   ├── Informacion_docling_rag/   # Salida estructurada (.md con YAML OKF + .json de chunks)
+│   ├── normativas_chunks/         # Chunks jerárquicos atómicos (hierarchical_chunks.json)
+│   ├── notebooks_db/              # Cuadernos por expediente estilo AnythingLLM + índice BM25/k-NN
+│   ├── lightrag_db/               # Grafo local de entidades y relaciones legales
+│   └── modelos_ia/                # Bóveda criptográfica local (sellada con SHA-256)
+│       ├── docling/               # Artefactos offline de IBM Docling (*.safetensors)
+│       ├── huggingface/           # Caché local HF_HOME (descarga automática en 1er uso)
+│       ├── granite_embeddings/    # IBM Granite Embedding 311M Multilingual R2
+│       ├── granite_llm/           # Pesos GGUF IBM Granite 3.3
+│       ├── granite_guardian/      # IBM Granite Guardian 6D
+│       ├── torch/                 # Caché local TORCH_HOME
+│       ├── ollama/                # Almacén OLLAMA_MODELS
+│       └── vault_manifest_sha256.json
+├── .conversion_cache/             # Checkpoints por lote (chunk_ocr_*.json / chunk_txt_*.json) + manifest.json
+└── logs/
+    └── audit_forensic.jsonl       # Cadena inmutable HMAC-SHA256 (cada línea enlaza prev_hmac)</pre>
+      </div>
+
+      <h4>Controles Forenses Implementados (ISO/IEC 27037 y 27042)</h4>
+      <ul>
+        <li><strong>Validación Magic Bytes (<code>%PDF-</code>):</strong> <code>validate_pdf_magic_bytes()</code> rechaza archivos renombrados, corruptos o maliciosos antes de abrirlos con Docling.</li>
+        <li><strong>Espejo Documental Inmutable:</strong> Se calcula el <code>SHA-256</code> del archivo fuente antes y después de la conversión; si difiere en un solo bit se dispara una <code>ALERTA FORENSE CRÍTICA</code>.</li>
+        <li><strong>Hash-Chaining <code>HMAC-SHA256</code>:</strong> Cada conversión, reinicio de corrupto, consulta RAG o sellado de bóveda se encadena en <code>logs/audit_forensic.jsonl</code> (verificable con <code>verify_log_integrity()</code>).</li>
+      </ul>
+    </section>
+
+    <!-- PASO 3 -->
+    <section class="step" id="paso-3">
+      <div class="step-header">
+        <div class="step-badge">03</div>
+        <div>
+          <h3>Extracción Documental con IBM Docling (CPU-Only) y OCR Inteligente</h3>
+          <div class="step-sub">jullbrain/transforms/docling_converter.py · convert_normativas.py</div>
+        </div>
+      </div>
+
+      <p>
+        Esta es la pieza crítica para evitar conversiones incompletas o basura OCR. El motor <code>docling_converter.py</code> analiza cada documento antes de gastar ciclos de CPU:
+      </p>
+
+      <div class="cards">
+        <div class="card">
+          <div class="card-title">1. Auto-Detección OCR (20 págs)</div>
+          <p><code>detect_pdf_needs_ocr()</code> muestrea hasta 20 páginas distribuidas, mide la cobertura de imagen raster (<code>_page_image_coverage &gt;= 75%</code>) y evalúa la calidad léxica (<code>assess_text_ocr_quality</code>). Si un PDF tiene portada digital y cuerpo escaneado —o una capa OCR antigua corrupta—, activa OCR limpio obligatoriamente.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">2. Imágenes &amp; Motor OCR CPU</div>
+          <p>Soporta <code>InputFormat.IMAGE</code> (<code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.tif</code>, <code>.tiff</code>, <code>.bmp</code>, <code>.webp</code>) con <code>force_full_page_ocr=True</code>. Usa <code>EasyOcrOptions(lang=["es"], use_gpu=False)</code> si está instalado, o cambia automáticamente a <code>RapidOcrOptions(backend="torch")</code> en CPU.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">3. Puerta de Completitud (Error Cero)</div>
+          <p>Prohíbe el fallback silencioso sin OCR. <code>check_md_completeness()</code> bloquea guardar archivos vacíos (&lt;100 chars/pág), truncados (&lt;50% del PDF), con OCR corrupto o con colapso de artículos <code>&gt;=1.000</code>, marcándolos como <strong>No Convertidos [Corrupto]</strong>.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">4. Progreso, ETA y Checkpoints</div>
+          <p>Procesa en lotes (5 págs en OCR / hasta 15 en texto) con barra Rich, <strong>ETA</strong> y controles en vivo: <code>[P]</code> Pausar, <code>[R]</code> Reanudar y <code>[C]</code> Cancelar guardando checkpoints separados por modo (<code>chunk_ocr_*.json</code> vs <code>chunk_txt_*.json</code>).</p>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-bar"><span>PowerShell — Comandos Directos de Ingesta Optimizada por Recursos</span><button class="copy-btn" data-copy>Copiar</button></div>
+        <pre># Optimizar CPU: convertir SOLO PDFs de texto digital y Word (sin OCR, máxima velocidad)
+.\orquestador_JullBrain.bat --solo-texto
+
+# Convertir SOLO imágenes y PDFs escaneados / con OCR heredado corrupto
+.\orquestador_JullBrain.bat --solo-ocr
+
+# Detectar y purgar archivos corruptos/incompletos para marcarlos como No Convertidos
+.\orquestador_JullBrain.bat --marcar-corruptos
+
+# Convertir un archivo individual directamente desde convert_normativas.py
+.\docling_env\Scripts\python.exe convert_normativas.py --single-file "RAG\datos_brutos\Penal\codigo penal.pdf" --no-ocr
+.\docling_env\Scripts\python.exe convert_normativas.py --single-file "RAG\datos_brutos\Caso Seniat Codigo 1904\18-23. Código Civil..pdf" --force-ocr
+
+# Pre-descargar y sellar pesos de IBM Docling en RAG/modelos_ia/docling/ (modo offline total)
+.\docling_env\Scripts\python.exe convert_normativas.py --bootstrap-models</pre>
+      </div>
+    </section>
+
+    <!-- PASO 4 -->
+    <section class="step" id="paso-4">
+      <div class="step-header">
+        <div class="step-badge">04</div>
+        <div>
+          <h3>Pipeline IBM Data Prep Kit (DPK) de 5 Transformaciones</h3>
+          <div class="step-sub">jullbrain/dpk_framework.py · legalizer.py · metadata_extractor.py · legal_chunker.py · validator.py</div>
+        </div>
+      </div>
+
+      <p>
+        Una vez IBM Docling produce el Markdown crudo, <code>IBMDataPrepPipeline().run()</code> lo procesa secuencialmente mediante un sobre inmutable <code>TransformResult</code> que registra tiempo de ejecución y <code>SHA-256</code> de entrada/salida en cada etapa:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Etapa DPK</th>
+              <th>Clase Transform</th>
+              <th>Qué hace exactamente sobre los datos</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>DPK 01</strong></td>
+              <td><code>LegalHierarchyTransform</code><br><code>legalizer.py</code></td>
+              <td>Elimina cabeceras repetidas de Gaceta Oficial y saltos de página (<code>strip_repeated_running_headers</code>); reconstruye la jerarquía venezolana <code>LIBRO &gt; TÍTULO &gt; CAPÍTULO &gt; SECCIÓN &gt; SUBSECCIÓN &gt; Artículo &gt; Parágrafo</code>; soporta numeración con punto de millar (<code>Art. 1.000</code>–<code>Art. 1.995</code>) y genera la tabla <code>## INDICE DE ARTICULOS</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>DPK 02</strong></td>
+              <td><code>MetadataFrontmatterTransform</code><br><code>metadata_extractor.py</code></td>
+              <td>Inyecta YAML frontmatter bajo estándar Google OKF: <code>tipo_instrumento</code>, <code>nombre_oficial</code> (filtrando encabezados genéricos como <code>PREAMBULO</code>), <code>gaceta_oficial</code>, <code>fecha_publicacion</code>, <code>organismo_emisor</code>, <code>categorias</code>, <code>articulos_detectados</code> y <code>hash_pdf_sha256</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>DPK 03</strong></td>
+              <td><code>LegalArticleChunkerTransform</code><br><code>legal_chunker.py</code></td>
+              <td><strong>Chunking Atómico 1:1 por Artículo</strong> para leyes y códigos (sin mezclar normas distintas). Para <strong>expedientes penales, sentencias del TSJ, escrituras históricas y manuales forenses sin artículos</strong>, aplica chunking estructural por secciones/párrafos (<code>_chunk_non_article_document</code>) para que el 100% del caso sea recuperable en RAG.</td>
+            </tr>
+            <tr>
+              <td><strong>DPK 04</strong></td>
+              <td><code>ForensicValidatorTransform</code><br><code>validator.py</code></td>
+              <td>Valida continuidad numérica, duplicados, artículos cortos y ejecuta <strong>Doble Validación Cruzada</strong> contra el PDF original con PyMuPDF (<code>cross_validate_against_pdf()</code>) soportando artículos <code>1.000+</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>DPK 05</strong></td>
+              <td><code>GraniteGuardianTransform</code><br><code>guardian_guardrail.py</code></td>
+              <td>Escanea PII venezolano (cédulas <code>V-/E-</code>, teléfonos, correos, direcciones) y registra hallazgos de seguridad en metadatos y auditoría <code>HMAC-SHA256</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-bar"><span>Python — Integración Programática del Pipeline IBM DPK</span><button class="copy-btn" data-copy>Copiar</button></div>
+        <pre>from jullbrain.dpk_framework import IBMDataPrepPipeline
+
+pipeline = IBMDataPrepPipeline()
+resultado = pipeline.run(
+    raw_markdown=texto_extraido_por_docling,
+    document_id="codigo_civil_1904.md",
+    initial_metadata={"pdf_path": "RAG/datos_brutos/Caso Seniat Codigo 1904/27a-04. Código Civil..pdf"},
+    actor="analista_forense",
+)
+
+print("Estado DPK :", resultado.status)
+print("Chunks     :", len(resultado.chunks))
+print("HMAC Audit :", resultado.metadata["audit_hmac_sha256"])</pre>
+      </div>
+    </section>
+
+    <!-- PASO 5 -->
+    <section class="step" id="paso-5">
+      <div class="step-header">
+        <div class="step-badge">05</div>
+        <div>
+          <h3>Vectorización IBM Granite R2, Búsqueda Híbrida BM25 + k-NN y Grafo LightRAG</h3>
+          <div class="step-sub">jullbrain/granite/embedder.py · retrieval/hybrid_indexer.py · granite/lightrag_graph.py</div>
+        </div>
+      </div>
+
+      <p>
+        La precisión jurídica exige combinar búsqueda exacta de términos legales (números de artículo, nombres propios, números de expediente) con similitud semántica profunda en español. JullBrain integra tres mecanismos sin requerir bases de datos pesadas externas:
+      </p>
+
+      <ol>
+        <li><strong>Embeddings Semánticos IBM Granite (<code>embedder.py</code>):</strong> Usa exclusivamente <code>ibm-granite/granite-embedding-311m-multilingual-r2</code> (<code>768</code> dimensiones) en CPU con <code>trust_remote_code=False</code> y caché en <code>RAG/modelos_ia/granite_embeddings/</code>.</li>
+        <li><strong>Indexador Híbrido Local (<code>hybrid_indexer.py</code>):</strong> Almacena chunks y vectores en <code>RAG/notebooks_db/{notebook_id}/index_chunks.json</code> y combina:
+          <ul>
+            <li><strong>Okapi BM25 cacheado en memoria:</strong> Respuesta instantánea incluso sobre códigos de 1,970 artículos, con bonificación <code>+4.0</code> cuando la consulta cita un artículo exacto (ej. <code>"artículo 1.955"</code> → <code>1955</code>).</li>
+            <li><strong>Similitud Coseno Vectorial (k-NN 768d):</strong> Calculada con <code>numpy</code> en CPU.</li>
+            <li><strong>Reciprocal Rank Fusion (RRF) + Reranker Jurídico:</strong> Fusiona ambos rankings en un puntaje determinista único.</li>
+          </ul>
+        </li>
+        <li><strong>Grafo de Conocimiento Local (<code>lightrag_graph.py</code>):</strong> Extrae entidades y relaciones jurídicas persistidas en <code>RAG/lightrag_db/</code> para consultas transversales entre varios documentos de un mismo expediente.</li>
+      </ol>
+
+      <div class="code-wrap">
+        <div class="code-bar"><span>Python — Verificación de Salud de Granite Embeddings y Consulta Híbrida</span><button class="copy-btn" data-copy>Copiar</button></div>
+        <pre>from jullbrain.granite.embedder import GraniteEmbedder
+from jullbrain.retrieval.hybrid_indexer import default_hybrid_indexer
+
+embedder = GraniteEmbedder()
+print(embedder.validate_model_health())  # Verifica 768d CPU-Only y bóveda local
+
+query = "¿Qué dispone el artículo 1.955 sobre la prescripción?"
+q_vec = embedder.embed_query(query)
+hits = default_hybrid_indexer.hybrid_search(
+    notebook_id="caso_seniat_1904",
+    query=query,
+    query_vector=q_vec,
+    top_k=5,
+)</pre>
+      </div>
+    </section>
+
+    <!-- PASO 6 -->
+    <section class="step" id="paso-6">
+      <div class="step-header">
+        <div class="step-badge">06</div>
+        <div>
+          <h3>Inferencia Determinista IBM Granite 3.3 y Semáforo IBM Granite Guardian 6D</h3>
+          <div class="step-sub">jullbrain/granite/rag_engine.py · jullbrain/security/guardian_guardrail.py</div>
+        </div>
+      </div>
+
+      <p>
+        El motor <code>GraniteLegalRAGEngine</code> impone reglas anti-alucinación estrictas: <code>temperature=0.0</code> (límite duro <code>0.1</code>), <code>seed=42</code>, <code>top_p=0.05</code> y lista blanca exclusiva de modelos IBM (<code>is_ibm_model_allowed()</code>). Antes de llamar a Ollama realiza un sondeo rápido (<code>GET /api/tags</code>, <code>1.5s</code>); si Ollama responde, concede hasta <code>120s</code> (<code>JULLBRAIN_OLLAMA_TIMEOUT</code>) para inferencia completa de <code>granite3.3:8b</code> en CPU. Si Ollama está apagado, activa automáticamente una <strong>síntesis extractiva 100% anclada</strong> a los fragmentos recuperados.
+      </p>
+
+      <h4>Auditoría Cognitiva 6D y Semáforo Anti-Alucinación Obligatorio</h4>
+      <p>Cada pregunta y respuesta pasa obligatoriamente por <code>default_guardian_guardrail.audit_rag_response()</code> evaluando 6 dimensiones: <em>Prompt Injection</em>, <em>HAP (Odio/Abuso/Profanidad)</em>, <em>PII Venezuela</em>, <em>Groundedness (verificación cita-por-cita)</em>, <em>Context Relevance</em> y <em>Answer Relevance</em>:</p>
+
+      <div class="semaphore">
+        <div class="sem-box v">
+          <h5 style="color:#59e3a8">🟢 VERDE — Verificado</h5>
+          <p>Todas las citas de artículos y afirmaciones aparecen literalmente respaldadas en los fragmentos recuperados (<code>VERIFIED_GROUNDED</code>).</p>
+        </div>
+        <div class="sem-box a">
+          <h5 style="color:#f5c563">🟡 ÁMBAR — Abstención / Precaución</h5>
+          <p>Falta evidencia suficiente en el cuaderno o se detectó PII sensible. El sistema emite abstención explícita obligatoria sin inventar datos.</p>
+        </div>
+        <div class="sem-box r">
+          <h5 style="color:#ff8e8e">🔴 ROJO — Bloqueado / Degradado</h5>
+          <p>Intento de <em>Prompt Injection</em>, contenido HAP o alucinación de artículo inexistente (<code>MISGROUNDING_DETECTED</code> → degrada automáticamente a evidencia literal).</p>
+        </div>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-bar"><span>PowerShell — Descargar modelos IBM Granite en Ollama Local (opcional para generación LLM)</span><button class="copy-btn" data-copy>Copiar</button></div>
+        <pre># Guardar modelos dentro de la bóveda soberana del proyecto
+$env:OLLAMA_MODELS = "c:\VS CODE\CODIGO\JullBrain\RAG\modelos_ia\ollama"
+ollama pull granite3.3:8b
+ollama pull ibm/granite3.2-guardian:5b</pre>
+      </div>
+    </section>
+
+    <!-- PASO 7 -->
+    <section class="step" id="paso-7">
+      <div class="step-header">
+        <div class="step-badge">07</div>
+        <div>
+          <h3>Integración de IBM OpenRAG Workspace (<code>/ui</code>) y API REST Zero-Trust</h3>
+          <div class="step-sub">app.py · jullbrain/interfaces/api.py · openrag_adapter.py · notebook_manager.py</div>
+        </div>
+      </div>
+
+      <p>
+        El backend FastAPI expone en el puerto <strong><code>8080</code></strong> tanto la interfaz gráfica de cuadernos estilo AnythingLLM (<code>http://127.0.0.1:8080/ui</code>) como una API REST Zero-Trust con cabeceras de seguridad (<code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options</code>, CORS restringido a localhost) lista para integrarse con sistemas judiciales o aplicaciones cliente.
+      </p>
+
+      <h4>Catálogo Completo de Endpoints REST (<code>jullbrain/interfaces/api.py</code>)</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Método</th>
+              <th>Endpoint</th>
+              <th>Función en la Integración</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="m-pill m-get">GET</span></td><td><code>/ui</code> · <code>/health</code></td><td>Interfaz web OpenRAG Workspace y chequeo de salud del servicio.</td></tr>
+            <tr><td><span class="m-pill m-get">GET</span></td><td><code>/api/v1/ibm/models</code> · <code>/api/v1/security/vault</code></td><td>Estado de modelos IBM, hardware CPU detectado y verificación SHA-256 de <code>RAG/modelos_ia/</code>.</td></tr>
+            <tr><td><span class="m-pill m-post">POST</span></td><td><code>/api/v1/ibm/config</code></td><td>Actualiza configuración validando lista blanca IBM y temperatura <code>0.0–0.1</code>.</td></tr>
+            <tr><td><span class="m-pill m-post">POST</span></td><td><code>/api/v1/upload</code> · <code>GET /api/v1/documents</code></td><td>Sube PDFs verificando magic bytes <code>%PDF-</code> y <code>client_sha256</code>; lista el corpus.</td></tr>
+            <tr><td><span class="m-pill m-post">POST</span></td><td><code>/api/v1/notebooks</code> · <code>GET /api/v1/notebooks</code></td><td>Crea y lista cuadernos de investigación por caso/expediente.</td></tr>
+            <tr><td><span class="m-pill m-post">POST</span></td><td><code>/api/v1/notebooks/{id}/documents/attach</code></td><td>Adjunta, legaliza, fragmenta e indexa documentos dentro de un cuaderno.</td></tr>
+            <tr><td><span class="m-pill m-post">POST</span></td><td><code>/api/v1/query</code></td><td>Ejecuta consulta RAG híbrida + IBM Granite 3.3 + auditoría Granite Guardian 6D y citas trazables.</td></tr>
+            <tr><td><span class="m-pill m-post">POST</span></td><td><code>/api/v1/notebooks/{id}/notes</code> · <code>GET .../history</code></td><td>Guarda notas forenses del abogado/fiscal y consulta historial del cuaderno.</td></tr>
+            <tr><td><span class="m-pill m-post">POST</span></td><td><code>/api/v1/openrag/sync/{id}</code></td><td>Sincroniza un cuaderno local con un servidor IBM OpenRAG externo (OpenSearch/Langflow).</td></tr>
+            <tr><td><span class="m-pill m-get">GET</span></td><td><code>/api/v1/audit</code> · <code>POST /api/v1/pipeline/action</code></td><td>Consulta la cadena criptográfica <code>HMAC-SHA256</code> y lanza acciones del pipeline en segundo plano.</td></tr>
+            <tr><td><span class="m-pill m-del">DELETE</span></td><td><code>/api/v1/notebooks/{id}</code> · <code>.../documents/{doc_id}</code></td><td>Desvincula documentos o elimina cuadernos limpiando su índice híbrido.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tabs" data-tabs>
+        <div class="tab-btns">
+          <button class="tab-btn active" data-tab="t-start">Iniciar Servidor</button>
+          <button class="tab-btn" data-tab="t-curl">Ejemplo API (PowerShell / curl)</button>
+          <button class="tab-btn" data-tab="t-py">Ejemplo Cliente Python</button>
+        </div>
+        <div class="tab-pane active" id="t-start">
+          <div class="code-wrap">
+            <div class="code-bar"><span>PowerShell — Lanzar Workspace Web (:8080/ui)</span><button class="copy-btn" data-copy>Copiar</button></div>
+            <pre># Opción rápida desde el Orquestador .BAT
+.\orquestador_JullBrain.bat --web
+
+# O directamente con Uvicorn en docling_env
+.\docling_env\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8080</pre>
+          </div>
+        </div>
+        <div class="tab-pane" id="t-curl">
+          <div class="code-wrap">
+            <div class="code-bar"><span>PowerShell — Crear cuaderno y consultar vía REST</span><button class="copy-btn" data-copy>Copiar</button></div>
+            <pre># 1. Verificar salud y hardware CPU
+Invoke-RestMethod http://127.0.0.1:8080/api/v1/ibm/models
+
+# 2. Crear un cuaderno para un expediente
+$nb = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/v1/notebooks `
+  -ContentType "application/json" `
+  -Body '{"name":"Expediente Penal 2026-01","description":"Audiencia preliminar","user_id":"fiscal_umif"}'
+
+# 3. Ejecutar consulta verificada por IBM Granite Guardian 6D
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/v1/query `
+  -ContentType "application/json" `
+  -Body "{`"notebook_id`":`"$($nb.notebook_id)`",`"query`":`"¿Cuáles son los requisitos de la cadena de custodia?`",`"user_id`":`"fiscal_umif`"}"</pre>
+          </div>
+        </div>
+        <div class="tab-pane" id="t-py">
+          <div class="code-wrap">
+            <div class="code-bar"><span>Python (httpx) — Integración desde otra aplicación</span><button class="copy-btn" data-copy>Copiar</button></div>
+            <pre>import httpx
+
+BASE = "http://127.0.0.1:8080"
+with httpx.Client(timeout=120.0) as client:
+    nb = client.post(f"{BASE}/api/v1/notebooks", json={
+        "name": "Caso SENIAT Código Civil 1904",
+        "description": "Análisis comparativo de prescripción y propiedad",
+        "user_id": "abogado_umif",
+    }).json()
+
+    resp = client.post(f"{BASE}/api/v1/query", json={
+        "notebook_id": nb["notebook_id"],
+        "query": "¿Qué establece el artículo 1.955 sobre la prescripción?",
+        "user_id": "abogado_umif",
+    }).json()
+
+    print("Semáforo Guardian:", resp["guardian_audit"]["traffic_light"])
+    print("Respuesta:", resp["response"])</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PASO 8 -->
+    <section class="step" id="paso-8">
+      <div class="step-header">
+        <div class="step-badge">08</div>
+        <div>
+          <h3>Operación Diaria del Orquestador Maestro (<code>orquestador_JullBrain.bat</code>)</h3>
+          <div class="step-sub">jullbrain/interfaces/cli.py · Menú Interactivo [0–13]</div>
+        </div>
+      </div>
+
+      <p>Flujo operativo recomendado para procesar un lote nuevo de normativas o expedientes aprovechando al máximo los recursos CPU:</p>
+      <ol>
+        <li>Coloca tus archivos fuente (<code>.pdf</code>, <code>.docx</code>, <code>.png</code>, <code>.jpg</code>, <code>.tif</code>) organizados por carpeta/caso en <code>RAG/datos_brutos/</code>.</li>
+        <li>Ejecuta <code>orquestador_JullBrain.bat</code> y revisa la <strong>Opción <code>[1]</code></strong> para ver qué documentos están <code>🟢 Convertido [OK]</code>, <code>🟡 No convertido [Pendiente]</code> o <code>🔴 No convertido [Corrupto]</code>.</li>
+        <li>Si existen archivos corruptos, ejecuta la <strong>Opción <code>[6]</code></strong> para purgar los <code>.md</code>/caché dañados sin tocar los originales.</li>
+        <li>Ejecuta primero la <strong>Opción <code>[3]</code> (Solo PDF Texto sin OCR)</strong> para convertir en minutos todos los documentos digitales rápidos.</li>
+        <li>Ejecuta luego la <strong>Opción <code>[4]</code> (Solo Imágenes y PDFs Escaneados con OCR CPU)</strong>. Durante conversiones largas usa <strong><code>[P]</code> Pausar</strong>, <strong><code>[R]</code> Reanudar</strong> o <strong><code>[C]</code> Cancelar</strong> (conserva el avance en <code>.conversion_cache/</code>).</li>
+        <li>Valida calidad con <strong>Opción <code>[7]</code> (QA Cruzado)</strong>, sella la bóveda con <strong>Opción <code>[11]</code></strong> e inicia el Workspace visual con <strong>Opción <code>[13]</code></strong> (<code>http://127.0.0.1:8080/ui</code>).</li>
+      </ol>
+    </section>
+
+    <!-- PASO 9 -->
+    <section class="step" id="paso-9">
+      <div class="step-header">
+        <div class="step-badge">09</div>
+        <div>
+          <h3>Despliegue en Nube (Oracle Cloud Always Free Tier ARM64 + Podman Rootless)</h3>
+          <div class="step-sub">Containerfile · podman-compose.yml · deploy_oracle.sh · oracle_config.json</div>
+        </div>
+      </div>
+
+      <p>
+        El segundo entorno oficial soportado es una instancia gratuita <strong>Oracle Cloud Always Free <code>VM.Standard.A1.Flex</code></strong> (4 OCPUs ARM64, 24 GB RAM, 100% CPU-Only) aislada en contenedores <strong>Podman Rootless</strong> sin privilegios de root:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Contenedor</th>
+              <th>Límite RAM</th>
+              <th>Puerto</th>
+              <th>Perfil / Propósito</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>jullbrain-core</code></td>
+              <td><code>6 GB</code></td>
+              <td><code>8080</code></td>
+              <td>Base: API FastAPI Zero-Trust + OpenRAG Workspace <code>/ui</code> + Docling CPU + Embeddings R2.</td>
+            </tr>
+            <tr>
+              <td><code>jullbrain-ollama</code></td>
+              <td><code>14 GB</code></td>
+              <td><code>11434</code></td>
+              <td>Base: Servidor Ollama ARM64 con <code>granite3.3:8b</code> y <code>granite3.2-guardian:5b</code>.</td>
+            </tr>
+            <tr>
+              <td><code>jullbrain-opensearch</code></td>
+              <td><code>1.5 GB</code></td>
+              <td><code>9200</code></td>
+              <td>Opcional (<code>--profile openrag-full</code>): Motor OpenSearch distribuido para OpenRAG externo.</td>
+            </tr>
+            <tr>
+              <td><code>jullbrain-langflow</code></td>
+              <td><code>2 GB</code></td>
+              <td><code>7860</code></td>
+              <td>Opcional (<code>--profile openrag-full</code>): Flujos visuales Langflow sin telemetría.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-bar"><span>Bash (Oracle Linux / Ubuntu ARM64) — Despliegue Rootless</span><button class="copy-btn" data-copy>Copiar</button></div>
+        <pre># 1. Despliegue automatizado (verifica ARM64, Podman Rootless, volúmenes SELinux :Z y levanta servicios)
+chmod +x deploy_oracle.sh
+./deploy_oracle.sh
+
+# 2. (Opcional) Levantar también OpenSearch + Langflow del perfil IBM OpenRAG completo
+podman compose --profile openrag-full up -d
+
+# 3. Verificar estado y salud del enclave
+podman ps
+curl -s http://127.0.0.1:8080/health</pre>
+      </div>
+    </section>
+
+    <!-- PASO 10 -->
+    <section class="step" id="paso-10">
+      <div class="step-header">
+        <div class="step-badge">10</div>
+        <div>
+          <h3>Verificación QA, Pruebas Aisladas y Checklist de Integración</h3>
+          <div class="step-sub">tests/test_unit.py · tests/test_integration.py · tests/test_qa_offline.py</div>
+        </div>
+      </div>
+
+      <p>
+        Todas las pruebas de JullBrain operan en directorios temporales (<code>tempfile.TemporaryDirectory()</code>) para jamás contaminar <code>RAG/notebooks_db/</code> ni <code>logs/audit_forensic.jsonl</code>. Ejecuta estos comandos tras cualquier integración o cambio:
+      </p>
+
+      <div class="code-wrap">
+        <div class="code-bar"><span>PowerShell — Suite de Verificación Forense y Unitaria</span><button class="copy-btn" data-copy>Copiar</button></div>
+        <pre># 1. Pruebas unitarias (gobernanza CPU-Only, DPK, Legalizer, Guardian 6D, RRF y encabezados .bat)
+.\docling_env\Scripts\python.exe -m unittest tests.test_unit -v
+
+# 2. Validar encabezado canónico del iniciador maestro
+.\docling_env\Scripts\python.exe Idea-Principal\parser_header_canonico.py orquestador_JullBrain.bat
+
+# 3. Verificar cadena criptográfica HMAC-SHA256 del registro forense
+.\docling_env\Scripts\python.exe -c "from jullbrain.security.audit_logger import default_audit_logger; print(default_audit_logger.verify_log_integrity())"</pre>
+      </div>
+
+      <h4>Checklist Interactivo de Integración (se guarda en tu navegador)</h4>
+      <ul class="checklist" id="integration-checklist">
+        <li><input type="checkbox" id="c1"><label for="c1"><strong>Entorno y Hardware:</strong> Ejecuté <code>orquestador_JullBrain.bat</code> y confirmé autodetección GPU compatible / CPU, hilos óptimos y Python 3.12–3.14 en <code>docling_env</code>.</label></li>
+        <li><input type="checkbox" id="c2"><label for="c2"><strong>Ingesta Texto (Sin OCR):</strong> Convertí los PDFs digitales pendientes con Opción <code>[3]</code> (<code>--solo-texto</code>) y confirmé generación de <code>.md</code> + <code>.json</code>.</label></li>
+        <li><input type="checkbox" id="c3"><label for="c3"><strong>Ingesta OCR (Imágenes / Escaneados):</strong> Procesé imágenes y documentos escaneados con Opción <code>[4]</code> (<code>--solo-ocr</code>) usando <code>RapidOCR torch</code> / <code>EasyOCR</code> CPU.</label></li>
+        <li><input type="checkbox" id="c4"><label for="c4"><strong>Cero Corruptos:</strong> Ejecuté Opción <code>[1]</code> y <code>[6]</code> comprobando que no queden archivos marcados como <code>🔴 No convertido [Corrupto]</code>.</label></li>
+        <li><input type="checkbox" id="c5"><label for="c5"><strong>Embeddings &amp; Bóveda Sellada:</strong> Verifiqué <code>Granite Embedding 311M R2 (768d)</code> (Opción <code>[8]</code>) y sellé <code>RAG/modelos_ia/</code> con SHA-256 (Opción <code>[11]</code>).</label></li>
+        <li><input type="checkbox" id="c6"><label for="c6"><strong>OpenRAG Workspace &amp; Semáforo Guardian:</strong> Abrí <code>http://127.0.0.1:8080/ui</code> (Opción <code>[13]</code>), adjunté documentos a un cuaderno y validé respuesta con semáforo 🟢.</label></li>
+        <li><input type="checkbox" id="c7"><label for="c7"><strong>Pruebas QA y Auditoría:</strong> Pasaron 13/13 pruebas en <code>tests.test_unit</code> y <code>logs/audit_forensic.jsonl</code> reporta integridad <code>VALID</code>.</label></li>
+      </ul>
+      <div class="check-status" id="check-progress">Progreso de integración: 0 / 7 completados</div>
+    </section>
+  </main>
+
+  <script>
+    // 1. Reading progress bar & active TOC highlight
+    const progressEl = document.getElementById("read-progress");
+    const sections = Array.from(document.querySelectorAll("section.step"));
+    const navLinks = Array.from(document.querySelectorAll("#toc-nav a"));
+
+    function onScroll() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      progressEl.style.width = (docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0) + "%";
+
+      let currentId = sections[0]?.id || "";
+      for (const sec of sections) {
+        if (sec.getBoundingClientRect().top <= 140) currentId = sec.id;
+      }
+      navLinks.forEach((a) => {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + currentId);
+      });
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    // 2. Sidebar filter
+    const filterInput = document.getElementById("toc-filter");
+    filterInput.addEventListener("input", () => {
+      const q = filterInput.value.trim().toLowerCase();
+      navLinks.forEach((a) => {
+        const target = document.querySelector(a.getAttribute("href"));
+        const text = (a.textContent + " " + (target ? target.textContent : "")).toLowerCase();
+        a.style.display = !q || text.includes(q) ? "flex" : "none";
+      });
+    });
+
+    // 3. Copy code buttons
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pre = btn.closest(".code-wrap").querySelector("pre");
+        if (!pre) return;
+        const text = pre.innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            btn.textContent = "¡Copiado!";
+            setTimeout(() => (btn.textContent = "Copiar"), 1500);
+          });
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          btn.textContent = "¡Copiado!";
+          setTimeout(() => (btn.textContent = "Copiar"), 1500);
+        }
+      });
+    });
+
+    // 4. Interactive Tabs
+    document.querySelectorAll("[data-tabs]").forEach((tabs) => {
+      const btns = tabs.querySelectorAll(".tab-btn");
+      const panes = tabs.querySelectorAll(".tab-pane");
+      btns.forEach((b) => {
+        b.addEventListener("click", () => {
+          btns.forEach((x) => x.classList.remove("active"));
+          panes.forEach((p) => p.classList.remove("active"));
+          b.classList.add("active");
+          const pane = tabs.querySelector("#" + b.dataset.tab);
+          if (pane) pane.classList.add("active");
+        });
+      });
+    });
+
+    // 5. Persistent interactive checklist
+    const STORAGE_KEY = "jullbrain_tutorial_checklist_v1";
+    const checks = Array.from(document.querySelectorAll("#integration-checklist input[type='checkbox']"));
+    const statusEl = document.getElementById("check-progress");
+
+    function loadChecklist() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch {}
+      checks.forEach((cb) => {
+        cb.checked = Boolean(saved[cb.id]);
+        cb.closest("li").classList.toggle("checked", cb.checked);
+      });
+      updateCheckStatus();
+    }
+
+    function updateCheckStatus() {
+      const done = checks.filter((c) => c.checked).length;
+      statusEl.textContent = `Progreso de integración: ${done} / ${checks.length} completados` + (done === checks.length ? " — ✅ ¡Integración verificada!" : "");
+    }
+
+    checks.forEach((cb) => {
+      cb.addEventListener("change", () => {
+        cb.closest("li").classList.toggle("checked", cb.checked);
+        const state = {};
+        checks.forEach((c) => (state[c.id] = c.checked));
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        updateCheckStatus();
+      });
+    });
+    loadChecklist();
+  </script>
+</body>
+</html>

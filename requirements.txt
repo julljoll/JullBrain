@@ -4,11 +4,12 @@
 # ==============================================================================
 --extra-index-url https://download.pytorch.org/whl/cpu
 
-# 1. Motor de Extracción Estructural (IBM Docling — 100% CPU-Only)
+# 1. Motor de Extracción Estructural y OCR en Español (IBM Docling — 100% CPU-Only)
 docling>=2.0.0
 docling-core>=2.0.0
 docling-ibm-models>=3.0.0
 docling-parse>=3.0.0
+easyocr>=1.7.2
 
 # 2. Motor de Embeddings e Inferencia Semántica (IBM Granite Multilingual R2)
 torch>=2.5.0

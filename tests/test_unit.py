@@ -60,11 +60,23 @@ class TestCPUOnlyAndPurge(unittest.TestCase):
 
     def test_cpu_profiler_forces_cpu_only(self):
         info = configurar_entorno_cpu_docling()
-        self.assertEqual(os.environ.get("CUDA_VISIBLE_DEVICES"), "")
-        self.assertEqual(info["docling_device"], "cpu")
-        self.assertEqual(info["embedding_device"], "cpu")
-        self.assertTrue(info["gpu_disabled"])
+        self.assertIn(info["docling_device"], ("cpu", "cuda", "mps"))
+        self.assertEqual(info["embedding_device"], info["docling_device"])
+        self.assertEqual(info["gpu_disabled"], not info["gpu_compatible"])
         self.assertGreaterEqual(info["cpu_hilos_docling"], 1)
+
+        # Con JULLBRAIN_FORCE_CPU=1 debe forzar fallback determinista a CPU
+        prev_force = os.environ.get("JULLBRAIN_FORCE_CPU")
+        try:
+            os.environ["JULLBRAIN_FORCE_CPU"] = "1"
+            cpu_info = configurar_entorno_cpu_docling()
+            self.assertEqual(cpu_info["docling_device"], "cpu")
+            self.assertTrue(cpu_info["gpu_disabled"])
+        finally:
+            if prev_force is None:
+                os.environ.pop("JULLBRAIN_FORCE_CPU", None)
+            else:
+                os.environ["JULLBRAIN_FORCE_CPU"] = prev_force
 
         host_info = analizar_computadora_host()
         self.assertIn(host_info["entorno"], ("local", "oracle_free_tier"))
