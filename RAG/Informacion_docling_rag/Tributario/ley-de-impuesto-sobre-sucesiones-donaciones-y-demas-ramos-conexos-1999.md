@@ -1,26 +1,35 @@
 ---
 tipo_instrumento: "Ley"
-nombre_oficial: "PREAMBULO"
+nombre_oficial: "ley de impuesto sobre sucesiones donaciones y demas ramos conexos 1999"
+rama_derecho: "civil"
+estado_vigencia: "VIGENTE"
+anio_norma: "1999"
 pais: "Venezuela"
 organismo_emisor: ""
 gaceta_oficial: ""
 fecha_publicacion: "1999-10-22"
 articulos_detectados: 104
-categorias: ["civil", "tributario", "constitucional", "internacional"]
+categorias: ["civil", "administrativo", "tributario", "constitucional", "internacional"]
+ocr_activado: false
 hash_pdf_sha256: "490fe569b87b8d0a80baf9a66a21f79ce558ac19889f079cee5d411ca82570a8"
+hash_pdf_post_docling_sha256: "490fe569b87b8d0a80baf9a66a21f79ce558ac19889f079cee5d411ca82570a8"
+inmutabilidad_fuente_verificada: true
+hash_md_sha256: "39f173011c99b65b995b2f30fd37a682750862d406c9bdb8a26ae45c6a0ee82c"
+hash_seguridad_expediente_sha256: "06ff6bf137ec1927c038250e7502716c77f3dabb9ce6fa47e4ac3fd55daad8a1"
+estandar_forense: "ISO/IEC-27037:2012+ISO/IEC-27042:2015+ISO/IEC-42001"
 autor_procesamiento: "Jull Ortiz (LegalTech & Informática Forense)"
-sistema: "IBM Docling CPU + IBM DPK JullBrain v1.0.0"
-version_md: "2.1"
-procesado_en: "2026-12-03T16:29:01"
+sistema: "IBM Docling Auto GPU/CPU + IBM DPK JullBrain v1.0.0"
+version_md: "2.2"
+procesado_en: "2026-12-07T09:22:29"
 ---
 # 🏛️ PROCESAMIENTO ESTRUCTURADO DE NORMATIVAS Y LEYES
 
 > [!NOTE]
-> **JULLBRAIN & UMIF RAG-PIPELINE - VERSIÓN 1.0.0 (LOCAL CPU / ORACLE CLOUD FREE TIER)**
+> **JULLBRAIN & UMIF RAG-PIPELINE - VERSIÓN 1.0.0 (LOCAL AUTO GPU/CPU / ORACLE CLOUD FREE TIER)**
 > 
 > Este script Orquesta el Diseño y Estructura de Conocimientos para la Inteligencia Artificial, especializado en convertir leyes y expedientes venezolanos a estructuras determinísticas bajo el estándar Google OKF e IBM Granite / OpenRAG.
 > 
-> * **Motor de IA:** IBM Docling (CPU-Only) + IBM Data Prep Kit + IBM Granite 3.3 + Granite Embedding R2 + IBM Granite Guardian
+> * **Motor de IA:** IBM Docling (Auto GPU/CPU) + IBM Data Prep Kit + IBM Granite 3.3 + Granite Embedding R2 + IBM Granite Guardian
 > * **Propósito:** Aportar tecnología pericial al sistema de justicia para prevenir la corrupción y erradicar el retardo procesal.
 > * **Desarrollado por:** Jull Ortiz - Rol: Abogado - Diseñador UX/UI Especializado en LegalTech & Forense Digital - Web: http://www.sha256.us/
 > * **Licencia del Orquestador:** Apache 2.0
@@ -43,13 +52,13 @@ la siguiente
 |------|-------------|-----------|
 | 1 | : Las transmisiones gratuitas de derechos por causa de muert... | TITULO I |
 | 2 | : Quedan obligados al pago del impuesto establecido en la pr... | TITULO II / CAPITULO I |
-| 3 | : Se entienden situados en el territorio nacional:  Las acci... | TITULO II / CAPITULO I |
+| 3 | : Se entienden situados en el territorio nacional: Las acci... | TITULO II / CAPITULO I |
 | 4 | : Sin perjuicio de las garantías reales previstas en la pres... | TITULO II / CAPITULO I |
 | 5 | : El impuesto sobre herencias y legados se causa donde estén... | TITULO II / CAPITULO II |
 | 6 | : En los casos de procedimiento de declaración de ausencia o... | TITULO II / CAPITULO II |
 | 7 | : El impuesto sobre sucesiones y legados se calculará sobre... | TITULO II / CAPITULO II |
-| 8 | : Estarán exentos:  1. Los entes públicos territoriales. 2.... | TITULO II / CAPITULO III |
-| 9 | : El Ejecutivo Nacional podrá exonerar del impuesto a:  1. L... | TITULO II / CAPITULO III |
+| 8 | : Estarán exentos: 1. Los entes públicos territoriales. 2.... | TITULO II / CAPITULO III |
+| 9 | : El Ejecutivo Nacional podrá exonerar del impuesto a: 1. L... | TITULO II / CAPITULO III |
 | 10 | : No forman parte de la herencia a los fines de la liquidaci... | TITULO II / CAPITULO III |
 | 11 | : Se concede una reducción en el monto del impuesto que reca... | TITULO II / CAPITULO III |
 | 12 | : Si para el momento de la transmisión, el heredero o legata... | TITULO II / CAPITULO III |
@@ -65,7 +74,7 @@ la siguiente
 | 22 | : Cuando se transmita o constituya una renta por tiempo dete... | TITULO II / CAPITULO IV |
 | 23 | : El valor del activo será el que tengan los bienes y derech... | TITULO II / CAPITULO IV |
 | 24 | : En los casos de herencia aceptada a beneficio de inventari... | TITULO II / CAPITULO IV |
-| 25 | : Constituyen el pasivo de la herencia:  1. Las deudas que e... | TITULO II / CAPITULO IV |
+| 25 | : Constituyen el pasivo de la herencia: 1. Las deudas que e... | TITULO II / CAPITULO IV |
 | 26 | : No se considerarán formando parte del pasivo las siguiente... | TITULO II / CAPITULO IV |
 | 27 | : A los fines de la liquidación del impuesto, los herederos... | TITULO II / CAPITULO V |
 | 28 | :La declaración deberá contener en detalle todos y cada uno... | TITULO II / CAPITULO V |
@@ -77,7 +86,7 @@ la siguiente
 | 34 | : Son competentes para recibir la declaración los funcionari... | TITULO II / CAPITULO V |
 | 35 | : El reglamento de esta ley determinará las reglas relativas... | TITULO II / CAPITULO V |
 | 36 | : La liquidación bonafide de los impuestos establecidos en l... | TITULO II / CAPITULO VI |
-| 37 | : La liquidación administrativa comprende:  1. La verificaci... | TITULO II / CAPITULO VI |
+| 37 | : La liquidación administrativa comprende: 1. La verificaci... | TITULO II / CAPITULO VI |
 | 38 | : Son competentes para revisar la autoliquidación, practicar... | TITULO II / CAPITULO VI |
 | 39 | : La verificación de la liquidación se efectuará dentro de l... | TITULO II / CAPITULO VI |
 | 40 | : En la verificación de la liquidación, la administración po... | TITULO II / CAPITULO VI |
@@ -106,7 +115,7 @@ la siguiente
 | 63 | : El donante y el donatario son responsables solidaria mente... | TITULO III / CAPITULO VII |
 | 64 | : El impuesto sobre donaciones se causa desde el momento en... | TITULO III / CAPITULO VII |
 | 65 | : Si la donación fuere hecha bajo condición suspensiva o res... | TITULO III / CAPITULO VII |
-| 66 | : Estarán exentos:  1. Los entes públicos territoriales. 2.... | TITULO III / CAPITULO VII |
+| 66 | : Estarán exentos: 1. Los entes públicos territoriales. 2.... | TITULO III / CAPITULO VII |
 | 67 | : Podrán concederse en materia de impuesto sobre donaciones... | TITULO III / CAPITULO VII |
 | 68 | : En materia de impuesto sobre donaciones se aplicarán las r... | TITULO III / CAPITULO VII |
 | 69 | : En los casos en que se constituyan gratuitamente por acto... | TITULO III / CAPITULO VII |

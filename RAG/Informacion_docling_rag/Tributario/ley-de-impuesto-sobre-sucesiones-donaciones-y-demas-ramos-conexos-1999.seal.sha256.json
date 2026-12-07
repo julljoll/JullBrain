@@ -1,0 +1,15 @@
+{
+  "documento_fuente": "ley-de-impuesto-sobre-sucesiones-donaciones-y-demas-ramos-conexos-1999.pdf",
+  "ruta_fuente": "C:\\VS CODE\\CODIGO\\JullBrain\\RAG\\datos_brutos\\Tributario\\ley-de-impuesto-sobre-sucesiones-donaciones-y-demas-ramos-conexos-1999.pdf",
+  "timestamp_utc": "2026-12-07T13:22:29.733297+00:00",
+  "estandar_forense": "ISO/IEC 27037:2012 + ISO/IEC 27042:2015 + Manual Único Cadena de Custodia MP/CICPC",
+  "ocr_activado": false,
+  "dispositivo_docling": "cpu",
+  "hash_fuente_antes_docling_sha256": "490fe569b87b8d0a80baf9a66a21f79ce558ac19889f079cee5d411ca82570a8",
+  "hash_fuente_despues_docling_sha256": "490fe569b87b8d0a80baf9a66a21f79ce558ac19889f079cee5d411ca82570a8",
+  "inmutabilidad_fuente_verificada": true,
+  "hash_md_parseado_sha256": "95a9150248d60812552e94526e17d2ab8db38a9f9b77b518bf71330955bc03b5",
+  "hash_chunks_json_sha256": "bf94503f2ff389cab5d777eb83d6faca924ff83c39bfa20999986dd0db741bf7",
+  "hash_seguridad_expediente_parseado_sha256": "e7849e8e5d4872e005507949d7183e9cb86e8c55eb6e85da0a1db9b2aad2f719",
+  "audit_hmac_sha256": "3228119123d4655e7f2e13db86ba9625ce57f30a499eb9a1117d79052e143d0f"
+}
