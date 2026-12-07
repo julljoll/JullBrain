@@ -3,7 +3,7 @@
 @REM 🏛️ JULLBRAIN & UMIF - ENCABEZADO CANÓNICO ARCHIVO SCRIPT (.BAT)
 @REM ==============================================================================
 @REM Proyecto         : Jullbrain / UMIF (Unidad Móvil Informática Forense)
-@REM Idea Principal   : Laboratorio Móvil con IA Local para análisis de expedientes penales,
+@REM Idea Principal   : Laboratorio Móvil con IA Local para análisis de expedientes judiciales,
 @REM                    agilización de audiencias preliminares y descongestión judicial.
 @REM Autor            : Jull Ortiz
 @REM Rol Profesional  : Abogado - Diseñador UX/UI Especializado en LegalTech & Forense Digital

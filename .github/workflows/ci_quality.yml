@@ -1,4 +1,4 @@
-name: 🔬 JullBrain — QA Suite & Offline Integrity (IBM Stack CPU-Only)
+name: 🔬 JullBrain — QA Suite & Offline Integrity (100% IBM Stack)
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
           cache: 'pip'
 
-      - name: 📦 Instalar dependencias CPU-Only para pruebas
+      - name: 📦 Instalar dependencias ligeras para pruebas CI (sin GPU en runner)
         run: |
           pip install --upgrade pip
           pip install PyMuPDF pypdf PyYAML rich psutil pydantic fastapi httpx python-multipart

@@ -9,8 +9,8 @@
 ## ⚖️ Enfoque de Especialidad: Sector Jurídico Multidisciplinario e Informática Forense
 
 - **Idea Principal (UMIF):** Laboratorio móvil con IA local para análisis de expedientes judiciales (penales, civiles, mercantiles, tributarios, administrativos, laborales, agrarios, constitucionales e informáticos), leyes vigentes e históricas, emisión de **dictámenes preliminares fundamentados en la ley** y descongestión judicial.
-- **Informática Forense y Valor Probatorio:** Cadena de custodia inmutable en 4 niveles (`hash_pdf_sha256` → `hash_md_sha256` → `chunk_sha256` → `HMAC-SHA256` en `logs/audit_forensic.jsonl`) y sellado `SHA-256` en `RAG/modelos_ia/`, bajo **ISO/IEC 27037:2012**, **ISO/IEC 27042:2015**, **ISO/IEC 42001**, **NIST AI RMF** y **Manual Único de Cadena de Custodia (MP/CICPC 2017)**.
-- **Núcleo de Información (`RAG/`):** `RAG/datos_brutos/`, `RAG/Informacion_docling_rag/`, `RAG/normativas_chunks/`, `RAG/modelos_ia/`, `RAG/notebooks_db/`, `RAG/lightrag_db/`.
+- **Informática Forense y Valor Probatorio:** Cadena de custodia inmutable en 4 niveles (`hash_pdf_sha256` Pre==Post Docling → `hash_md_sha256` → `chunk_sha256` → `HMAC-SHA256` en `logs/audit_forensic.jsonl`), sellos por expediente (`*.seal.sha256.json` y `RAG/dictamenes_preliminares/sello_forense_*.json` con OCR forzado en Opción `[14]`) y sellado `SHA-256` en `RAG/modelos_ia/`, bajo **ISO/IEC 27037:2012**, **ISO/IEC 27042:2015**, **ISO/IEC 42001**, **NIST AI RMF** y **Manual Único de Cadena de Custodia (MP/CICPC 2017)**.
+- **Núcleo de Información (`RAG/`):** `RAG/datos_brutos/`, `RAG/Informacion_docling_rag/`, `RAG/normativas_chunks/`, `RAG/modelos_ia/`, `RAG/notebooks_db/`, `RAG/lightrag_db/`, `RAG/dictamenes_preliminares/`.
 
 ---
 

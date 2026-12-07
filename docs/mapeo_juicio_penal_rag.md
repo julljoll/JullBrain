@@ -8,7 +8,7 @@
 
 El juzgamiento penal en Venezuela se rige por el **Código Orgánico Procesal Penal (COPP)** bajo los principios del **Debido Proceso** contemplados en el **Artículo 49 de la Constitución de la República Bolivariana de Venezuela (CRBV)**.
 
-El sistema **JullBrain Legal-RAG** interconecta cada una de las 5 fases procesales penal con una capa tecnológica especializada de **ingesta documental (IBM Docling CPU-Only), chunking atómico por artículo, embeddings de alta densidad semántica (IBM Granite Embedding 311M Multilingual R2), indexación híbrida en IBM OpenRAG y auditoría en tiempo real mediante el Semáforo de Confianza Jurídica**.
+El sistema **JullBrain Legal-RAG** interconecta cada una de las 5 fases procesales penal con una capa tecnológica especializada de **ingesta documental (IBM Docling Auto GPU/CPU + EasyOCR Español), chunking atómico por artículo, embeddings de alta densidad semántica (IBM Granite Embedding 311M Multilingual R2), indexación híbrida en IBM OpenRAG y auditoría en tiempo real mediante el Semáforo de Confianza Jurídica**.
 
 ---
 

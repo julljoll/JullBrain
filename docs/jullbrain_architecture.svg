@@ -1,5 +1,5 @@
 <svg width="100%" viewBox="0 0 1600 1280" xmlns="http://www.w3.org/2000/svg" style="font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #FFFFFF;">
-  <title>JullBrain &amp; UMIF v1.0.0 — Arquitectura Modular Soberana (100% IBM · CPU-Only)</title>
+  <title>JullBrain &amp; UMIF v1.0.0 — Arquitectura Modular Soberana (100% IBM · Auto GPU/CPU)</title>
 
   <defs>
     <linearGradient id="gradIBM" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -39,23 +39,23 @@
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <rect x="40" y="24" width="1520" height="88" rx="12" fill="#F4F9FB" stroke="#2861A8" stroke-width="2" filter="url(#shadow)" />
   <rect x="60" y="38" width="230" height="60" rx="9" fill="#2861A8" />
-  <text x="175" y="63" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="0.8">100% IBM AI · CPU-ONLY</text>
+  <text x="175" y="63" text-anchor="middle" font-size="13" font-weight="800" fill="#FFFFFF" letter-spacing="0.8">100% IBM AI · Auto GPU/CPU</text>
   <text x="175" y="83" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">SemVer 2.0.0 · v1.0.0</text>
 
-  <text x="314" y="59" font-size="22" font-weight="800" fill="#0F2438">JullBrain &amp; UMIF v1.0.0 — Arquitectura Modular Soberana (100% IBM · CPU-Only)</text>
-  <text x="314" y="84" font-size="13" font-weight="600" fill="#147A72">IBM Docling CPU · IBM Data Prep Kit (DPK) · Granite 3.3 8B (T=0.0) · Embedding 311M R2 (768d) · Guardian 6D · OpenRAG Workspace (/ui)</text>
+  <text x="314" y="59" font-size="22" font-weight="800" fill="#0F2438">JullBrain &amp; UMIF v1.0.0 — Arquitectura Modular Soberana (100% IBM · Auto GPU/CPU)</text>
+  <text x="314" y="84" font-size="13" font-weight="600" fill="#147A72">IBM Docling GPU/CPU · IBM Data Prep Kit (DPK) · Granite 3.3 8B (T=0.0) · Embedding 311M R2 (768d) · Guardian 6D · OpenRAG Workspace (/ui)</text>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <!-- CAPA 1: ÚNICOS 2 ENTORNOS AUTORIZADOS & INTERFACES                  -->
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <rect x="40" y="130" width="1520" height="196" rx="12" fill="#F6FAFC" stroke="#C8DDE6" stroke-width="1.5" filter="url(#shadow)" />
-  <text x="60" y="154" font-size="12" font-weight="800" fill="#2861A8" letter-spacing="0.5">CAPA 1: ÚNICOS 2 ENTORNOS AUTORIZADOS (100% CPU-ONLY) &amp; INTERFACES (jullbrain/interfaces/)</text>
+  <text x="60" y="154" font-size="12" font-weight="800" fill="#2861A8" letter-spacing="0.5">CAPA 1: ÚNICOS 2 ENTORNOS AUTORIZADOS (100% Auto GPU/CPU) &amp; INTERFACES (jullbrain/interfaces/)</text>
 
-  <!-- Card 1: Local Windows CPU -->
+  <!-- Card 1: Local Windows GPU/CPU -->
   <g transform="translate(60, 170)">
     <rect width="450" height="138" rx="10" fill="#FFFFFF" stroke="#29A99F" stroke-width="2" />
     <rect x="0" y="0" width="450" height="32" rx="10" fill="#29A99F" />
-    <text x="225" y="21" text-anchor="middle" font-size="12" font-weight="800" fill="#0F2438">1. Entorno Local (Windows CPU-Only)</text>
+    <text x="225" y="21" text-anchor="middle" font-size="12" font-weight="800" fill="#0F2438">1. Entorno Local (Windows Auto GPU/CPU)</text>
     <text x="18" y="54" font-size="10.5" font-weight="700" fill="#0F2438">• orquestador_JullBrain.bat (docling_env Python 3.12–3.14)</text>
     <text x="18" y="75" font-size="10.5" fill="#1E3A4C">• Bloqueo GPU estricto: CUDA_VISIBLE_DEVICES="" en CPU</text>
     <text x="18" y="96" font-size="10.5" fill="#1E3A4C">• orquestador.py / cli.py (TUI Rich con 11 operaciones)</text>
@@ -82,7 +82,7 @@
     <rect width="450" height="138" rx="10" fill="#FFFFFF" stroke="#288AA8" stroke-width="2" />
     <rect x="0" y="0" width="450" height="32" rx="10" fill="#288AA8" />
     <text x="225" y="21" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF">2. Oracle Cloud Always Free (VM.Standard.A1.Flex)</text>
-    <text x="18" y="54" font-size="10.5" font-weight="700" fill="#0F2438">• 4 OCPUs ARM64 · 24 GB RAM · CPU-Only · Podman Rootless</text>
+    <text x="18" y="54" font-size="10.5" font-weight="700" fill="#0F2438">• 4 OCPUs ARM64 · 24 GB RAM · Auto GPU/CPU · Podman Rootless</text>
     <text x="18" y="75" font-size="10.5" fill="#1E3A4C">• Containerfile + podman-compose (core 6g + ollama 14g)</text>
     <text x="18" y="96" font-size="10.5" fill="#1E3A4C">• Perfil --profile openrag-full (OpenSearch + Langflow)</text>
     <text x="18" y="117" font-size="10.5" font-weight="600" fill="#1B6982">• deploy_oracle.sh + oracle_config.json (always_free_arm64)</text>
@@ -143,15 +143,15 @@
   </g>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
-  <!-- CAPA 3: INGESTA CPU-ONLY & PIPELINE IBM DATA PREP KIT               -->
+  <!-- CAPA 3: INGESTA Auto GPU/CPU & PIPELINE IBM DATA PREP KIT               -->
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <rect x="40" y="500" width="1520" height="198" rx="12" fill="#F6FAFC" stroke="#C8DDE6" stroke-width="1.5" filter="url(#shadow)" />
-  <text x="60" y="524" font-size="12" font-weight="800" fill="#147A72" letter-spacing="0.5">CAPA 3: INGESTA CPU-ONLY (jullbrain/transforms/) &amp; PIPELINE IBM DATA PREP KIT (jullbrain/dpk_framework.py)</text>
+  <text x="60" y="524" font-size="12" font-weight="800" fill="#147A72" letter-spacing="0.5">CAPA 3: INGESTA Auto GPU/CPU (jullbrain/transforms/) &amp; PIPELINE IBM DATA PREP KIT (jullbrain/dpk_framework.py)</text>
 
-  <!-- Bloque 3A: CPU Profiler & Docling CPU -->
+  <!-- Bloque 3A: CPU Profiler & Docling GPU/CPU -->
   <g transform="translate(60, 540)">
     <rect width="465" height="140" rx="10" fill="#FFFFFF" stroke="#29A99F" stroke-width="2" />
-    <text x="232" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#147A72">IBM Docling CPU-Only + CPUProfiler</text>
+    <text x="232" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#147A72">IBM Docling Auto GPU/CPU + CPUProfiler</text>
     <line x1="18" y1="36" x2="447" y2="36" stroke="#C8DDE6" />
     <text x="18" y="58" font-size="10.5" fill="#0F2438">• <tspan font-weight="700" fill="#147A72">cpu_profiler.py:</tspan> OMP/MKL/DOCLING_NUM_THREADS en CPU</text>
     <text x="18" y="79" font-size="10.5" fill="#0F2438">• <tspan font-weight="700" fill="#147A72">docling_converter.py:</tspan> AcceleratorDevice.CPU (Cero GPU)</text>
@@ -215,7 +215,7 @@
     <text x="233" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#1B6982">granite/embedder.py — Embedding R2</text>
     <line x1="18" y1="36" x2="448" y2="36" stroke="#C8DDE6" />
     <text x="18" y="57" font-size="10.5" fill="#0F2438">• ibm-granite/granite-embedding-311m-multilingual-r2</text>
-    <text x="18" y="77" font-size="10.5" fill="#1E3A4C">• <tspan font-weight="700" fill="#1B6982">768 dimensiones</tspan> · Español nativo · CPU-Only</text>
+    <text x="18" y="77" font-size="10.5" fill="#1E3A4C">• <tspan font-weight="700" fill="#1B6982">768 dimensiones</tspan> · Español nativo · Auto GPU/CPU</text>
     <text x="18" y="97" font-size="10.5" fill="#1E3A4C">• Carga local desde RAG/modelos_ia/granite_embeddings/</text>
     <text x="18" y="117" font-size="10" font-weight="700" fill="#147A72">• trust_remote_code=False (Soberanía Air-Gapped)</text>
   </g>
@@ -296,5 +296,5 @@
   </g>
 
   <!-- FOOTER -->
-  <text x="800" y="1256" text-anchor="middle" font-size="11" font-weight="600" fill="#4B6A7D">JullBrain &amp; UMIF Legal-RAG v1.0.0 — Arquitectura 100% IBM CPU-Only (Local Windows + Oracle Cloud Always Free Tier)</text>
+  <text x="800" y="1256" text-anchor="middle" font-size="11" font-weight="600" fill="#4B6A7D">JullBrain &amp; UMIF Legal-RAG v1.0.0 — Arquitectura 100% IBM Auto GPU/CPU (Local Windows + Oracle Cloud Always Free Tier)</text>
 </svg>

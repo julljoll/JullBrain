@@ -32,7 +32,7 @@ RAG/datos_brutos/ (PDFs, Leyes Vigentes/Históricas, Expedientes, Word e Imágen
 
 | Skill | Directorio | Módulo Asociado | Especialidad |
 | :--- | :--- | :--- | :--- |
-| `JullBrain-controlador-iniciador-bat` | `.agents/skills/controlador-iniciador-bat/` | `orquestador_JullBrain.bat`, `configuracion_hardware.py`, `Idea-Principal/header_canonico.bat` | Arranque universal Windows, prueba real GPU/CPU, modos `--solo-texto`/`--solo-ocr`/`--marcar-corruptos` y validación canónica. |
+| `JullBrain-controlador-iniciador-bat` | `.agents/skills/controlador-iniciador-bat/` | `orquestador_JullBrain.bat`, `configuracion_hardware.py`, `Idea-Principal/header_canonico.bat` | Arranque universal Windows, prueba real GPU/CPU, modos `--analizar-expediente`/`--solo-texto`/`--solo-ocr`/`--marcar-corruptos` y validación canónica. |
 | `JullBrain-conversor-pdf-a-rag` | `.agents/skills/conversor-pdf-a-rag/` | `docling_converter.py`, `dpk_framework.py`, `convert_normativas.py` | Ingesta forense PDF/Imagen/Word → `.md` + `.json`, detección de OCR heredado corrupto, puerta de completitud Error Cero y controles `[P]`/`[R]`/`[C]`. |
 | `JullBrain-analizador-jerarquia-legal` | `.agents/skills/analizador-jerarquia-legal/` | `legalizer.py`, `legal_chunker.py` | Jerarquía venezolana (`Art. 1.000–9.999`), chunking atómico 1:1 para leyes, chunking estructural para expedientes/escrituras y sellado `chunk_sha256`. |
 | `JullBrain-extractor-metadata-legal` | `.agents/skills/extractor-metadata-legal/` | `metadata_extractor.py` | YAML OKF forense, clasificación de rama jurídica (Penal, Civil, Mercantil, Tributario, etc.), vigencia normativa (`VIGENTE`/`HISTORICO`/`EXPEDIENTE_CASO`) y hashes `SHA-256`. |

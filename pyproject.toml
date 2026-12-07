@@ -1,6 +1,6 @@
 # ==============================================================================
 # JullBrain — Senior Enterprise Packaging & Architecture (PEP 621 + SemVer 2.0.0)
-# Framework Base: IBM Data Prep Kit (DPK) + IBM Docling (CPU-Only) + IBM OpenRAG
+# Framework Base: IBM Data Prep Kit (DPK) + IBM Docling (Auto GPU/CPU) + IBM OpenRAG
 # Versionado: Fuente Única de Verdad en jullbrain.version.__version__
 # ==============================================================================
 
@@ -11,7 +11,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "jullbrain"
 dynamic = ["version"]
-description = "Plataforma Legal-RAG Soberana e Informática Forense (IBM DPK, IBM Docling CPU-Only, IBM Granite 3.3, Granite Embedding R2, Granite Guardian e IBM OpenRAG Workspace)."
+description = "Plataforma Legal-RAG Soberana e Informática Forense (IBM DPK, IBM Docling Auto GPU/CPU, EasyOCR Español, IBM Granite 3.3, Granite Embedding R2, Granite Guardian e IBM OpenRAG Workspace)."
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
 license = { text = "Apache-2.0" }
@@ -49,6 +49,7 @@ dependencies = [
     "docling-core>=2.0.0",
     "docling-ibm-models>=3.0.0",
     "docling-parse>=3.0.0",
+    "easyocr>=1.7.2",
     "torch>=2.5.0",
     "sentence-transformers>=3.3.0",
     "transformers>=4.46.0",

@@ -6,7 +6,16 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ---
 
-## [1.0.0] - 2026-12-02
+## [1.0.0] - 2026-12-07
+
+### 🛡️ Blindaje Forense, Autoconfiguración GPU/CPU y Analizador de Expedientes Judiciales
+- **Autoconfiguración Universal de Hardware (`jullbrain/runtime/configuracion_hardware.py`):**
+  - Prueba real de tensor PyTorch (`CUDA` / `MPS`) como Paso `[1/4]` de `orquestador_JullBrain.bat`: utiliza automáticamente GPU compatible si existe o conmuta a CPU como fallback (`gpu_acelerado`, `ligero`, `estandar`, `alto_rendimiento`, `oracle_arm64_free`).
+- **Analizador de Expedientes Judiciales Escaneados (`Opción [14]` / `--analizar-expediente`):**
+  - Extracción con **OCR en español forzado** (`modo="ocr"` / `--force-ocr`, `EasyOCR` + fallback `RapidOCR PyTorch`) para expedientes escaneados de hojas impresas.
+  - Verificación criptográfica en tiempo constante (`hmac.compare_digest`) del `SHA-256` del PDF en bruto **antes y después** de Docling, certificado individual `*.seal.sha256.json`, acta `RAG/dictamenes_preliminares/sello_forense_<expediente>.json` (`hash_seguridad_expediente_sha256`) y bloqueo automático ante alteración de 1 bit (`EXPEDIENTE_RAW_TAMPERING_DETECTED`).
+- **Ciberseguridad, Vigencia Normativa y Workspace Web `/ui`:**
+  - Bloqueo concurrente inter-proceso e inter-hilo en `AuditLogger` (`logs/audit_forensic.jsonl`), validación binaria multi-formato (`PDF`, `DOCX`, `PNG`, `JPEG`, `TIFF`, `BMP`, `WEBP`), clasificación `VIGENTE` / `HISTORICO` / `EXPEDIENTE_CASO`, soporte de artículos `1–9.999` (`Art. 1.955`) y exportación firmada de Dictámenes Preliminares (`.md` + `.json`) desde CLI y `POST /api/v1/dictamenes/export`.
 
 ### 🚀 Primera Versión Pública Estable (`MAJOR` — Regla 5 de SemVer 2.0.0)
 - **Definición y Estabilización de la API Pública (`is_initial_development: false`, `Development Status :: 5 - Production/Stable`):**

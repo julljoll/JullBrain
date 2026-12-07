@@ -21,7 +21,7 @@ Este repositorio está configurado y optimizado **exclusivamente para Google Ant
    - Salida Markdown + JSON Docling: `RAG/Informacion_docling_rag/`
    - Chunks jerárquicos atómicos por artículo y estructurales por expediente: `RAG/normativas_chunks/`
    - Bóveda local criptográfica de modelos IA: `RAG/modelos_ia/` (`docling/`, `easyocr/`, `granite_embeddings/`, `granite_llm/`, `granite_guardian/`, `huggingface/`, `torch/`, `ollama/`)
-   - Cuadernos estilo AnythingLLM y grafo local: `RAG/notebooks_db/` y `RAG/lightrag_db/`
+   - Cuadernos estilo AnythingLLM, grafo local y dictámenes firmados: `RAG/notebooks_db/`, `RAG/lightrag_db/` y `RAG/dictamenes_preliminares/`
 4. **Únicos 2 Entornos Soportados**:
    - **Local (Windows / Linux — Auto GPU compatible / CPU):** exclusivamente mediante [`orquestador_JullBrain.bat`](file:///c:/VS%20CODE/CODIGO/JullBrain/orquestador_JullBrain.bat) (con barra de progreso de arranque `25%–100%`, UTF-8 sin BOM + CRLF) sobre Python `3.12 - 3.14` (`docling_env`).
    - **Nube (Oracle Cloud Always Free Tier):** únicamente `VM.Standard.A1.Flex` (`4 OCPUs ARM64`, `24 GB RAM`) en **Podman Rootless** mediante [`deploy_oracle.sh`](file:///c:/VS%20CODE/CODIGO/JullBrain/deploy_oracle.sh), [`Containerfile`](file:///c:/VS%20CODE/CODIGO/JullBrain/Containerfile), [`podman-compose.yml`](file:///c:/VS%20CODE/CODIGO/JullBrain/podman-compose.yml) y [`oracle_config.json`](file:///c:/VS%20CODE/CODIGO/JullBrain/oracle_config.json).

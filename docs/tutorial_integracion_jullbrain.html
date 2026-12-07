@@ -709,16 +709,16 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>IBM Docling (CPU-Only)</strong></td>
+              <td><strong>IBM Docling (Auto GPU / CPU)</strong></td>
               <td>Extracción estructural de PDFs, tablas, Word (`.docx`) e imágenes (`.png/.jpg/.tif/.webp`) a Markdown/JSON.</td>
               <td><code>jullbrain/transforms/docling_converter.py</code></td>
-              <td><code>AcceleratorDevice.CPU</code>, <code>PyPdfiumDocumentBackend</code>, <code>TableFormerMode.ACCURATE</code></td>
+              <td><code>AcceleratorDevice</code> (<code>CUDA</code>/<code>MPS</code>/<code>CPU</code>), <code>PyPdfiumDocumentBackend</code>, <code>TableFormerMode.ACCURATE</code></td>
             </tr>
             <tr>
-              <td><strong>EasyOCR / RapidOCR (PyTorch CPU)</strong></td>
-              <td>OCR en español para imágenes y PDFs escaneados o con capa OCR antigua corrupta.</td>
+              <td><strong>EasyOCR / RapidOCR (Auto GPU / CPU)</strong></td>
+              <td>OCR en español para imágenes, expedientes escaneados y PDFs con capa OCR antigua corrupta.</td>
               <td><code>docling_converter.py</code> (<code>_build_easyocr_cpu_options</code>)</td>
-              <td><code>EasyOcrOptions(lang=["es"], use_gpu=False)</code> o fallback <code>RapidOcrOptions(backend="torch")</code></td>
+              <td><code>EasyOcrOptions(lang=["es"], use_gpu=auto)</code> o fallback <code>RapidOcrOptions(backend="torch")</code></td>
             </tr>
             <tr>
               <td><strong>IBM Data Prep Kit (DPK)</strong></td>
@@ -907,7 +907,7 @@ cd "c:\VS CODE\CODIGO\JullBrain"
       <div class="step-header">
         <div class="step-badge">03</div>
         <div>
-          <h3>Extracción Documental con IBM Docling (CPU-Only) y OCR Inteligente</h3>
+          <h3>Extracción Documental con IBM Docling (Auto GPU/CPU) y OCR Forense en Español</h3>
           <div class="step-sub">jullbrain/transforms/docling_converter.py · convert_normativas.py</div>
         </div>
       </div>
@@ -922,8 +922,8 @@ cd "c:\VS CODE\CODIGO\JullBrain"
           <p><code>detect_pdf_needs_ocr()</code> muestrea hasta 20 páginas distribuidas, mide la cobertura de imagen raster (<code>_page_image_coverage &gt;= 75%</code>) y evalúa la calidad léxica (<code>assess_text_ocr_quality</code>). Si un PDF tiene portada digital y cuerpo escaneado —o una capa OCR antigua corrupta—, activa OCR limpio obligatoriamente.</p>
         </div>
         <div class="card">
-          <div class="card-title">2. Imágenes &amp; Motor OCR CPU</div>
-          <p>Soporta <code>InputFormat.IMAGE</code> (<code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.tif</code>, <code>.tiff</code>, <code>.bmp</code>, <code>.webp</code>) con <code>force_full_page_ocr=True</code>. Usa <code>EasyOcrOptions(lang=["es"], use_gpu=False)</code> si está instalado, o cambia automáticamente a <code>RapidOcrOptions(backend="torch")</code> en CPU.</p>
+          <div class="card-title">2. Imágenes &amp; Motor OCR Español</div>
+          <p>Soporta <code>InputFormat.IMAGE</code> (<code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.tif</code>, <code>.tiff</code>, <code>.bmp</code>, <code>.webp</code>) y expedientes escaneados en Opción <code>[14]</code> con <code>force_full_page_ocr=True</code>. Usa <code>EasyOcrOptions(lang=["es"], use_gpu=auto)</code> desde <code>RAG/modelos_ia/easyocr/</code> o cambia automáticamente a <code>RapidOcrOptions(backend="torch")</code>.</p>
         </div>
         <div class="card">
           <div class="card-title">3. Puerta de Completitud (Error Cero)</div>
@@ -1058,7 +1058,7 @@ print("HMAC Audit :", resultado.metadata["audit_hmac_sha256"])</pre>
 from jullbrain.retrieval.hybrid_indexer import default_hybrid_indexer
 
 embedder = GraniteEmbedder()
-print(embedder.validate_model_health())  # Verifica 768d CPU-Only y bóveda local
+print(embedder.validate_model_health())  # Verifica 768d Auto GPU/CPU y bóveda local
 
 query = "¿Qué dispone el artículo 1.955 sobre la prescripción?"
 q_vec = embedder.embed_query(query)
@@ -1243,7 +1243,7 @@ with httpx.Client(timeout=120.0) as client:
       </div>
 
       <p>
-        El segundo entorno oficial soportado es una instancia gratuita <strong>Oracle Cloud Always Free <code>VM.Standard.A1.Flex</code></strong> (4 OCPUs ARM64, 24 GB RAM, 100% CPU-Only) aislada en contenedores <strong>Podman Rootless</strong> sin privilegios de root:
+        El segundo entorno oficial soportado es una instancia gratuita <strong>Oracle Cloud Always Free <code>VM.Standard.A1.Flex</code></strong> (4 OCPUs ARM64, 24 GB RAM, CPU ARM64) aislada en contenedores <strong>Podman Rootless</strong> sin privilegios de root:
       </p>
 
       <div class="table-wrap">
@@ -1261,7 +1261,7 @@ with httpx.Client(timeout=120.0) as client:
               <td><code>jullbrain-core</code></td>
               <td><code>6 GB</code></td>
               <td><code>8080</code></td>
-              <td>Base: API FastAPI Zero-Trust + OpenRAG Workspace <code>/ui</code> + Docling CPU + Embeddings R2.</td>
+              <td>Base: API FastAPI Zero-Trust + OpenRAG Workspace <code>/ui</code> + Docling ARM64 + Embeddings R2.</td>
             </tr>
             <tr>
               <td><code>jullbrain-ollama</code></td>
@@ -1316,7 +1316,7 @@ curl -s http://127.0.0.1:8080/health</pre>
 
       <div class="code-wrap">
         <div class="code-bar"><span>PowerShell — Suite de Verificación Forense y Unitaria</span><button class="copy-btn" data-copy>Copiar</button></div>
-        <pre># 1. Pruebas unitarias (gobernanza CPU-Only, DPK, Legalizer, Guardian 6D, RRF y encabezados .bat)
+        <pre># 1. Pruebas unitarias (hardware Auto GPU/CPU, DPK, OCR forense, Legalizer, Guardian 6D, RRF y encabezados .bat)
 .\docling_env\Scripts\python.exe -m unittest tests.test_unit -v
 
 # 2. Validar encabezado canónico del iniciador maestro

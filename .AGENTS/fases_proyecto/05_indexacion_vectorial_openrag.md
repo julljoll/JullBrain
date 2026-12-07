@@ -4,7 +4,7 @@
 **R1 (diseño de la estrategia de recuperación) + R2 (implementación de `jullbrain/granite/` y `jullbrain/retrieval/`)**.
 
 ## 2. Propósito
-Generar representaciones vectoriales semánticas (`768` dimensiones en CPU) con **IBM Granite Embedding 311M Multilingual R2** ([`jullbrain/granite/embedder.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/embedder.py)) e indexar los chunks atómicos producidos en la Fase 04 dentro del motor híbrido local [`LocalHybridIndexer`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/retrieval/hybrid_indexer.py) y el adaptador dual **IBM OpenRAG** ([`OpenRAGAdapter`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/openrag_adapter.py)).
+Generar representaciones vectoriales semánticas (`768` dimensiones, Auto GPU compatible / CPU) con **IBM Granite Embedding 311M Multilingual R2** ([`jullbrain/granite/embedder.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/embedder.py)) e indexar los chunks atómicos producidos en la Fase 04 dentro del motor híbrido local [`LocalHybridIndexer`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/retrieval/hybrid_indexer.py) y el adaptador dual **IBM OpenRAG** ([`OpenRAGAdapter`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/openrag_adapter.py)).
 
 ## 3. Entradas
 - Chunks atómicos por artículo generados por `LegalArticleChunker` en `RAG/normativas_chunks/` o vinculados directamente a un cuaderno en `RAG/notebooks_db/`.
@@ -14,7 +14,7 @@ Generar representaciones vectoriales semánticas (`768` dimensiones en CPU) con 
 - Recuperación híbrida `hybrid_search(notebook_id, query, query_vector, top_k)` con Fusión Recíproca de Rangos (RRF) y Reranker jurídico que preserva todos los metadatos de origen.
 
 ## 5. Dependencias tecnológicas
-- Python `3.12–3.14` (CPU-Only, `CUDA_VISIBLE_DEVICES=""`).
+- Python `3.12–3.14` (Auto GPU compatible / CPU vía `configuracion_hardware.py`).
 - `ibm-granite/granite-embedding-311m-multilingual-r2` (`768` dims, bóveda local `RAG/modelos_ia/granite_embeddings/`, `trust_remote_code=False`).
 - `LocalHybridIndexer` (BM25 español + Similitud Coseno NumPy + RRF + Reranker) y `OpenRAGAdapter`.
 
