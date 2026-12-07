@@ -2,8 +2,9 @@
 jullbrain/config.py — Fuente Única de Configuración Soberana y Rutas RAG/
 ========================================================================
 Centraliza la carga/validación de `pipeline_config.json`, `oracle_config.json`,
-las rutas del núcleo `RAG/` y la gobernanza estricta 100% IBM / CPU-Only para los
-2 únicos entornos autorizados: `local` y `oracle_free_tier`.
+las rutas del núcleo `RAG/` y la gobernanza estricta 100% IBM con autoconfiguración
+adaptativa de hardware (GPU compatible / CPU) para los 2 únicos entornos autorizados:
+`local` (Auto GPU/CPU) y `oracle_free_tier` (ARM64 CPU).
 """
 
 from __future__ import annotations
@@ -68,6 +69,14 @@ DEFAULT_PIPELINE_CONFIG: Dict[str, Any] = {
         "modelos_ia": "./RAG/modelos_ia",
         "notebooks_db": "./RAG/notebooks_db",
         "lightrag_db": "./RAG/lightrag_db",
+        "dictamenes_preliminares": "./RAG/dictamenes_preliminares",
+    },
+    "expediente_judicial": {
+        "forzar_ocr_expedientes_escaneados": True,
+        "verificar_inmutabilidad_fuente_pre_post_docling": True,
+        "sello_por_documento": "*.seal.sha256.json",
+        "sello_por_expediente": "RAG/dictamenes_preliminares/sello_forense_<expediente>.json",
+        "bloquear_dictamen_si_fuente_alterada": True,
     },
     "docling_cpu": {
         "device": "auto",
@@ -120,8 +129,8 @@ DEFAULT_PIPELINE_CONFIG: Dict[str, Any] = {
     "entorno_activo": "local",
     "local_profile": {
         "device": "auto",
-        "docling_device": "cpu",
-        "embedding_device": "cpu",
+        "docling_device": "auto",
+        "embedding_device": "auto",
         "embedding_batch_size": 32,
         "table_mode": "accurate",
         "max_workers": 2,
@@ -215,8 +224,13 @@ def save_pipeline_config(cfg: Dict[str, Any], config_path: Path = CONFIG_PATH) -
             raise ValueError(f"Modelo no autorizado en {label}: '{model}'. Solo se permite tecnología IBM.")
 
     cfg["granite_temperature"] = validate_temperature(cfg.get("granite_temperature", 0.0))
-    cfg.setdefault("docling_cpu", {})["device"] = "cpu"
-    cfg["embedding_device"] = "cpu"
+    # Autoconfiguración adaptativa: solo se admiten 'auto' (GPU compatible o CPU) o 'cpu' explícito.
+    allowed_devices = ("auto", "cpu")
+    docling_section = cfg.setdefault("docling_cpu", {})
+    if str(docling_section.get("device", "auto")).lower() not in allowed_devices:
+        docling_section["device"] = "auto"
+    if str(cfg.get("embedding_device", "auto")).lower() not in allowed_devices:
+        cfg["embedding_device"] = "auto"
     config_path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -243,7 +257,7 @@ def get_server_port() -> int:
 
 
 def get_active_profile(cfg: Dict[str, Any] | None = None) -> Dict[str, Any]:
-    """Retorna el perfil de cómputo CPU activo (`local_profile` u `oracle_free_tier_profile`)."""
+    """Retorna el perfil de cómputo activo (`local_profile` Auto GPU/CPU u `oracle_free_tier_profile` ARM64 CPU)."""
     loaded = cfg or load_pipeline_config()
     env = detect_runtime_env()
     if env == "oracle_free_tier":

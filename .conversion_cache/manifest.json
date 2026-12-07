@@ -58,5 +58,11 @@
     "md_file": "Penal\\ley-organica-del-ministerio-publico.md",
     "articulos": 101,
     "estado_val": "WARNING"
+  },
+  "Caso Seniat Codigo 1904\\18-23. Código Civil..pdf": {
+    "sha256": "6ea12673abf4b1d3314f9ed7af95b39a15977b78b232ad70e9b732047e5f306a",
+    "md_file": "Caso Seniat Codigo 1904\\18-23. Código Civil..md",
+    "articulos": 1348,
+    "estado_val": "ERROR"
   }
 }

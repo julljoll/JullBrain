@@ -13,7 +13,15 @@
     "normativas_chunks": "./RAG/normativas_chunks",
     "modelos_ia": "./RAG/modelos_ia",
     "notebooks_db": "./RAG/notebooks_db",
-    "lightrag_db": "./RAG/lightrag_db"
+    "lightrag_db": "./RAG/lightrag_db",
+    "dictamenes_preliminares": "./RAG/dictamenes_preliminares"
+  },
+  "expediente_judicial": {
+    "forzar_ocr_expedientes_escaneados": true,
+    "verificar_inmutabilidad_fuente_pre_post_docling": true,
+    "sello_por_documento": "*.seal.sha256.json",
+    "sello_por_expediente": "RAG/dictamenes_preliminares/sello_forense_<expediente>.json",
+    "bloquear_dictamen_si_fuente_alterada": true
   },
   "docling_cpu": {
     "device": "auto",
