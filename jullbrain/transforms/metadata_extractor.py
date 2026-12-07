@@ -62,18 +62,22 @@ TIPOS_INSTRUMENTO = [
 ]
 
 CATEGORIAS_JURIDICAS = {
-    "penal": ["penal", "delito", "delitos", "procesal penal", "pena"],
-    "civil": ["civil", "contratos", "obligaciones", "familia"],
-    "administrativo": ["administracion publica", "administrativo", "procedimiento administrativo"],
-    "laboral": ["trabajo", "laboral", "empleo", "trabajadores"],
-    "tributario": ["tributario", "impuesto", "renta", "fiscal", "aduanas"],
-    "informatico": ["informatico", "informacion", "datos", "electronico", "digital"],
-    "constitucional": ["constituc", "derechos", "garantias"],
-    "comercial": ["comercio", "mercantil", "empresa", "sociedad"],
+    "penal": ["penal", "delito", "delitos", "procesal penal", "pena", "imputado", "acusacion"],
+    "civil": ["civil", "contratos", "obligaciones", "familia", "propiedad", "prescripcion", "sucesion"],
+    "administrativo": ["administracion publica", "administrativo", "procedimiento administrativo", "funcionario"],
+    "laboral": ["trabajo", "laboral", "empleo", "trabajadores", "salario"],
+    "tributario": ["tributario", "impuesto", "renta", "fiscal", "aduanas", "seniat", "sidunea"],
+    "informatico": ["informatico", "informacion", "datos", "electronico", "digital", "ciberseguridad"],
+    "constitucional": ["constituc", "derechos", "garantias", "amparo"],
+    "mercantil": ["comercio", "mercantil", "empresa", "sociedad", "quiebra", "arbitraje"],
+    "agrario": ["agrario", "tierras", "parcelas", "ejidos", "agricola"],
     "ambiental": ["ambiente", "ambiental", "ecolog"],
-    "forense": ["forense", "evidencia", "cadena de custodia", "criminalistica"],
-    "internacional": ["iso", "nist", "internacional", "norma internacional"],
+    "forense": ["forense", "evidencia", "cadena de custodia", "criminalistica", "peritaje"],
+    "jurisprudencia": ["sentencia", "tribunal supremo", "sala constitucional", "sala de casacion", "jurisprudencia"],
+    "internacional": ["iso", "nist", "internacional", "norma internacional", "euratom"],
 }
+
+ESTANDAR_FORENSE_DEFAULT = "ISO/IEC-27037:2012+ISO/IEC-27042:2015+ISO/IEC-42001"
 
 
 def sha256_file(file_path: str) -> str:
@@ -102,6 +106,75 @@ def detect_legal_category(text: str) -> List[str]:
     """Detecta categorías jurídicas del documento."""
     text_lower = text[:5000].lower()
     return [cat for cat, keywords in CATEGORIAS_JURIDICAS.items() if any(kw in text_lower for kw in keywords)]
+
+
+def detect_legal_branch(text: str, pdf_path: str = "", filename: str = "") -> str:
+    """
+    Determina la rama jurídica principal (`rama_derecho`) combinando ruta/carpeta,
+    nombre de archivo y léxico normativo sin inventar clasificaciones arbitrarias.
+    """
+    hint_path = f"{pdf_path} {filename}".lower()
+    branch_map = [
+        ("penal", ("penal", "copp", "delitos", "ministerio-publico")),
+        ("civil", ("civil", "sucesi", "partida", "familia", "arrendamiento")),
+        ("mercantil", ("mercantil", "comercio", "arbitraje", "sociedad")),
+        ("tributario", ("tributar", "aduana", "sidunea", "seniat", "impuesto", "arancel")),
+        ("administrativo", ("administrativ", "lopa", "funcion-publica", "tramites")),
+        ("constitucional", ("constituc", "amparo", "consejos-legislativos")),
+        ("laboral", ("trabajo", "laboral", "lottt", "lopcymat")),
+        ("agrario", ("agrario", "tierras", "parcelas", "ambiente")),
+        ("informatico_forense", ("informatic", "forense", "iso", "nist", "acpo", "ciber", "cenif", "infogobierno")),
+        ("jurisprudencia", ("jurisprudencia", "decisiones", "tsj", "sentencia", "scon", "scp-")),
+    ]
+    for branch, keys in branch_map:
+        if any(k in hint_path for k in keys):
+            return branch
+
+    cats = detect_legal_category(text)
+    if cats:
+        return "informatico_forense" if cats[0] in ("informatico", "forense") else cats[0]
+    return "general"
+
+
+def detect_norm_year_and_validity(
+    text: str,
+    fecha_publicacion: str = "",
+    filename: str = "",
+    pdf_path: str = "",
+) -> tuple[str, str]:
+    """
+    Infiere `anio_norma` y `estado_vigencia` (`VIGENTE` | `HISTORICO` | `EXPEDIENTE_CASO`)
+    para impedir que el RAG mezcle normas históricas derogadas (p. ej. 1896/1904) con leyes actuales.
+    """
+    hint = f"{pdf_path} {filename}".lower()
+    sample = text[:5000].lower()
+
+    anio = ""
+    if fecha_publicacion and len(fecha_publicacion) >= 4 and fecha_publicacion[:4].isdigit():
+        anio = fecha_publicacion[:4]
+    else:
+        for src in (filename, pdf_path, text[:4000]):
+            m = re.search(r"\b(18\d{2}|19\d{2}|20\d{2})\b", src or "")
+            if m:
+                anio = m.group(1)
+                break
+
+    case_markers = (
+        "escritura", "expediente", "sentencia", "decision", "decisión", "tsj",
+        "vende a", "rectificacion", "partida", "sucesion", "sucesión", "la manga",
+        "caso ", "peritaje", "acta policial",
+    )
+    if any(k in hint for k in case_markers) and "codigo" not in hint and "código" not in hint and "ley" not in hint:
+        return anio, "EXPEDIENTE_CASO"
+
+    if "normativa1821" in sample or "1821 -1922" in sample or "1821-1922" in sample:
+        return anio, "HISTORICO"
+    if anio.isdigit() and int(anio) < 1950:
+        return anio, "HISTORICO"
+    if "queda derogado" in sample and anio.isdigit() and int(anio) < 1970:
+        return anio, "HISTORICO"
+
+    return anio, "VIGENTE"
 
 
 def extract_official_title(text: str, filename: str = "") -> str:
@@ -178,17 +251,30 @@ def extract_metadata(md_text: str, pdf_path: str = "", filename: str = "") -> Di
 
     meta["articulos_detectados"] = count_articles(md_text)
     meta["categorias"] = detect_legal_category(md_text)
+    meta["rama_derecho"] = detect_legal_branch(md_text, pdf_path=pdf_path, filename=filename)
+    anio_norma, estado_vigencia = detect_norm_year_and_validity(
+        md_text,
+        fecha_publicacion=meta["fecha_publicacion"],
+        filename=filename,
+        pdf_path=pdf_path,
+    )
+    meta["anio_norma"] = anio_norma
+    meta["estado_vigencia"] = estado_vigencia
     meta["hash_pdf_sha256"] = sha256_file(pdf_path) if (pdf_path and Path(pdf_path).exists()) else ""
+    meta["hash_md_sha256"] = hashlib.sha256(md_text.encode("utf-8")).hexdigest()
+    meta["estandar_forense"] = ESTANDAR_FORENSE_DEFAULT
     meta["autor_procesamiento"] = "Jull Ortiz (LegalTech & Informática Forense)"
-    meta["sistema"] = f"IBM Docling CPU + IBM DPK JullBrain v{__version__}"
-    meta["version_md"] = "2.1"
+    meta["sistema"] = f"IBM Docling Auto GPU/CPU + IBM DPK JullBrain v{__version__}"
+    meta["version_md"] = "2.2"
     meta["procesado_en"] = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
     return meta
 
 
 def generate_yaml_frontmatter(meta: Dict[str, Any]) -> str:
-    """Genera el bloque YAML frontmatter estándar."""
+    """Genera el bloque YAML frontmatter estándar con trazabilidad forense de fuente bruta y OCR."""
     def safe_str(v: Any) -> str:
+        if isinstance(v, bool):
+            return "true" if v else "false"
         if isinstance(v, list):
             return "[" + ", ".join(f'"{x}"' for x in v) + "]"
         if v:
@@ -196,27 +282,44 @@ def generate_yaml_frontmatter(meta: Dict[str, Any]) -> str:
             return f'"{escaped}"'
         return '""'
 
+    ocr_val = meta.get("ocr_activado")
+    inmut_val = meta.get("inmutabilidad_fuente_verificada")
+
     lines = [
         "---",
         f'tipo_instrumento: {safe_str(meta.get("tipo_instrumento", ""))}',
         f'nombre_oficial: {safe_str(meta.get("nombre_oficial", ""))}',
+        f'rama_derecho: {safe_str(meta.get("rama_derecho", "general"))}',
+        f'estado_vigencia: {safe_str(meta.get("estado_vigencia", "VIGENTE"))}',
+        f'anio_norma: {safe_str(meta.get("anio_norma", ""))}',
         f'pais: {safe_str(meta.get("pais", ""))}',
         f'organismo_emisor: {safe_str(meta.get("organismo_emisor", ""))}',
         f'gaceta_oficial: {safe_str(meta.get("gaceta_oficial", ""))}',
         f'fecha_publicacion: {safe_str(meta.get("fecha_publicacion", ""))}',
         f'articulos_detectados: {meta.get("articulos_detectados", 0)}',
         f'categorias: {safe_str(meta.get("categorias", []))}',
+        f'ocr_activado: {"true" if ocr_val else "false"}',
         f'hash_pdf_sha256: {safe_str(meta.get("hash_pdf_sha256", ""))}',
+        f'hash_pdf_post_docling_sha256: {safe_str(meta.get("hash_pdf_post_docling_sha256", meta.get("hash_pdf_sha256", "")))}',
+        f'inmutabilidad_fuente_verificada: {"true" if inmut_val is not False else "false"}',
+        f'hash_md_sha256: {safe_str(meta.get("hash_md_sha256", ""))}',
+        f'hash_seguridad_expediente_sha256: {safe_str(meta.get("hash_seguridad_expediente_sha256", ""))}',
+        f'estandar_forense: {safe_str(meta.get("estandar_forense", ESTANDAR_FORENSE_DEFAULT))}',
         f'autor_procesamiento: {safe_str(meta.get("autor_procesamiento", ""))}',
         f'sistema: {safe_str(meta.get("sistema", ""))}',
-        f'version_md: {safe_str(meta.get("version_md", ""))}',
+        f'version_md: {safe_str(meta.get("version_md", "2.3"))}',
         f'procesado_en: {safe_str(meta.get("procesado_en", ""))}',
         "---\n",
     ]
     return "\n".join(lines)
 
 
-def inject_frontmatter(md_text: str, pdf_path: str = "", filename: str = "") -> str:
+def inject_frontmatter(
+    md_text: str,
+    pdf_path: str = "",
+    filename: str = "",
+    extra_metadata: Dict[str, Any] | None = None,
+) -> str:
     """Inyecta o reemplaza el YAML frontmatter al inicio del documento Markdown."""
     if md_text.startswith("---\n"):
         end = md_text.find("\n---\n", 4)
@@ -224,6 +327,16 @@ def inject_frontmatter(md_text: str, pdf_path: str = "", filename: str = "") -> 
             md_text = md_text[end + 5 :]
 
     meta = extract_metadata(md_text, pdf_path, filename)
+    if extra_metadata:
+        for k, v in extra_metadata.items():
+            if v is not None and v != "":
+                meta[k] = v
+    raw_sha = str(meta.get("hash_pdf_sha256", ""))
+    md_sha = str(meta.get("hash_md_sha256", ""))
+    if not meta.get("hash_seguridad_expediente_sha256"):
+        meta["hash_seguridad_expediente_sha256"] = hashlib.sha256(
+            f"{raw_sha}|{md_sha}|{filename}".encode("utf-8")
+        ).hexdigest()
     return generate_yaml_frontmatter(meta) + md_text
 
 

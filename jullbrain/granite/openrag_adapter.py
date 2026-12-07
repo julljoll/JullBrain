@@ -156,6 +156,8 @@ class OpenRAGAdapter:
         user_id: str = "local_user",
         top_k: int = 10,
         redact_pii: Optional[bool] = None,
+        vigencia_filter: Optional[str] = None,
+        rama_filter: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Ejecuta una consulta jurídica completa sobre un cuaderno:
@@ -202,6 +204,8 @@ class OpenRAGAdapter:
             query=sanitized_query,
             query_vector=query_vector,
             top_k=top_k,
+            vigencia_filter=vigencia_filter,
+            rama_filter=rama_filter,
         )
 
         rag_result = default_granite_rag_engine.generate_grounded_answer(
@@ -210,26 +214,46 @@ class OpenRAGAdapter:
             use_ollama=True,
         )
         audit_info = rag_result["guardian_audit"]
+        custody = dict(rag_result.get("chain_of_custody") or {})
 
-        default_audit_logger.log_event(
+        audit_entry = default_audit_logger.log_event(
             event_type="QUERY_RAG",
             user_id=user_id,
             notebook_id=notebook_id,
+            document_sha256=custody.get("response_sha256"),
             action_details={
                 "query": sanitized_query[:200],
+                "query_sha256": custody.get("query_sha256", ""),
+                "response_sha256": custody.get("response_sha256", ""),
                 "evidence_found": rag_result["evidence_found"],
                 "citations_count": len(rag_result["citations"]),
                 "guardian_status": audit_info.get("status"),
                 "inference_mode": rag_result["inference_mode"],
             },
         )
+        custody["audit_event_id"] = audit_entry.get("event_id", "")
+        custody["audit_hmac_sha256"] = audit_entry.get("hmac_sha256", "")
+        custody["audit_prev_hash"] = audit_entry.get("prev_hash", "")
+        custody["timestamp_utc"] = audit_entry.get("timestamp_utc", custody.get("timestamp_utc", ""))
+
+        final_response = rag_result["response"] if rag_result["evidence_found"] else ABSTENTION_TEXT
+        if rag_result["evidence_found"] and custody.get("audit_hmac_sha256"):
+            final_response = (
+                f"{final_response}\n\n"
+                "---\n"
+                "**🔒 Sello de Cadena de Custodia Inmutable (ISO/IEC 27037 · 27042 · 42001):**\n"
+                f"- Evento Forense: `{custody['audit_event_id']}` | UTC: `{custody['timestamp_utc']}`\n"
+                f"- Firma `HMAC-SHA256`: `{custody['audit_hmac_sha256']}`\n"
+                f"- Hash Consulta / Dictamen (`SHA-256`): `{custody.get('query_sha256', '')[:16]}...` / `{custody.get('response_sha256', '')[:16]}...`"
+            )
 
         return {
             "status": "success",
             "guardian_safe": True,
             "evidence_found": rag_result["evidence_found"],
-            "response": rag_result["response"] if rag_result["evidence_found"] else ABSTENTION_TEXT,
+            "response": final_response,
             "citations": rag_result["citations"],
+            "chain_of_custody": custody,
             "pii_detected": guardrail.get("pii_detected", False),
             "pii_types": guardrail.get("pii_types", []),
             "model_used": rag_result["model_used"],

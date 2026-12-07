@@ -1,10 +1,10 @@
 # ==============================================================================
-# JullBrain v1.0.0 — Stack Tecnológico Exclusivo IBM (CPU-Only Local)
+# JullBrain v1.0.0 — Stack Tecnológico Exclusivo IBM (Local Auto GPU compatible / CPU)
 # Compatible con Python 3.12 / 3.13 / 3.14 (64-bit)
 # ==============================================================================
 --extra-index-url https://download.pytorch.org/whl/cpu
 
-# 1. Motor de Extracción Estructural y OCR en Español (IBM Docling — 100% CPU-Only)
+# 1. Motor de Extracción Estructural y OCR en Español (IBM Docling — Auto GPU / CPU)
 docling>=2.0.0
 docling-core>=2.0.0
 docling-ibm-models>=3.0.0

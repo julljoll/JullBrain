@@ -35,10 +35,12 @@ class _IsolatedAPIMixin:
         self.nb_dir = self.tmp_dir / "notebooks_db"
         self.logs_dir = self.tmp_dir / "logs"
         self.datos_dir = self.tmp_dir / "datos_brutos"
+        self.dict_dir = self.tmp_dir / "dictamenes"
         self.cfg_path = self.tmp_dir / "pipeline_config.json"
         self.nb_dir.mkdir(parents=True)
         self.logs_dir.mkdir(parents=True)
         self.datos_dir.mkdir(parents=True)
+        self.dict_dir.mkdir(parents=True)
         shutil.copy2(CONFIG_PATH, self.cfg_path)
 
         self._orig_nb_mgr = api_mod.default_notebook_manager
@@ -47,6 +49,7 @@ class _IsolatedAPIMixin:
         self._orig_adapter = api_mod.default_openrag_adapter
         self._orig_datos_dir = api_mod.DATOS_BRUTOS_DIR
         self._orig_cfg_path = api_mod.app.state.config_path
+        self._orig_dict_dir = getattr(api_mod.app.state, "dictamenes_dir", None)
 
         # Parchear dependencias en memoria apuntando al directorio temporal
         import jullbrain.granite.openrag_adapter as orag_mod
@@ -68,6 +71,7 @@ class _IsolatedAPIMixin:
         api_mod.default_openrag_adapter = tmp_adapter
         api_mod.DATOS_BRUTOS_DIR = self.datos_dir
         api_mod.app.state.config_path = self.cfg_path
+        api_mod.app.state.dictamenes_dir = self.dict_dir
 
         self.client = TestClient(api_mod.app)
 
@@ -81,6 +85,8 @@ class _IsolatedAPIMixin:
         api_mod.default_openrag_adapter = self._orig_adapter
         api_mod.DATOS_BRUTOS_DIR = self._orig_datos_dir
         api_mod.app.state.config_path = self._orig_cfg_path
+        if self._orig_dict_dir is not None:
+            api_mod.app.state.dictamenes_dir = self._orig_dict_dir
         nb_mod.default_audit_logger = self._orig_nb_audit
         orag_mod.default_audit_logger = self._orig_orag_audit
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
@@ -105,6 +111,8 @@ class TestOpenRAGWorkspaceE2E(_IsolatedAPIMixin, unittest.TestCase):
         ui_resp = self.client.get("/ui")
         self.assertEqual(ui_resp.status_code, 200)
         self.assertIn("JullBrain", ui_resp.text)
+        self.assertIn("AUTO GPU/CPU", ui_resp.text)
+        self.assertNotIn("CPU-ONLY", ui_resp.text)
         self.assertEqual(ui_resp.headers.get("X-Frame-Options"), "DENY")
         self.assertEqual(ui_resp.headers.get("X-Content-Type-Options"), "nosniff")
         self.assertIn("default-src 'self'", ui_resp.headers.get("Content-Security-Policy", ""))
@@ -167,6 +175,11 @@ class TestOpenRAGWorkspaceE2E(_IsolatedAPIMixin, unittest.TestCase):
         self.assertTrue(ok_data["evidence_found"])
         self.assertEqual(ok_data["semaforo"]["status"], "GROUNDED_OK")
         self.assertGreaterEqual(len(ok_data["citations"]), 1)
+        coc = ok_data.get("chain_of_custody", {})
+        self.assertEqual(len(coc.get("audit_hmac_sha256", "")), 64)
+        self.assertEqual(len(coc.get("query_sha256", "")), 64)
+        self.assertEqual(len(coc.get("response_sha256", "")), 64)
+        self.assertIn("Sello de Cadena de Custodia Inmutable", ok_data["response"])
 
         # 4. Consulta inexistente en otro cuaderno vacío -> Semáforo Ámbar ABSTENTION_VERIFIED
         q_abs = self.client.post(
@@ -194,6 +207,23 @@ class TestOpenRAGWorkspaceE2E(_IsolatedAPIMixin, unittest.TestCase):
             json={"title": "Control de Garantías", "content": "Art. 1 COPP verificado", "user_id": "fiscal_qa"},
         )
         self.assertEqual(note_resp.status_code, 200)
+
+        exp_resp = self.client.post(
+            "/api/v1/dictamenes/export",
+            json={
+                "notebook_id": nb_id,
+                "expediente_name": "Causa_Penal_QA",
+                "query": "¿Qué dispone el artículo 1?",
+                "response": ok_data["response"],
+                "semaforo": ok_data["semaforo"],
+                "citations": ok_data["citations"],
+                "chain_of_custody": coc,
+                "user_id": "fiscal_qa",
+            },
+        )
+        self.assertEqual(exp_resp.status_code, 200)
+        self.assertEqual(len(exp_resp.json()["sha256"]), 64)
+        self.assertIn("DICTAMEN PRELIMINAR JURÍDICO", exp_resp.json()["markdown_content"])
 
         hist_resp = self.client.get(f"/api/v1/notebooks/{nb_id}/history?user_id=fiscal_qa")
         self.assertEqual(hist_resp.status_code, 200)

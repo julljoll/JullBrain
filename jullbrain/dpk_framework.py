@@ -103,8 +103,24 @@ class MetadataFrontmatterTransform(AbstractIBMTransform):
     def apply(self, data: TransformResult) -> TransformResult:
         pdf_path = str(data.metadata.get("pdf_path", "") or "")
         meta_dict = extract_metadata(data.content, pdf_path=pdf_path, filename=data.document_id)
+        extra_forensic = {
+            k: data.metadata.get(k)
+            for k in (
+                "ocr_activado",
+                "hash_pdf_sha256",
+                "hash_pdf_post_docling_sha256",
+                "inmutabilidad_fuente_verificada",
+            )
+            if k in data.metadata
+        }
+        meta_dict.update({k: v for k, v in extra_forensic.items() if v is not None})
         data.metadata.update(meta_dict)
-        data.content = inject_frontmatter(data.content, pdf_path=pdf_path, filename=data.document_id)
+        data.content = inject_frontmatter(
+            data.content,
+            pdf_path=pdf_path,
+            filename=data.document_id,
+            extra_metadata=extra_forensic,
+        )
         data.status = "METADATA_INJECTED"
         return data
 

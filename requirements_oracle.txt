@@ -7,6 +7,7 @@ docling>=2.0.0
 docling-core>=2.0.0
 docling-ibm-models>=3.0.0
 docling-parse>=3.0.0
+easyocr>=1.7.2
 torch>=2.5.0
 sentence-transformers>=3.3.0
 transformers>=4.46.0

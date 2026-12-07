@@ -21,7 +21,12 @@ from jullbrain.granite.lightrag_graph import JullBrainLightRAG
 from jullbrain.retrieval.hybrid_indexer import LocalHybridIndexer
 from jullbrain.retrieval.notebook_manager import NotebookIntegrityError, NotebookManager
 from jullbrain.runtime.cpu_profiler import analizar_computadora_host, configurar_entorno_cpu_docling
-from jullbrain.security.audit_logger import AuditLogger, seal_and_verify_model_vault, validate_pdf_magic_bytes
+from jullbrain.security.audit_logger import (
+    AuditLogger,
+    seal_and_verify_model_vault,
+    validate_document_magic_bytes,
+    validate_pdf_magic_bytes,
+)
 from jullbrain.security.guardian_guardrail import default_guardian_guardrail
 from jullbrain.transforms.legal_chunker import LegalArticleChunker
 from jullbrain.transforms.legalizer import legalize
@@ -121,6 +126,8 @@ class TestIBMGovernanceAndSecurity(unittest.TestCase):
                 JullBrainLightRAG(working_dir=Path(tmp), embedding_model="bge-m3")
 
     def test_audit_logger_chain_and_vault(self):
+        import threading
+
         with tempfile.TemporaryDirectory() as tmp:
             audit = AuditLogger(log_dir=tmp)
             e1 = audit.log_event("TEST_EVENT_1", user_id="qa_user", action_details={"step": 1})
@@ -128,9 +135,25 @@ class TestIBMGovernanceAndSecurity(unittest.TestCase):
             self.assertTrue(audit.verify_audit_integrity(e1))
             self.assertTrue(audit.verify_audit_integrity(e2))
             self.assertEqual(e2["prev_hash"], e1["hmac_sha256"])
-            chain = audit.verify_log_integrity()
-            self.assertTrue(chain["valid"])
-            self.assertEqual(chain["total_events"], 2)
+
+            # Prueba de concurrencia multi-hilo sobre múltiples instancias de AuditLogger
+            def worker(idx: int) -> None:
+                local_audit = AuditLogger(log_dir=tmp)
+                local_audit.log_event("CONCURRENT_EVENT", user_id=f"u_{idx}", action_details={"idx": idx})
+
+            threads = [threading.Thread(target=worker, args=(i,)) for i in range(12)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+
+            chain_check = audit.verify_log_integrity()
+            self.assertTrue(chain_check["valid"], f"Cadena rota bajo concurrencia: {chain_check}")
+            self.assertEqual(chain_check["total_events"], 14)
+
+            # Validación forense de magic bytes para imágenes y documentos
+            self.assertTrue(validate_document_magic_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 32, "evidencia.png")["valid"])
+            self.assertFalse(validate_document_magic_bytes(b"MZ_MALWARE_PAYLOAD_" * 4, "evidencia.png")["valid"])
 
             vault_dir = Path(tmp) / "vault"
             vault_dir.mkdir()
@@ -195,6 +218,26 @@ class TestNotebookManagerAndHybridIndexer(unittest.TestCase):
         ]
         reranked = self.indexer.rerank_results("artículo 25 infogobierno", candidates)
         self.assertEqual(reranked[0]["chunk_id"], "1")
+
+        # Prioridad normativa VIGENTE sobre HISTORICO salvo consulta histórica explícita
+        self.indexer.add_document_chunks(
+            "nb_vig",
+            "CC_1896",
+            [{"id": "h1", "article": "Artículo 1", "article_number": 1, "estado_vigencia": "HISTORICO", "anio_norma": "1896", "content": "La ley civil rige las personas."}],
+        )
+        self.indexer.add_document_chunks(
+            "nb_vig",
+            "CC_1982",
+            [{"id": "v1", "article": "Artículo 1", "article_number": 1, "estado_vigencia": "VIGENTE", "anio_norma": "1982", "content": "La ley civil rige las personas."}],
+        )
+        default_hits = self.indexer.hybrid_search("nb_vig", "¿Qué establece el artículo 1 de la ley civil?")
+        self.assertEqual(default_hits[0]["document_id"], "CC_1982")
+
+        hist_hits = self.indexer.hybrid_search("nb_vig", "¿Qué decía el artículo 1 en 1896?")
+        self.assertEqual(hist_hits[0]["document_id"], "CC_1896")
+
+        only_vig = self.indexer.hybrid_search("nb_vig", "artículo 1 ley civil", vigencia_filter="VIGENTE_O_CASO")
+        self.assertEqual([h["document_id"] for h in only_vig], ["CC_1982"])
 
 
 class TestLegalParsingDPKAndSemVer(unittest.TestCase):
@@ -263,6 +306,69 @@ class TestLegalParsingDPKAndSemVer(unittest.TestCase):
         self.assertEqual(bad_res["status"], "MISGROUNDING_DETECTED")
         self.assertEqual(bad_res["semaforo_color"], "#FF3B30")
 
+    def test_forensic_legal_rag_vigencia_1000plus_and_chain_of_custody(self):
+        from jullbrain.granite.rag_engine import GraniteLegalRAGEngine
+        from jullbrain.transforms.metadata_extractor import extract_metadata
+
+        raw_hist = (
+            "Código Civil de Venezuela 1896.\n\n"
+            "Art. 1.955. La prescripción se consuma al fin del último día del término.\n"
+            "Art. 1.956. Todas las acciones reales se prescriben por treinta años.\n"
+        )
+        structured = legalize(raw_hist, document_name="codigo_civil_1896.md")
+        self.assertIn("###### Articulo 1955", structured)
+        self.assertIn("###### Articulo 1956", structured)
+        self.assertNotIn("###### Articulo 1\n", structured)
+
+        meta = extract_metadata(structured, filename="codigo_civil_1896.md")
+        self.assertEqual(meta["rama_derecho"], "civil")
+        self.assertEqual(meta["estado_vigencia"], "HISTORICO")
+        self.assertEqual(meta["anio_norma"], "1896")
+        self.assertEqual(len(meta["hash_md_sha256"]), 64)
+
+        chunks = LegalArticleChunker().chunk_legal_markdown(structured, "codigo_civil_1896.md", metadata=meta)
+        self.assertEqual(len(chunks), 2)
+        self.assertEqual(chunks[0]["article_number"], 1955)
+        self.assertEqual(len(chunks[0]["chunk_sha256"]), 64)
+        self.assertEqual(chunks[0]["chain_of_custody"]["estado_vigencia"], "HISTORICO")
+
+        # Grounding sobre artículos >= 1.000 con punto de millar
+        ok_1955 = audit_rag_response_guardian(
+            "¿Cuándo se consuma la prescripción?",
+            chunks,
+            "Según el Artículo 1.955 del Código Civil de 1896, la prescripción se consuma al fin del último día.",
+        )
+        self.assertEqual(ok_1955["status"], "GROUNDED_OK")
+        self.assertEqual(ok_1955["cited_articles"], ["1955"])
+
+        bad_1999 = audit_rag_response_guardian(
+            "¿Qué dice el 1999?",
+            chunks,
+            "Conforme al Artículo 1.999, todo prescribe en dos días.",
+        )
+        self.assertEqual(bad_1999["status"], "MISGROUNDING_DETECTED")
+
+        # Dictamen preliminar con cadena de custodia inmutable
+        opinion = GraniteLegalRAGEngine().generate_grounded_answer(
+            "¿Cuándo se consuma la prescripción?", chunks, use_ollama=False
+        )
+        self.assertTrue(opinion["evidence_found"])
+        self.assertIn("Dictamen Preliminar", opinion["response"])
+        coc = opinion["chain_of_custody"]
+        self.assertEqual(len(coc["query_sha256"]), 64)
+        self.assertEqual(len(coc["response_sha256"]), 64)
+        self.assertEqual(len(coc["sources_sha256"]), 2)
+        self.assertIn("ISO/IEC-27037", coc["standard"])
+
+        # Chunking estructural forense para expedientes judiciales sin artículos
+        dossier_md = "## ESCRITURA DE COMPRAVENTA 1900\n\nRafael Antonio López adquiere el fundo La Manga conforme a registro público."
+        d_chunks = LegalArticleChunker().chunk_legal_markdown(
+            dossier_md, "Rafael_Antonio_1900.md", metadata={"tipo_instrumento": "Escritura", "rama_derecho": "civil", "estado_vigencia": "EXPEDIENTE_CASO"}
+        )
+        self.assertEqual(len(d_chunks), 1)
+        self.assertEqual(len(d_chunks[0]["chunk_sha256"]), 64)
+        self.assertEqual(d_chunks[0]["chain_of_custody"]["estado_vigencia"], "EXPEDIENTE_CASO")
+
     def test_canonical_bat_headers_and_semver_1_0_0(self):
         sys.path.insert(0, str(BASE_DIR / "Idea-Principal"))
         from parser_header_canonico import validate_bat_header
@@ -282,6 +388,209 @@ class TestLegalParsingDPKAndSemVer(unittest.TestCase):
         meta = get_version_metadata()
         self.assertEqual(meta["version"], "1.0.0")
         self.assertFalse(meta["is_initial_development"])
+
+    def test_analizar_expediente_judicial_e2e_isolated(self):
+        """Verifica Opción [14] / --analizar-expediente de extremo a extremo sin contaminar RAG/ ni logs/."""
+        from unittest.mock import patch
+
+        import jullbrain.granite.openrag_adapter as orag_mod
+        import jullbrain.interfaces.cli as cli_mod
+        import jullbrain.retrieval.notebook_manager as nb_mod
+        from jullbrain.granite.openrag_adapter import OpenRAGAdapter
+        from jullbrain.retrieval.hybrid_indexer import LocalHybridIndexer
+        from jullbrain.retrieval.notebook_manager import NotebookManager
+        from jullbrain.security.audit_logger import AuditLogger
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            nb_dir = tmp_path / "notebooks_db"
+            logs_dir = tmp_path / "logs"
+            dict_dir = tmp_path / "dictamenes"
+            exp_md = tmp_path / "Expediente_Penal_Prueba_2026.md"
+            exp_md.write_text(
+                "## ACTA POLICIAL Y EXPEDIENTE PENAL 2026\n\n"
+                "###### Articulo 1\n"
+                "Juicio previo y debido proceso conforme al COPP vigente. La evidencia digital fue embalada con SHA-256.\n\n"
+                "###### Articulo 22\n"
+                "Las pruebas se apreciarán según la sana crítica observando las reglas de la lógica y cadena de custodia.\n",
+                encoding="utf-8",
+            )
+
+            tmp_audit = AuditLogger(log_dir=logs_dir)
+            tmp_indexer = LocalHybridIndexer(storage_dir=nb_dir)
+            tmp_nb_mgr = NotebookManager(storage_dir=nb_dir)
+            tmp_adapter = OpenRAGAdapter(indexer=tmp_indexer)
+
+            prompt_answers = iter([
+                "0",  # Rama normativa de referencia: Ninguna (solo piezas del expediente)
+                "¿Qué establece el artículo 1 sobre juicio previo y cadena de custodia?",
+                "salir",
+            ])
+
+            with (
+                patch.object(cli_mod, "DICTAMENES_DIR", dict_dir),
+                patch.object(cli_mod, "default_notebook_manager", tmp_nb_mgr),
+                patch.object(cli_mod, "default_openrag_adapter", tmp_adapter),
+                patch.object(cli_mod, "default_audit_logger", tmp_audit),
+                patch.object(nb_mod, "default_audit_logger", tmp_audit),
+                patch.object(orag_mod, "default_audit_logger", tmp_audit),
+                patch.object(cli_mod.Prompt, "ask", side_effect=lambda *a, **kw: next(prompt_answers)),
+            ):
+                orq = cli_mod.JullBrainOrquestador()
+                orq._analizar_expediente_judicial(target_arg=str(exp_md))
+
+            md_files = list(dict_dir.glob("dictamen_*.md"))
+            json_files = list(dict_dir.glob("dictamen_*.json"))
+            self.assertEqual(len(md_files), 1)
+            self.assertEqual(len(json_files), 1)
+
+            md_text = md_files[0].read_text(encoding="utf-8")
+            self.assertIn("DICTAMEN PRELIMINAR JURÍDICO", md_text)
+            self.assertIn("Sello de Cadena de Custodia Inmutable", md_text)
+
+            payload = json.loads(json_files[0].read_text(encoding="utf-8"))
+            self.assertEqual(payload["semaforo"]["status"], "GROUNDED_OK")
+            self.assertEqual(len(payload["hash_seguridad_expediente_sha256"]), 64)
+            self.assertTrue(payload["raw_pdf_immutability_verified"])
+            self.assertTrue(payload["ocr_hojas_impresas_activo"])
+            coc = payload["chain_of_custody"]
+            self.assertEqual(len(coc["audit_hmac_sha256"]), 64)
+            self.assertEqual(len(coc["exported_md_sha256"]), 64)
+            self.assertEqual(coc["hash_seguridad_expediente_sha256"], payload["hash_seguridad_expediente_sha256"])
+            self.assertTrue(coc["audit_event_id"])
+            self.assertGreaterEqual(len(payload["citations"]), 1)
+
+            seal_files = list(dict_dir.glob("sello_forense_*.json"))
+            self.assertEqual(len(seal_files), 1)
+
+            # Verificar integridad de la cadena HMAC-SHA256 y persistencia del cuaderno
+            self.assertTrue(tmp_audit.verify_log_integrity()["valid"])
+            events = [e["event_type"] for e in tmp_audit.read_recent_events(limit=20)]
+            self.assertIn("EXPEDIENTE_PARSED_SECURITY_SEAL", events)
+            self.assertIn("PRELIMINARY_OPINION_EXPORTED", events)
+            nbs = tmp_nb_mgr.list_notebooks()
+            self.assertEqual(len(nbs), 1)
+            self.assertEqual(len(tmp_nb_mgr.get_chat_history(nbs[0]["id"])), 1)
+
+    def test_expediente_ocr_forced_and_raw_pdf_tamper_detection(self):
+        """
+        Verifica en Opción [14]:
+        1. Que un PDF escaneado se procesa forzando `modo='ocr'`.
+        2. Que si el PDF en bruto cambia 1 solo byte después de Docling, se bloquea y registra alerta CRITICAL.
+        """
+        from unittest.mock import patch
+
+        import jullbrain.granite.openrag_adapter as orag_mod
+        import jullbrain.interfaces.cli as cli_mod
+        import jullbrain.retrieval.notebook_manager as nb_mod
+        from jullbrain.granite.openrag_adapter import OpenRAGAdapter
+        from jullbrain.retrieval.hybrid_indexer import LocalHybridIndexer
+        from jullbrain.retrieval.notebook_manager import NotebookManager
+        from jullbrain.security.audit_logger import AuditLogger, compute_file_sha256
+        from jullbrain.transforms.metadata_extractor import inject_frontmatter
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            datos_dir = tmp_path / "datos_brutos"
+            info_dir = tmp_path / "info_rag"
+            nb_dir = tmp_path / "notebooks_db"
+            logs_dir = tmp_path / "logs"
+            dict_dir = tmp_path / "dictamenes"
+            for d in (datos_dir, info_dir, nb_dir, logs_dir, dict_dir):
+                d.mkdir(parents=True)
+
+            raw_pdf = datos_dir / "Expediente_Escaneado_14.pdf"
+            raw_pdf.write_bytes(b"%PDF-1.7\n1 0 obj<</Type/Catalog>>endobj\n" + b"SCAN_PAGE_BYTES_" * 20 + b"\n%%EOF")
+            original_pdf_sha = compute_file_sha256(raw_pdf)
+            parsed_md = info_dir / "Expediente_Escaneado_14.md"
+
+            captured_modes: list[str] = []
+
+            def fake_convertir_archivo(archivo: Path, modo: str = "auto") -> bool:
+                captured_modes.append(modo)
+                body = (
+                    "## EXPEDIENTE JUDICIAL ESCANEADO\n\n"
+                    "###### Articulo 15\n"
+                    "Consta en acta escaneada con sello húmedo del tribunal la recepción íntegra de los recaudos.\n"
+                    + ("Texto pericial verificado mediante OCR en español. " * 20)
+                )
+                md_with_fm = inject_frontmatter(
+                    body,
+                    pdf_path=str(archivo),
+                    filename=parsed_md.name,
+                    extra_metadata={
+                        "ocr_activado": True,
+                        "hash_pdf_sha256": compute_file_sha256(archivo),
+                        "hash_pdf_post_docling_sha256": compute_file_sha256(archivo),
+                        "inmutabilidad_fuente_verificada": True,
+                    },
+                )
+                parsed_md.write_text(md_with_fm, encoding="utf-8")
+                return True
+
+            tmp_audit = AuditLogger(log_dir=logs_dir)
+            tmp_indexer = LocalHybridIndexer(storage_dir=nb_dir)
+            tmp_nb_mgr = NotebookManager(storage_dir=nb_dir)
+            tmp_adapter = OpenRAGAdapter(indexer=tmp_indexer)
+
+            prompts_run1 = iter([
+                "0",
+                "¿Qué consta en el artículo 15 del acta escaneada?",
+                "salir",
+            ])
+
+            with (
+                patch.object(cli_mod, "DATOS_BRUTOS_DIR", datos_dir),
+                patch.object(cli_mod, "INFORMACION_RAG_DIR", info_dir),
+                patch.object(cli_mod, "DICTAMENES_DIR", dict_dir),
+                patch.object(cli_mod, "default_notebook_manager", tmp_nb_mgr),
+                patch.object(cli_mod, "default_openrag_adapter", tmp_adapter),
+                patch.object(cli_mod, "default_audit_logger", tmp_audit),
+                patch.object(nb_mod, "default_audit_logger", tmp_audit),
+                patch.object(orag_mod, "default_audit_logger", tmp_audit),
+                patch.object(
+                    cli_mod,
+                    "check_md_completeness",
+                    side_effect=lambda src, md, **kw: {"exists": md.exists(), "complete": md.exists(), "reason": "ok"},
+                ),
+                patch.object(cli_mod.Prompt, "ask", side_effect=lambda *a, **kw: next(prompts_run1)),
+            ):
+                orq = cli_mod.JullBrainOrquestador()
+                with patch.object(orq, "convertir_archivo", side_effect=fake_convertir_archivo):
+                    orq._analizar_expediente_judicial(target_arg=str(raw_pdf), auto_convert_ocr=True)
+
+            # 1. Confirmar que Opción [14] invocó modo='ocr' y verificó el hash del PDF bruto
+            self.assertEqual(captured_modes, ["ocr"])
+            seal_json = json.loads((dict_dir / "sello_forense_Expediente_Escaneado_14.json").read_text(encoding="utf-8"))
+            self.assertTrue(seal_json["inmutabilidad_fuentes_brutas_verificada"])
+            self.assertEqual(seal_json["piezas"][0]["sha256_fuente_despues"], original_pdf_sha)
+            self.assertEqual(len(seal_json["hash_seguridad_expediente_sha256"]), 64)
+
+            # 2. Alterar 1 byte del PDF en bruto DESPUÉS del análisis con Docling -> debe bloquearse con alerta CRITICAL
+            raw_pdf.write_bytes(raw_pdf.read_bytes() + b"X")
+            dict_before = len(list(dict_dir.glob("dictamen_*.md")))
+
+            with (
+                patch.object(cli_mod, "DATOS_BRUTOS_DIR", datos_dir),
+                patch.object(cli_mod, "INFORMACION_RAG_DIR", info_dir),
+                patch.object(cli_mod, "DICTAMENES_DIR", dict_dir),
+                patch.object(cli_mod, "default_notebook_manager", tmp_nb_mgr),
+                patch.object(cli_mod, "default_openrag_adapter", tmp_adapter),
+                patch.object(cli_mod, "default_audit_logger", tmp_audit),
+                patch.object(
+                    cli_mod,
+                    "check_md_completeness",
+                    side_effect=lambda src, md, **kw: {"exists": md.exists(), "complete": md.exists(), "reason": "ok"},
+                ),
+            ):
+                orq2 = cli_mod.JullBrainOrquestador()
+                orq2._analizar_expediente_judicial(target_arg=str(raw_pdf), auto_convert_ocr=False)
+
+            dict_after = len(list(dict_dir.glob("dictamen_*.md")))
+            self.assertEqual(dict_after, dict_before, "No debe emitirse dictamen sobre un PDF en bruto alterado")
+            ev_types = [e["event_type"] for e in tmp_audit.read_recent_events(limit=20)]
+            self.assertIn("EXPEDIENTE_RAW_TAMPERING_DETECTED", ev_types)
+            self.assertTrue(tmp_audit.verify_log_integrity()["valid"])
 
 
 if __name__ == "__main__":

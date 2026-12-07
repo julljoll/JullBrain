@@ -10,12 +10,12 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="badge-ibm">100% IBM AI · CPU-ONLY</span>
+      <span class="badge-ibm">100% IBM AI · AUTO GPU/CPU</span>
       <h1>JullBrain &amp; UMIF · OpenRAG Workspace</h1>
     </div>
     <div class="topbar-status">
       <span id="status-env" class="pill pill-info">Cargando entorno...</span>
-      <span id="status-cpu" class="pill pill-ok">Docling CPU</span>
+      <span id="status-cpu" class="pill pill-ok">Docling Auto</span>
       <span id="status-ollama" class="pill pill-warn">Ollama</span>
       <span id="status-vault" class="pill pill-ok">Bóveda SHA-256</span>
     </div>
@@ -45,7 +45,7 @@
         <label class="field">
           <span>Motor OpenRAG</span>
           <select id="cfg-openrag-mode">
-            <option value="embedded">Embebido Local (CPU)</option>
+            <option value="embedded">Embebido Local (Auto GPU/CPU)</option>
             <option value="external">OpenRAG Server Externo</option>
           </select>
         </label>
@@ -87,6 +87,17 @@
         </div>
       </div>
 
+      <div class="dictamen-toolbar">
+        <select id="query-vigencia-filter" class="filter-select" title="Control de Vigencia Normativa">
+          <option value="">Vigencia: Todas las fuentes del cuaderno</option>
+          <option value="VIGENTE_O_CASO">Priorizar: Solo Leyes VIGENTES + Piezas del Expediente</option>
+          <option value="VIGENTE">Solo Leyes VIGENTES</option>
+          <option value="EXPEDIENTE_CASO">Solo Piezas del Expediente</option>
+          <option value="HISTORICO">Solo Normativa HISTÓRICA (Pre-1950 / Derogada)</option>
+        </select>
+        <button id="btn-quick-dictamen" class="btn btn-secondary btn-sm" type="button">⚖️ Emitir Dictamen Preliminar</button>
+      </div>
+
       <form id="query-form" class="chat-input-bar">
         <textarea id="query-input" rows="2" placeholder="Consulta jurídica sobre el cuaderno activo (ej. ¿Qué dispone el Artículo 1 sobre juicio previo?)..."></textarea>
         <button id="btn-send-query" class="btn btn-primary" type="submit">Consultar RAG</button>
@@ -115,15 +126,16 @@
         </div>
 
         <div class="card">
-          <h3>Subir PDF Forense (%PDF- / SHA-256)</h3>
-          <input id="pdf-upload-input" type="file" accept=".pdf" />
-          <input id="pdf-category-input" type="text" value="Penal" placeholder="Categoría (Penal, Civil...)" />
-          <button id="btn-upload-pdf" class="btn btn-secondary btn-sm" type="button">Subir a RAG/datos_brutos</button>
+          <h3>Subir Evidencia Forense (PDF / DOCX / Imagen)</h3>
+          <input id="pdf-upload-input" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp" />
+          <input id="pdf-category-input" type="text" value="Penal" placeholder="Categoría o Expediente (Penal, Civil...)" />
+          <button id="btn-upload-pdf" class="btn btn-secondary btn-sm" type="button">Subir y Sellar SHA-256</button>
           <p id="upload-feedback" class="feedback-text"></p>
         </div>
 
         <div class="card">
-          <h3>Biblioteca Corpus RAG/</h3>
+          <h3>Biblioteca Corpus RAG/ (Error Cero)</h3>
+          <input id="corpus-search-input" type="text" placeholder="Buscar ley, rama o expediente..." />
           <ul id="corpus-docs-list" class="mini-list"></ul>
         </div>
       </div>

@@ -25,7 +25,7 @@ services:
       - OMP_NUM_THREADS=4
       - MKL_NUM_THREADS=4
       - JULLBRAIN_MODEL_VAULT=/app/RAG/modelos_ia
-      - DOCLING_ARTIFACTS_PATH=/app/RAG/modelos_ia/docling
+      - EASYOCR_MODULE_PATH=/app/RAG/modelos_ia/easyocr
       - HF_HOME=/app/RAG/modelos_ia/huggingface
       - TORCH_HOME=/app/RAG/modelos_ia/torch
       - OLLAMA_HOST=http://jullbrain-ollama:11434

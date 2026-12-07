@@ -50,7 +50,7 @@ class GraniteGuardianGuardrail:
         "TELEFONO_VE": re.compile(r"\b(?:\+58|0)(?:2\d{2}|412|414|424|416|426)[-\s]?\d{7}\b"),
     }
 
-    ARTICLE_CITATION_RE = re.compile(r"art[ií]culo\s+(\d+)", re.IGNORECASE)
+    ARTICLE_CITATION_RE = re.compile(r"\b(?:art[ií]culo|art\.)\s*(?:n[°º\.]\s*)?(\d{1,2}\.\d{3}|\d{1,4})\b", re.IGNORECASE)
 
     def __init__(
         self,
@@ -168,12 +168,12 @@ class GraniteGuardianGuardrail:
             + str(c.get("article_number", ""))
             for c in context_chunks
         )
-        context_articles = set(self.ARTICLE_CITATION_RE.findall(combined_context))
+        context_articles = {m.replace(".", "") for m in self.ARTICLE_CITATION_RE.findall(combined_context)}
         for c in context_chunks:
             if c.get("article_number") is not None:
-                context_articles.add(str(c["article_number"]))
+                context_articles.add(str(c["article_number"]).replace(".", ""))
 
-        cited_articles = sorted(set(self.ARTICLE_CITATION_RE.findall(response_text)))
+        cited_articles = sorted({m.replace(".", "") for m in self.ARTICLE_CITATION_RE.findall(response_text)})
         unverified = [art for art in cited_articles if art not in context_articles]
         is_grounded = len(unverified) == 0
 

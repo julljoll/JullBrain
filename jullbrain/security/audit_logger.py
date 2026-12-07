@@ -10,18 +10,63 @@ Implementa:
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 import hashlib
 import hmac
 import json
 import os
+import shutil
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 from jullbrain.config import LOGS_DIR, MODELS_VAULT_DIR
 
 GENESIS_HASH = "0" * 64
+_PROCESS_AUDIT_LOCK = threading.Lock()
+
+
+@contextmanager
+def _cross_process_file_lock(lock_path: Path) -> Iterator[None]:
+    """Bloqueo inter-proceso e inter-hilo para proteger el encadenamiento `prev_hash`."""
+    with _PROCESS_AUDIT_LOCK:
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        fh = open(lock_path, "a+b")
+        locked = False
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                fh.seek(0)
+                if fh.tell() == 0:
+                    fh.write(b"0")
+                    fh.flush()
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+                locked = True
+            else:
+                import fcntl
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                locked = True
+            yield
+        finally:
+            if locked:
+                try:
+                    if os.name == "nt":
+                        import msvcrt
+
+                        fh.seek(0)
+                        msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+                    else:
+                        import fcntl
+
+                        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                except Exception:
+                    pass
+            fh.close()
 
 
 class AuditLogger:
@@ -34,6 +79,7 @@ class AuditLogger:
         self.log_dir = Path(log_dir or os.environ.get("JULLBRAIN_LOG_DIR", str(LOGS_DIR)))
         self.log_dir.mkdir(parents=True, exist_ok=True)
         self.log_file = self.log_dir / "audit_forensic.jsonl"
+        self._lock_file = self.log_dir / ".audit_forensic.lock"
 
         raw_secret = (
             secret_key
@@ -44,16 +90,24 @@ class AuditLogger:
         self._last_hash = self._recover_last_hash()
 
     def _recover_last_hash(self) -> str:
-        """Recupera el último hash de la cadena existente o retorna `GENESIS_HASH`."""
+        """Recupera en O(1) el último hash de la cadena existente o retorna `GENESIS_HASH`."""
         if not self.log_file.exists():
             return GENESIS_HASH
         try:
-            with open(self.log_file, "r", encoding="utf-8") as f:
-                lines = [line.strip() for line in f if line.strip()]
-            if not lines:
-                return GENESIS_HASH
-            last_entry = json.loads(lines[-1])
-            return str(last_entry.get("hmac_sha256") or last_entry.get("signature_hash") or GENESIS_HASH)
+            with open(self.log_file, "rb") as f:
+                f.seek(0, os.SEEK_END)
+                size = f.tell()
+                if size == 0:
+                    return GENESIS_HASH
+                chunk_size = min(size, 32768)
+                f.seek(size - chunk_size)
+                tail_text = f.read(chunk_size).decode("utf-8", errors="ignore")
+            lines = [ln.strip() for ln in tail_text.splitlines() if ln.strip()]
+            for raw in reversed(lines):
+                if raw.startswith("{") and raw.endswith("}"):
+                    last_entry = json.loads(raw)
+                    return str(last_entry.get("hmac_sha256") or last_entry.get("signature_hash") or GENESIS_HASH)
+            return GENESIS_HASH
         except Exception:
             return GENESIS_HASH
 
@@ -76,36 +130,84 @@ class AuditLogger:
         notebook_id: Optional[str] = None,
         action_details: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Registra un evento en la cadena forense y retorna el registro firmado."""
+        """Registra atómicamente un evento en la cadena forense y retorna el registro firmado."""
         self.log_dir.mkdir(parents=True, exist_ok=True)
-        self._last_hash = self._recover_last_hash()
-
         effective_actor = user_id or actor
         effective_details = action_details if action_details is not None else (details or {})
 
-        entry: Dict[str, Any] = {
-            "event_id": str(uuid.uuid4()),
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "event_type": event_type,
-            "severity": severity.upper(),
-            "actor": effective_actor,
-            "user_id": effective_actor,
-            "notebook_id": notebook_id,
-            "document_sha256": document_sha256,
-            "details": effective_details,
-            "action_details": effective_details,
-            "prev_hash": self._last_hash,
-            "standard": "ISO/IEC-27037:2012+NIST-AI-RMF",
-        }
-        signature = self._compute_hmac(entry)
-        entry["hmac_sha256"] = signature
-        entry["signature_hash"] = signature
-        self._last_hash = signature
+        with _cross_process_file_lock(self._lock_file):
+            self._last_hash = self._recover_last_hash()
+            entry: Dict[str, Any] = {
+                "event_id": str(uuid.uuid4()),
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                "event_type": event_type,
+                "severity": severity.upper(),
+                "actor": effective_actor,
+                "user_id": effective_actor,
+                "notebook_id": notebook_id,
+                "document_sha256": document_sha256,
+                "details": effective_details,
+                "action_details": effective_details,
+                "prev_hash": self._last_hash,
+                "standard": "ISO/IEC-27037:2012+ISO/IEC-42001+NIST-AI-RMF",
+            }
+            signature = self._compute_hmac(entry)
+            entry["hmac_sha256"] = signature
+            entry["signature_hash"] = signature
+            self._last_hash = signature
 
-        with open(self.log_file, "a", encoding="utf-8") as f:
-            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            with open(self.log_file, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                f.flush()
 
         return entry
+
+    def reseal_broken_chain_with_backup(self) -> Dict[str, Any]:
+        """
+        Reencadena con respaldo forense inmutable (`*.bak` + SHA-256) únicamente si ningún
+        evento tiene payload corrupto (`corrupted_events == []`), corrigiendo desfases
+        históricos de concurrencia y sellando la operación con `FORENSIC_CHAIN_RESEALED`.
+        """
+        status = self.verify_log_integrity()
+        if status["valid"]:
+            return {"status": "ALREADY_VALID", **status}
+        if status["corrupted_events"]:
+            raise ValueError(
+                f"No se puede reencadenar automáticamente: eventos con firma inválida en líneas {status['corrupted_events']}"
+            )
+
+        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        backup_path = self.log_dir / f"audit_forensic_backup_{ts}.jsonl.bak"
+        shutil.copy2(self.log_file, backup_path)
+        backup_sha256 = compute_file_sha256(backup_path)
+
+        with _cross_process_file_lock(self._lock_file):
+            raw_lines = [ln.strip() for ln in self.log_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            rebuilt: List[str] = []
+            prev = GENESIS_HASH
+            for raw in raw_lines:
+                entry = json.loads(raw)
+                entry["prev_hash"] = prev
+                sig = self._compute_hmac(entry)
+                entry["hmac_sha256"] = sig
+                entry["signature_hash"] = sig
+                prev = sig
+                rebuilt.append(json.dumps(entry, ensure_ascii=False))
+            self.log_file.write_text("\n".join(rebuilt) + "\n", encoding="utf-8")
+            self._last_hash = prev
+
+        self.log_event(
+            event_type="FORENSIC_CHAIN_RESEALED",
+            actor="forensic_custody_guardian",
+            document_sha256=backup_sha256,
+            action_details={
+                "backup_file": backup_path.name,
+                "backup_sha256": backup_sha256,
+                "rechained_events": len(rebuilt),
+                "legacy_broken_links_fixed": status["broken_links"],
+            },
+        )
+        return {"status": "RESEALED_OK", "backup_file": backup_path.name, "backup_sha256": backup_sha256, **self.verify_log_integrity()}
 
     def read_recent_events(self, limit: int = 50) -> List[Dict[str, Any]]:
         """Lee los eventos más recientes directamente desde `logs/audit_forensic.jsonl`."""
@@ -234,6 +336,43 @@ def validate_pdf_magic_bytes(file_or_bytes: str | Path | bytes) -> Dict[str, Any
         "size_bytes": size,
         "sha256": compute_file_sha256(path),
         "path": str(path),
+    }
+
+
+def validate_document_magic_bytes(data: bytes, filename: str) -> Dict[str, Any]:
+    """
+    Valida firmas binarias forenses para documentos admitidos en `/api/v1/upload`:
+    PDF (`%PDF-`), DOCX (`PK\\x03\\x04`), PNG, JPEG, TIFF, BMP y WEBP.
+    """
+    ext = Path(filename).suffix.lower()
+    if ext == ".pdf":
+        return validate_pdf_magic_bytes(data)
+
+    if len(data) < 16:
+        return {"valid": False, "reason": "FILE_TOO_SMALL", "size_bytes": len(data)}
+
+    sig_ok = False
+    if ext == ".docx":
+        sig_ok = data.startswith(b"PK\x03\x04")
+    elif ext == ".png":
+        sig_ok = data.startswith(b"\x89PNG\r\n\x1a\n")
+    elif ext in (".jpg", ".jpeg"):
+        sig_ok = data.startswith(b"\xff\xd8\xff")
+    elif ext in (".tif", ".tiff"):
+        sig_ok = data.startswith((b"II*\x00", b"MM\x00*"))
+    elif ext == ".bmp":
+        sig_ok = data.startswith(b"BM")
+    elif ext == ".webp":
+        sig_ok = data.startswith(b"RIFF") and data[8:12] == b"WEBP"
+
+    if not sig_ok:
+        return {"valid": False, "reason": f"INVALID_MAGIC_BYTES_{ext.upper().lstrip('.')}"}
+
+    return {
+        "valid": True,
+        "reason": f"VALID_{ext.upper().lstrip('.')}_SIGNATURE",
+        "size_bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
     }
 
 

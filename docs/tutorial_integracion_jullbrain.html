@@ -642,8 +642,8 @@
           <line x1="152" y1="83" x2="180" y2="83" stroke="#29A99F" stroke-width="2" marker-end="url(#arrow)"/>
 
           <rect x="184" y="24" width="150" height="118" rx="10" fill="url(#gTeal)" stroke="#28A872" stroke-width="1.5"/>
-          <text x="259" y="48" fill="#28A872" font-size="11" font-weight="700" text-anchor="middle" font-family="Segoe UI">2. EXTRACCIÓN CPU</text>
-          <text x="259" y="70" fill="#E6F0F5" font-size="11.5" font-weight="700" text-anchor="middle" font-family="Segoe UI">IBM Docling CPU</text>
+          <text x="259" y="48" fill="#28A872" font-size="11" font-weight="700" text-anchor="middle" font-family="Segoe UI">2. EXTRACCIÓN IA</text>
+          <text x="259" y="70" fill="#E6F0F5" font-size="11.5" font-weight="700" text-anchor="middle" font-family="Segoe UI">Docling GPU / CPU</text>
           <text x="259" y="88" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Consolas">docling_converter.py</text>
           <text x="259" y="106" fill="#9AB3C4" font-size="10" text-anchor="middle" font-family="Segoe UI">EasyOCR / RapidOCR</text>
           <text x="259" y="124" fill="#28A872" font-size="10" text-anchor="middle" font-family="Consolas">Puerta Completitud</text>
@@ -684,7 +684,7 @@
             RAG/modelos_ia/ (Sellado SHA-256)  •  logs/audit_forensic.jsonl (Cadena Inmutable HMAC-SHA256)  •  Zero-Telemetry
           </text>
           <text x="488" y="244" fill="#9AB3C4" font-size="11" text-anchor="middle" font-family="Segoe UI">
-            Entornos autorizados: Local Windows CPU (orquestador_JullBrain.bat)  |  Oracle Cloud Always Free ARM64 (Podman Rootless)
+            Entornos autorizados: Local Windows Auto GPU/CPU (orquestador_JullBrain.bat)  |  Oracle Cloud Always Free ARM64 (Podman Rootless)
           </text>
 
           <!-- Vertical connectors -->
@@ -843,10 +843,13 @@
         <pre># 1. Clonar o ubicarse en el directorio del proyecto
 cd "c:\VS CODE\CODIGO\JullBrain"
 
-# 2. Ejecutar el Orquestador Maestro (crea docling_env en Python 3.12-3.14 e instala requirements.txt CPU-Only)
+# 2. Ejecutar el Orquestador Maestro (autoconfigura GPU compatible / CPU, crea docling_env e inicia menú [0-14])
 .\orquestador_JullBrain.bat
 
-# 3. (Opcional) Inspeccionar el perfil de hardware detectado en formato legible o JSON
+# 3. Analizar directamente un expediente judicial y exportar Dictamen Preliminar con Cadena de Custodia
+.\orquestador_JullBrain.bat --analizar-expediente
+
+# 4. (Opcional) Inspeccionar el perfil de hardware detectado en formato legible o JSON
 .\docling_env\Scripts\python.exe -m jullbrain.runtime.configuracion_hardware
 .\docling_env\Scripts\python.exe -m jullbrain.runtime.configuracion_hardware --json</pre>
       </div>
@@ -874,9 +877,11 @@ cd "c:\VS CODE\CODIGO\JullBrain"
 │   ├── Informacion_docling_rag/   # Salida estructurada (.md con YAML OKF + .json de chunks)
 │   ├── normativas_chunks/         # Chunks jerárquicos atómicos (hierarchical_chunks.json)
 │   ├── notebooks_db/              # Cuadernos por expediente estilo AnythingLLM + índice BM25/k-NN
+│   ├── dictamenes_preliminares/   # Dictámenes preliminares firmados (.md + .json con chain_of_custody)
 │   ├── lightrag_db/               # Grafo local de entidades y relaciones legales
 │   └── modelos_ia/                # Bóveda criptográfica local (sellada con SHA-256)
 │       ├── docling/               # Artefactos offline de IBM Docling (*.safetensors)
+│       ├── easyocr/               # Pesos locales EasyOCR en español (craft_mlt_25k + latin_g2)
 │       ├── huggingface/           # Caché local HF_HOME (descarga automática en 1er uso)
 │       ├── granite_embeddings/    # IBM Granite Embedding 311M Multilingual R2
 │       ├── granite_llm/           # Pesos GGUF IBM Granite 3.3

@@ -14,8 +14,11 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
+import hmac
 import importlib.util
 import json
+from datetime import datetime, timezone
 import logging
 import os
 import shutil
@@ -614,6 +617,10 @@ def convert_single_document(
     output_md_path.parent.mkdir(parents=True, exist_ok=True)
     suffix = file_path.suffix.lower()
 
+    # 1. Custodia Forense Pre-Análisis (ISO/IEC 27037): huella SHA-256 del archivo en bruto ANTES de Docling
+    sha256_raw_before = compute_file_sha256(file_path)
+    raw_size_before = file_path.stat().st_size
+
     if suffix == ".pdf":
         magic = validate_pdf_magic_bytes(file_path)
         if not magic.get("valid", False):
@@ -745,20 +752,48 @@ def convert_single_document(
         raw_markdown = res.document.export_to_markdown()
         page_map = {}
     else:
+        effective_ocr = False
         converter = build_cpu_converter(do_ocr=False, table_mode=table_mode)
         res = converter.convert(file_path)
         raw_markdown = res.document.export_to_markdown()
         page_map = {}
+
+    # 2. Verificación Criptográfica Post-Docling: garantiza que el archivo en bruto NO sufrió alteración
+    sha256_raw_after = compute_file_sha256(file_path)
+    raw_size_after = file_path.stat().st_size
+    source_immutable = hmac.compare_digest(sha256_raw_before, sha256_raw_after) and (raw_size_before == raw_size_after)
+    if not source_immutable:
+        default_audit_logger.log_event(
+            event_type="RAW_SOURCE_ALTERED_DURING_DOCLING",
+            user_id="docling_forensic_guard",
+            severity="CRITICAL",
+            document_sha256=sha256_raw_after,
+            action_details={
+                "archivo": file_path.name,
+                "sha256_antes": sha256_raw_before,
+                "sha256_despues": sha256_raw_after,
+                "size_antes": raw_size_before,
+                "size_despues": raw_size_after,
+            },
+        )
+        raise RuntimeError(
+            f"[ALERTA FORENSE CRÍTICA ISO/IEC 27037] El documento en bruto '{file_path.name}' "
+            "sufrió modificación durante el análisis con Docling. Operación abortada."
+        )
 
     dpk_pipeline = IBMDataPrepPipeline()
     dpk_res = dpk_pipeline.run(
         raw_markdown=raw_markdown,
         document_id=output_md_path.name,
         initial_metadata={
-            "pdf_path": str(file_path) if suffix == ".pdf" else "",
+            "pdf_path": str(file_path),
             "docling_page_map": page_map,
+            "ocr_activado": bool(effective_ocr),
+            "hash_pdf_sha256": sha256_raw_before,
+            "hash_pdf_post_docling_sha256": sha256_raw_after,
+            "inmutabilidad_fuente_verificada": True,
         },
-        actor="docling_cpu_converter",
+        actor="docling_forensic_converter",
     )
 
     content_body = dpk_res.content
@@ -774,6 +809,8 @@ def convert_single_document(
         final_md = HEADER_TEMPLATE + content_body + FOOTER_TEMPLATE
 
     output_md_path.write_text(final_md, encoding="utf-8")
+    final_md_sha256 = compute_file_sha256(output_md_path)
+    audit_hmac = str(dpk_res.metadata.get("audit_hmac_sha256", ""))
 
     # Doble validación cruzada obligatoria contra el PDF original (Principio 10)
     val_report = validate_md_file(str(output_md_path), pdf_path=str(file_path) if suffix == ".pdf" else None)
@@ -781,24 +818,81 @@ def convert_single_document(
         val_report.cross_validation = cross_validate_against_pdf(str(file_path), str(output_md_path))
 
     if generate_chunks and dpk_res.chunks:
+        for ch in dpk_res.chunks:
+            ch["hash_md_sha256"] = final_md_sha256
+            ch["ocr_activado"] = bool(effective_ocr)
+            coc = ch.get("chain_of_custody")
+            if isinstance(coc, dict):
+                coc["source_pdf_sha256"] = sha256_raw_before
+                coc["source_pdf_post_docling_sha256"] = sha256_raw_after
+                coc["source_immutable_verified"] = True
+                coc["ocr_activado"] = bool(effective_ocr)
+                coc["md_sha256"] = final_md_sha256
+                coc["audit_hmac_sha256"] = audit_hmac
         json_out = output_md_path.with_suffix(".json")
         json_out.write_text(json.dumps(dpk_res.chunks, ensure_ascii=False, indent=2), encoding="utf-8")
+        chunks_json_sha256 = compute_file_sha256(json_out)
 
         chunk_subdir = chunks_root / rel_path.parent / file_path.stem
         chunk_subdir.mkdir(parents=True, exist_ok=True)
         (chunk_subdir / "hierarchical_chunks.json").write_text(
             json.dumps(dpk_res.chunks, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+    else:
+        chunks_json_sha256 = ""
+
+    # 3. Sello Criptográfico Individual del Expediente/Documento Parseado (.seal.sha256.json)
+    parsed_security_sha256 = hashlib.sha256(
+        f"{sha256_raw_before}|{sha256_raw_after}|{final_md_sha256}|{chunks_json_sha256}".encode("utf-8")
+    ).hexdigest()
+    seal_path = output_md_path.with_suffix(".seal.sha256.json")
+    seal_payload = {
+        "documento_fuente": file_path.name,
+        "ruta_fuente": str(file_path),
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "estandar_forense": "ISO/IEC 27037:2012 + ISO/IEC 27042:2015 + Manual Único Cadena de Custodia MP/CICPC",
+        "ocr_activado": bool(effective_ocr),
+        "dispositivo_docling": str(HOST_INFO.get("docling_device", "cpu")),
+        "hash_fuente_antes_docling_sha256": sha256_raw_before,
+        "hash_fuente_despues_docling_sha256": sha256_raw_after,
+        "inmutabilidad_fuente_verificada": True,
+        "hash_md_parseado_sha256": final_md_sha256,
+        "hash_chunks_json_sha256": chunks_json_sha256,
+        "hash_seguridad_expediente_parseado_sha256": parsed_security_sha256,
+        "audit_hmac_sha256": audit_hmac,
+    }
+    seal_path.write_text(json.dumps(seal_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    default_audit_logger.log_event(
+        event_type="FORENSIC_PARSE_SEAL_CREATED",
+        user_id="docling_forensic_converter",
+        document_sha256=parsed_security_sha256,
+        action_details={
+            "archivo": file_path.name,
+            "ocr_activado": bool(effective_ocr),
+            "hash_fuente_antes_sha256": sha256_raw_before,
+            "hash_fuente_despues_sha256": sha256_raw_after,
+            "inmutabilidad_fuente_verificada": True,
+            "hash_md_parseado_sha256": final_md_sha256,
+            "hash_seguridad_parseado_sha256": parsed_security_sha256,
+        },
+    )
 
     gc.collect()
     return {
         "status": "ok",
         "md_path": str(output_md_path),
+        "seal_path": str(seal_path),
+        "ocr_activado": bool(effective_ocr),
         "articles": val_report.articles_found,
         "chunks": len(dpk_res.chunks),
         "validation_status": val_report.overall_status,
         "cross_validation_match": bool(val_report.cross_validation and val_report.cross_validation.get("match")),
-        "sha256": compute_file_sha256(file_path),
+        "sha256": sha256_raw_after,
+        "sha256_before": sha256_raw_before,
+        "sha256_after": sha256_raw_after,
+        "source_immutable": True,
+        "parsed_security_sha256": parsed_security_sha256,
     }
 
 

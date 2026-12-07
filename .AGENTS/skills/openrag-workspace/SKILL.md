@@ -1,37 +1,33 @@
 ---
 name: JullBrain-openrag-workspace
-description: Skill para el JullBrain OpenRAG Workspace (/ui estilo AnythingLLM), el motor GraniteLegalRAGEngine, OpenRAGAdapter, LocalHybridIndexer, NotebookManager y los endpoints REST Zero-Trust en jullbrain/interfaces/api.py. Úsalo al modificar la interfaz web de cuadernos, el panel de Control IA Local IBM, el semáforo anti-alucinación o la indexación híbrida BM25 + k-NN RRF.
+description: Skill experto para el JullBrain OpenRAG Workspace (/ui estilo AnythingLLM), dictámenes preliminares jurídicos con cadena de custodia inmutable (rag_engine.py), OpenRAGAdapter, LocalHybridIndexer, NotebookManager y API REST Zero-Trust (api.py). Úsalo al modificar la interfaz web, los dictámenes preliminares basados en la ley, el semáforo anti-alucinación o los endpoints REST.
 ---
 
-# 🧠 JullBrain — OpenRAG Workspace (Cuadernos estilo AnythingLLM — `v1.0.0`)
+# 🧠 JullBrain — OpenRAG Workspace y Dictámenes Preliminares Jurídicos Verificados
 
-Este skill gobierna la interfaz web y capa de orquestación RAG de **JullBrain v1.0.0** sobre el puerto `:8080`.
+Gobierna [`jullbrain/granite/rag_engine.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/rag_engine.py), [`jullbrain/interfaces/api.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/api.py), [`jullbrain/interfaces/static/`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/static/index.html), [`jullbrain/granite/openrag_adapter.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/openrag_adapter.py) y [`jullbrain/retrieval/notebook_manager.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/retrieval/notebook_manager.py).
 
 ---
 
-## 1. Arquitectura de Componentes
+## 1. Estándar de Dictamen Preliminar Jurídico Basado en la Ley (`rag_engine.py`)
+El sistema asiste en el análisis de **casos judiciales (penales, civiles, mercantiles, tributarios, administrativos, laborales, agrarios, constitucionales e informáticos)** emitiendo **Dictámenes Preliminares Jurídicos** con cero alucinación y trazabilidad probatoria completa:
 
-| Componente | Archivo | Responsabilidad |
+1. **Parámetros Deterministas Obligatorios:**
+   - Modelo exclusivamente IBM (`granite3.3:8b`, validado por `is_ibm_model_allowed()`).
+   - Temperatura estricta en `[0.0, 0.1]`, `seed=42`, `top_p=0.05`, `repeat_penalty=1.15`.
+   - Sondeo rápido Ollama (`GET /api/tags`, `1.5s`) + timeout configurable para generación (`JULLBRAIN_OLLAMA_TIMEOUT=120s`); si Ollama no está encendido, responde con **Dictamen Preliminar Extractivo 100% Anclado**.
+2. **Estructura Obligatoria del Dictamen Preliminar:**
+   - **I. Síntesis Preliminar Basada en Evidencia** (exclusivamente hechos/normas del cuaderno; abstención explícita si falta respaldo).
+   - **II. Fundamento Normativo y Control de Vigencia** (cita literal indicando **documento**, **rama del derecho**, **vigencia `VIGENTE` vs `HISTORICO`** y **año**, prohibiendo confundir leyes derogadas/históricas con leyes vigentes).
+   - **III. Trazabilidad de Citas** (documento, Gaceta Oficial, página, artículo/sección, `chunk_sha256` y nivel de confianza).
+   - **IV. Sello de Cadena de Custodia Inmutable (`chain_of_custody`):** objeto JSON y pie forense con `query_sha256`, `response_sha256`, `sources_sha256`, `audit_event_id`, `audit_hmac_sha256`, `audit_prev_hash`, `timestamp_utc`, estándar `ISO/IEC 27037:2012 + ISO/IEC 27042:2015 + ISO/IEC 42001` y nota legal (Resolución CNJ n.° 332/2020: *"Dictamen preliminar asistido por IA; acelera el análisis y no sustituye la decisión judicial ni el criterio jurídico profesional"*).
+
+---
+
+## 2. Arquitectura Zero-Trust del Workspace (`/ui` :8080)
+| Componente | Archivo | Reglas No Negociables |
 | :--- | :--- | :--- |
-| **Frontend SPA (3 Paneles)** | [`jullbrain/interfaces/static/index.html`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/static/index.html), `styles.css`, `app.js` | Cuadernos SHA-256 + Control IA IBM (izq.), Chat con Semáforo + Citas (centro), Fuentes/PDF/Notas/Auditoría (der.). |
-| **API REST Zero-Trust** | [`jullbrain/interfaces/api.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/api.py) | Sirve `/ui`, `/static`, `/api/v1/ibm/*`, `/api/v1/notebooks/*`, `/api/v1/query`, `/api/v1/audit` y `/api/v1/openrag/sync/*`. |
-| **Adaptador IBM OpenRAG** | [`jullbrain/granite/openrag_adapter.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/openrag_adapter.py) | Modo `embedded` (local CPU por defecto) y modo `external` (servidor IBM OpenRAG con Langflow + OpenSearch). |
-| **Motor RAG Determinista** | [`jullbrain/granite/rag_engine.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/granite/rag_engine.py) | Inferencia `granite3.3:8b` (`T=0.0`, `seed=42`), fallback extractivo offline y verificación post-generación `verify_groundedness()`. |
-| **Indexador y Cuadernos** | [`jullbrain/retrieval/hybrid_indexer.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/retrieval/hybrid_indexer.py) · [`notebook_manager.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/retrieval/notebook_manager.py) | BM25 español + Coseno `768d` + RRF + Reranker, sellado SHA-256, `Pin to Notes`, historial `chat_history.json` y borrado con rollback. |
-
----
-
-## 2. Reglas de Seguridad, Gobernanza y UI (No Negociables)
-
-1. **Gobernanza Estricta IBM (`POST /api/v1/ibm/config`):**
-   - Solo se aceptan modelos validados por `is_ibm_model_allowed()` (`ibm-granite/*`, `ibm/granite*`, `granite3*`, etc.); cualquier modelo externo retorna HTTP `400`.
-   - `granite_temperature` debe permanecer en `[0.0, 0.1]` (`validate_temperature()`); valores mayores retornan HTTP `400`.
-2. **CSP Estricta y Prevención XSS en `jullbrain/interfaces/static/`:**
-   - La API aplica `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'`.
-   - Prohibido usar `<script>` o `<style>` inline, atributos `onclick="..."` o `innerHTML` con contenido de usuario/LLM; usar exclusivamente `addEventListener` y `textContent`.
-3. **Semáforo Obligatorio en cada Respuesta:**
-   - 🟢 `#00FF41` (`GROUNDED_OK`): citas verificadas contra los chunks recuperados.
-   - 🟡 `#FECF06` (`ABSTENTION_VERIFIED`): sin evidencia suficiente; abstención explícita.
-   - 🔴 `#FF3B30` (`GUARDIAN_BLOCKED` / `MISGROUNDING_DETECTED`): bloqueo por Prompt Injection/HAP o reemplazo de cita no respaldada.
-4. **Pruebas QA 100% Aisladas:**
-   - Toda prueba en `tests/` debe usar `tempfile.TemporaryDirectory()` y parchear en memoria `default_notebook_manager`, `default_hybrid_indexer`, `default_audit_logger`, `default_openrag_adapter` y `app.state.config_path` para no contaminar `RAG/notebooks_db/` ni `logs/audit_forensic.jsonl`.
+| **API REST Zero-Trust** | [`api.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/interfaces/api.py) | Rechaza modelos no-IBM y `temperature > 0.1` con HTTP `400`; exige `%PDF-` y `client_sha256` en `/api/v1/upload`; inyecta cabeceras CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`. |
+| **Frontend SPA (3 Paneles)** | `jullbrain/interfaces/static/` | Prohibido `<script>`/`<style>` inline, `onclick` o `innerHTML` con salida de usuario/LLM; usar exclusivamente `addEventListener` y `textContent`. |
+| **Cuadernos Forenses** | [`notebook_manager.py`](file:///c:/VS%20CODE/CODIGO/JullBrain/jullbrain/retrieval/notebook_manager.py) | Sellado `SHA-256` por documento, detección de manipulación (`NotebookIntegrityError`), `Pin to Notes`, historial `chat_history.json` y borrado con rollback. |
+| **Pruebas QA Aisladas** | `tests/test_qa_offline.py` | Toda prueba usa `tempfile.TemporaryDirectory()` y parchea los singletons para jamás contaminar `RAG/notebooks_db/` ni `logs/audit_forensic.jsonl`. |

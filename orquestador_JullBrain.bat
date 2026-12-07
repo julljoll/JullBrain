@@ -53,7 +53,7 @@ echo %COLOR_H1%  ===============================================================
 echo %COLOR_TXT%   JullBrain ^& UMIF v1.0.0 - Pipeline Forense Legal-RAG [IBM Docling Auto GPU/CPU + IBM OpenRAG]%COLOR_RESET%
 echo %COLOR_CYAN%   Entorno Local Auto GPU/CPU ^| Boveda IA en .\RAG\modelos_ia ^| Workspace en http://127.0.0.1:8080/ui%COLOR_RESET%
 echo %COLOR_TXT%   Controles de conversion en vivo: [P] Pausar ^| [R] Reanudar ^| [C] Cancelar y guardar progreso%COLOR_RESET%
-echo %COLOR_CYAN%   Modos rapidos: --solo-texto [PDF Texto sin OCR] ^| --solo-ocr [Imagenes/Escaneados] ^| --marcar-corruptos%COLOR_RESET%
+echo %COLOR_CYAN%   Modos rapidos: --analizar-expediente ^| --solo-texto ^| --solo-ocr ^| --marcar-corruptos ^| --web%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
 
 :: ── FASE 3: Detección y Autoconfiguración Adaptativa de Hardware (jullbrain/runtime/configuracion_hardware.py) ──
@@ -117,6 +117,8 @@ if not exist "RAG\modelos_ia\torch" mkdir "RAG\modelos_ia\torch"
 if not exist "RAG\modelos_ia\ollama" mkdir "RAG\modelos_ia\ollama"
 if not exist "RAG\notebooks_db" mkdir "RAG\notebooks_db"
 if not exist "RAG\lightrag_db" mkdir "RAG\lightrag_db"
+if not exist "RAG\dictamenes_preliminares" mkdir "RAG\dictamenes_preliminares"
+if not exist "RAG\modelos_ia\easyocr" mkdir "RAG\modelos_ia\easyocr"
 if not exist "logs" mkdir "logs"
 
 :: Localizar el interprete Python compatible [3.12 prioritario para ruedas binarias Docling/NumPy, fallback 3.14]

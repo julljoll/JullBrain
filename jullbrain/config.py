@@ -36,6 +36,7 @@ TORCH_CACHE_DIR = MODELS_VAULT_DIR / "torch"
 OLLAMA_MODELS_DIR = MODELS_VAULT_DIR / "ollama"
 NOTEBOOKS_DB_DIR = RAG_DIR / "notebooks_db"
 LIGHTRAG_DB_DIR = RAG_DIR / "lightrag_db"
+DICTAMENES_DIR = RAG_DIR / "dictamenes_preliminares"
 
 LOGS_DIR = BASE_DIR / "logs"
 AUDIT_LOG_FILE = LOGS_DIR / "audit_forensic.jsonl"
@@ -159,6 +160,7 @@ def ensure_rag_directories() -> None:
         OLLAMA_MODELS_DIR,
         NOTEBOOKS_DB_DIR,
         LIGHTRAG_DB_DIR,
+        DICTAMENES_DIR,
         LOGS_DIR,
         CACHE_DIR,
     ):

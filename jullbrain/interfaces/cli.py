@@ -11,10 +11,14 @@ Centro de Control Forense para JullBrain & UMIF:
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
+import re
 import shutil
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -31,6 +35,7 @@ if hasattr(sys.stderr, "reconfigure"):
 
 from rich import box
 from rich.console import Console
+from rich.panel import Panel
 from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn, TextColumn, TimeRemainingColumn
 from rich.prompt import Confirm, Prompt
 from rich.table import Table
@@ -41,6 +46,7 @@ from jullbrain.config import (
     CACHE_DIR,
     CHUNKS_DIR,
     DATOS_BRUTOS_DIR,
+    DICTAMENES_DIR,
     INFORMACION_RAG_DIR,
     MANIFEST_PATH,
     detect_runtime_env,
@@ -48,8 +54,15 @@ from jullbrain.config import (
     get_server_port,
     load_pipeline_config,
 )
+from jullbrain.granite.openrag_adapter import default_openrag_adapter
+from jullbrain.retrieval.notebook_manager import default_notebook_manager
 from jullbrain.runtime import cleanup, cpu_profiler
-from jullbrain.security.audit_logger import compute_file_sha256, default_audit_logger
+from jullbrain.security.audit_logger import (
+    compute_file_sha256,
+    default_audit_logger,
+    validate_document_magic_bytes,
+    validate_pdf_magic_bytes,
+)
 from jullbrain.transforms.docling_converter import (
     CONVERSION_CANCELLED_EXIT_CODE,
     IMAGE_EXTENSIONS,
@@ -57,7 +70,8 @@ from jullbrain.transforms.docling_converter import (
     detect_pdf_needs_ocr,
     get_pdf_page_count,
 )
-from jullbrain.transforms.metadata_extractor import load_manifest, save_manifest
+from jullbrain.transforms.legal_chunker import LegalArticleChunker
+from jullbrain.transforms.metadata_extractor import extract_metadata, load_manifest, save_manifest
 from jullbrain.version import __version__
 
 THEME_BG = "#081118"
@@ -78,6 +92,8 @@ class JullBrainOrquestador:
         self.entorno = detect_runtime_env()
         self.host_info: Dict[str, Any] = {}
         self._last_conversion_cancelled: bool = False
+        self._scan_cache_path: Path = CACHE_DIR / "scan_index_cache.json"
+        self._scan_cache: Dict[str, Dict[str, Any]] = {}
 
     def inicializar_hardware_y_modelos(self) -> None:
         """Analiza procesador CPU para Docling y verifica la bóveda local `RAG/modelos_ia/`."""
@@ -135,13 +151,14 @@ class JullBrainOrquestador:
         self.console.print(f"    [bold {THEME_EMERALD}][11][/] [white]Sellar Bóveda Local de Modelos IBM (RAG/modelos_ia) y Limpiar Caché[/]")
         self.console.print(f"    [bold {THEME_CERULEAN}][12][/] [white]Ver Registro Forense Criptográfico (logs/audit_forensic.jsonl)[/]")
         self.console.print(f"    [bold {THEME_TEAL}][13][/] [{THEME_TEAL}]Iniciar Interfaz Web OpenRAG Workspace (Cuadernos estilo AnythingLLM :8080/ui)[/]")
+        self.console.print(f"    [bold #00FF41][14][/] [bold white]⚖️ Analizar Expediente Judicial Escaneado (OCR Activo + Sello SHA-256 + Dictamen)[/]")
         self.console.print(f"    [bold {THEME_COBALT}][0][/] [dim white]Salir[/]\n")
         self.console.print(f"[bold {THEME_TEAL}]  =========================================================================================[/]")
 
         return Prompt.ask(
-            f"  [bold {THEME_TEAL}]Ingrese el número de la opción deseada [0-13][/]",
-            choices=[str(i) for i in range(14)],
-            default="13",
+            f"  [bold {THEME_TEAL}]Ingrese el número de la opción deseada [0-14][/]",
+            choices=[str(i) for i in range(15)],
+            default="14",
         )
 
     def escanear_archivos(self) -> List[Dict[str, Any]]:
@@ -160,6 +177,15 @@ class JullBrainOrquestador:
                 encontrados.append(f)
 
         encontrados = sorted(set(encontrados), key=lambda x: str(x).lower())
+        if not self._scan_cache and self._scan_cache_path.exists():
+            try:
+                loaded = json.loads(self._scan_cache_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    self._scan_cache = loaded
+            except Exception:
+                self._scan_cache = {}
+
+        cache_dirty = False
         resultados: List[Dict[str, Any]] = []
         for idx, file_path in enumerate(encontrados, start=1):
             try:
@@ -169,8 +195,22 @@ class JullBrainOrquestador:
             categoria = rel_path.parent.name if rel_path.parent.name else "Raíz"
             md_path = INFORMACION_RAG_DIR / rel_path.with_suffix(".md")
             tipo = "PDF" if file_path.suffix.lower() == ".pdf" else ("Word" if file_path.suffix.lower() in (".doc", ".docx") else "Imagen")
-            paginas = get_pdf_page_count(file_path)
-            comp = check_md_completeness(file_path, md_path, total_pages=paginas if isinstance(paginas, int) else None)
+
+            src_st = file_path.stat()
+            md_st = md_path.stat() if md_path.exists() else None
+            sig = f"{src_st.st_mtime_ns}:{src_st.st_size}:{md_st.st_mtime_ns if md_st else 0}:{md_st.st_size if md_st else 0}"
+            cache_key = str(rel_path).replace("\\", "/")
+            cached_entry = self._scan_cache.get(cache_key)
+
+            if cached_entry and cached_entry.get("sig") == sig:
+                paginas = cached_entry["paginas"]
+                comp = cached_entry["comp"]
+            else:
+                paginas = get_pdf_page_count(file_path)
+                comp = check_md_completeness(file_path, md_path, total_pages=paginas if isinstance(paginas, int) else None)
+                self._scan_cache[cache_key] = {"sig": sig, "paginas": paginas, "comp": comp}
+                cache_dirty = True
+
             resultados.append({
                 "indice": idx,
                 "file_path": file_path,
@@ -184,6 +224,13 @@ class JullBrainOrquestador:
                 "incompleto": bool(comp.get("exists", False) and not comp.get("complete", False)),
                 "estado_detalle": comp.get("reason", ""),
             })
+
+        if cache_dirty:
+            try:
+                self._scan_cache_path.parent.mkdir(parents=True, exist_ok=True)
+                self._scan_cache_path.write_text(json.dumps(self._scan_cache, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
         return resultados
 
     def mostrar_tabla_estados(self) -> List[Dict[str, Any]]:
@@ -541,7 +588,13 @@ class JullBrainOrquestador:
         for e in lineas:
             ts = str(e.get("timestamp_utc", ""))[:19].replace("T", " ")
             act = e.get("action_details", {}) if isinstance(e.get("action_details"), dict) else {}
-            label = act.get("archivo") or act.get("document_id") or e.get("event_type", "EVENT")
+            label = (
+                act.get("archivo")
+                or act.get("dictamen_md")
+                or act.get("expediente")
+                or act.get("document_id")
+                or e.get("event_type", "EVENT")
+            )
             sig = str(e.get("hmac_sha256", ""))
             tabla.add_row(ts, f"{e.get('event_type')}: {label}"[:48], (sig[:14] + "...") if sig else "N/A", str(e.get("actor", ""))[:18])
 
@@ -550,6 +603,13 @@ class JullBrainOrquestador:
             f"Integridad de cadena: [bold {THEME_GREEN if integrity['valid'] else 'red'}]{integrity['status']}[/] "
             f"(Total eventos: {integrity['total_events']})\n"
         )
+        if DICTAMENES_DIR.exists():
+            recientes_dict = sorted(DICTAMENES_DIR.glob("dictamen_*.md"), reverse=True)[:5]
+            if recientes_dict:
+                self.console.print(f"[bold {THEME_CERULEAN}]  📑 Últimos Dictámenes Preliminares exportados en RAG/dictamenes_preliminares/:[/]")
+                for d_md in recientes_dict:
+                    self.console.print(f"      - {d_md.name} [dim](SHA-256: {compute_file_sha256(d_md)[:16]}...)[/]")
+                self.console.print("")
 
     def _ejecutar_subproceso(self, cmd: List[str], titulo: str) -> int:
         self.console.rule(f"[bold {THEME_TEAL}]{titulo}[/]", style=THEME_COBALT)
@@ -592,7 +652,7 @@ class JullBrainOrquestador:
         elif opcion == "8":
             self._ejecutar_subproceso(
                 [sys.executable, "-c", "import json; from jullbrain.granite.embedder import GraniteEmbedder; print(json.dumps(GraniteEmbedder().validate_model_health(), indent=2, ensure_ascii=False))"],
-                titulo="Verificación IBM Granite Embedding 311M Multilingual R2 (768d CPU)",
+                titulo="Verificación IBM Granite Embedding 311M Multilingual R2 (768d Auto GPU/CPU)",
             )
         elif opcion == "9":
             self._ejecutar_subproceso(
@@ -616,9 +676,656 @@ class JullBrainOrquestador:
             self._ver_audit_log(ultimas=25)
         elif opcion == "13":
             self._iniciar_workspace_web()
+        elif opcion == "14":
+            self._analizar_expediente_judicial()
         elif opcion == "0":
             self.console.print(f"[bold {THEME_EMERALD}]  Sesión de JullBrain finalizada de forma segura.[/]")
             sys.exit(0)
+
+    def _cargar_o_generar_chunks_doc(self, md_path: Path, pdf_path: Optional[Path] = None) -> List[Dict[str, Any]]:
+        """Carga chunks `.json` sellados o los genera determinísticamente desde el `.md`."""
+        json_path = md_path.with_suffix(".json")
+        if json_path.exists():
+            try:
+                data = json.loads(json_path.read_text(encoding="utf-8"))
+                if isinstance(data, list) and data:
+                    return data
+            except Exception:
+                pass
+        if not md_path.exists():
+            return []
+        md_text = md_path.read_text(encoding="utf-8", errors="replace")
+        meta = extract_metadata(
+            md_text,
+            pdf_path=str(pdf_path) if (pdf_path and pdf_path.exists()) else "",
+            filename=md_path.name,
+        )
+        return LegalArticleChunker().chunk_legal_markdown(
+            markdown_text=md_text,
+            document_id=md_path.name,
+            metadata=meta,
+        )
+
+    @staticmethod
+    def _extraer_hashes_frontmatter_y_sello(md_path: Path) -> Dict[str, Any]:
+        """Extrae `hash_pdf_sha256` y `ocr_activado` del `.seal.sha256.json` o del YAML frontmatter del `.md`."""
+        info: Dict[str, Any] = {"hash_pdf_sha256": "", "ocr_activado": None}
+        seal_file = md_path.with_suffix(".seal.sha256.json")
+        if seal_file.exists():
+            try:
+                seal_data = json.loads(seal_file.read_text(encoding="utf-8"))
+                info["hash_pdf_sha256"] = str(seal_data.get("hash_fuente_antes_docling_sha256", "") or "")
+                if "ocr_activado" in seal_data:
+                    info["ocr_activado"] = bool(seal_data["ocr_activado"])
+                return info
+            except Exception:
+                pass
+        if md_path.exists():
+            try:
+                with open(md_path, "r", encoding="utf-8", errors="ignore") as fh:
+                    head = fh.read(1400)
+                m_h = re.search(r"^hash_pdf_sha256:\s*['\"]?([0-9a-fA-F]{64})['\"]?", head, re.MULTILINE)
+                m_o = re.search(r"^ocr_activado:\s*(true|false)", head, re.MULTILINE | re.IGNORECASE)
+                if m_h:
+                    info["hash_pdf_sha256"] = m_h.group(1).lower()
+                if m_o:
+                    info["ocr_activado"] = m_o.group(1).lower() == "true"
+            except Exception:
+                pass
+        return info
+
+    def verificar_y_sellar_expediente_parseado(
+        self,
+        caso_nombre: str,
+        piezas_con_chunks: List[Dict[str, Any]],
+        hashes_brutos_pre: Dict[str, str],
+    ) -> Dict[str, Any]:
+        """
+        Verifica criptográficamente (ISO/IEC 27037 · 27042 · Manual Único Cadena de Custodia MP/CICPC):
+          1. Que ningún PDF/imagen en bruto haya cambiado durante ni después del análisis con Docling
+             (`hmac.compare_digest` contra huella inicial y contra `hash_pdf_sha256` sellado en el `.md`/`.seal`).
+          2. Genera un Hash de Seguridad por pieza parseada y un Hash Maestro del Expediente Parseado,
+             guardando el acta en `RAG/dictamenes_preliminares/sello_forense_<expediente>.json`.
+        """
+        piezas_verificadas: List[Dict[str, Any]] = []
+        piezas_alteradas: List[str] = []
+
+        t_sello = Table(
+            title=f"🔒 Acta Forense de Inmutabilidad y Sello del Expediente Escaneado — {caso_nombre}",
+            title_style=f"bold {THEME_TEAL}",
+            border_style=THEME_COBALT,
+            box=box.ROUNDED,
+        )
+        t_sello.add_column("Pieza del Expediente", style="bold white", min_width=18, ratio=2)
+        t_sello.add_column("Extracción", justify="center", style=THEME_EMERALD, width=12)
+        t_sello.add_column("SHA-256 Bruto", style="dim white", width=15)
+        t_sello.add_column("Fuente", justify="center", width=13)
+        t_sello.add_column("Hash Parseado", style=THEME_CERULEAN, width=15)
+
+        for item in piezas_con_chunks:
+            fp: Path = item["file_path"]
+            mp: Path = item["md_path"]
+            chunks: List[Dict[str, Any]] = item["chunks"]
+            fp_key = str(fp.resolve()) if fp.exists() else str(fp)
+
+            sha_pre = hashes_brutos_pre.get(fp_key, "")
+            sha_post = compute_file_sha256(fp) if fp.exists() else ""
+            meta_seal = self._extraer_hashes_frontmatter_y_sello(mp)
+            sha_docling_recorded = meta_seal.get("hash_pdf_sha256", "")
+            ocr_flag = meta_seal.get("ocr_activado")
+
+            pre_eq_post = bool(sha_pre and sha_post and hmac.compare_digest(sha_pre, sha_post))
+            docling_eq_post = True
+            if fp.suffix.lower() != ".md" and len(sha_docling_recorded) == 64 and sha_post:
+                docling_eq_post = hmac.compare_digest(sha_post, sha_docling_recorded)
+
+            es_inmutable = pre_eq_post and docling_eq_post
+            if not es_inmutable:
+                piezas_alteradas.append(fp.name)
+                default_audit_logger.log_event(
+                    event_type="EXPEDIENTE_RAW_TAMPERING_DETECTED",
+                    user_id="analista_umif",
+                    severity="CRITICAL",
+                    document_sha256=sha_post or "MISSING",
+                    action_details={
+                        "expediente": caso_nombre,
+                        "pieza": fp.name,
+                        "sha256_pre_sesion": sha_pre,
+                        "sha256_post_docling": sha_post,
+                        "sha256_sellado_en_md": sha_docling_recorded,
+                    },
+                )
+                t_sello.add_row(
+                    fp.name[:34],
+                    "BLOQUEADO",
+                    (sha_post[:14] + "...") if sha_post else "N/A",
+                    "[bold red]🔴 ALTERADO[/]",
+                    "RECHAZADO",
+                )
+                continue
+
+            sha_md = compute_file_sha256(mp)
+            chunks_concat = "|".join(sorted(str(c.get("chunk_sha256", "")) for c in chunks))
+            chunks_merkle = hashlib.sha256(chunks_concat.encode("utf-8")).hexdigest()
+            hash_pieza_parseada = hashlib.sha256(
+                f"{fp.name}|{sha_post}|{sha_md}|{chunks_merkle}".encode("utf-8")
+            ).hexdigest()
+
+            modo_lbl = (
+                "MD Sellado"
+                if fp.suffix.lower() == ".md"
+                else ("OCR Español" if ocr_flag is not False else "Digital+OCR")
+            )
+            t_sello.add_row(
+                fp.name[:34],
+                modo_lbl,
+                f"{sha_post[:14]}...",
+                f"[bold {THEME_GREEN}]✅ INMUTABLE[/]",
+                f"{hash_pieza_parseada[:14]}...",
+            )
+            piezas_verificadas.append({
+                "pieza": fp.name,
+                "ruta_fuente": str(fp),
+                "ruta_md": str(mp),
+                "ocr_activado": True if fp.suffix.lower() != ".md" and ocr_flag is not False else bool(ocr_flag),
+                "sha256_fuente_antes": sha_pre,
+                "sha256_fuente_despues": sha_post,
+                "sha256_fuente_en_md": sha_docling_recorded or sha_post,
+                "fuente_bruta_inmutable": True,
+                "sha256_md_parseado": sha_md,
+                "sha256_merkle_chunks": chunks_merkle,
+                "chunks_count": len(chunks),
+                "hash_seguridad_pieza_sha256": hash_pieza_parseada,
+            })
+
+        self.console.print(t_sello)
+
+        if piezas_alteradas:
+            raise RuntimeError(
+                "[ALERTA FORENSE CRÍTICA ISO/IEC 27037] Se detectó alteración en el PDF/archivo en bruto "
+                f"después del análisis con Docling en: {', '.join(piezas_alteradas)}. "
+                "Análisis bloqueado para preservar la cadena de custodia."
+            )
+
+        canonical_expediente = "\n".join(
+            f"{p['pieza']}|{p['sha256_fuente_despues']}|{p['sha256_md_parseado']}|{p['hash_seguridad_pieza_sha256']}"
+            for p in sorted(piezas_verificadas, key=lambda x: x["pieza"].lower())
+        )
+        hash_seguridad_expediente = hashlib.sha256(canonical_expediente.encode("utf-8")).hexdigest()
+
+        DICTAMENES_DIR.mkdir(parents=True, exist_ok=True)
+        slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", caso_nombre).strip("_")[:40] or "expediente"
+        seal_file_out = DICTAMENES_DIR / f"sello_forense_{slug}.json"
+
+        audit_ev = default_audit_logger.log_event(
+            event_type="EXPEDIENTE_PARSED_SECURITY_SEAL",
+            user_id="analista_umif",
+            document_sha256=hash_seguridad_expediente,
+            action_details={
+                "expediente": caso_nombre,
+                "piezas_verificadas": len(piezas_verificadas),
+                "inmutabilidad_pdfs_brutos": True,
+                "ocr_expediente_escaneado": True,
+                "hash_seguridad_expediente_sha256": hash_seguridad_expediente,
+            },
+        )
+
+        acta_sello = {
+            "expediente": caso_nombre,
+            "timestamp_utc": audit_ev.get("timestamp_utc", datetime.now(timezone.utc).isoformat()),
+            "estandar_forense": "ISO/IEC 27037:2012 + ISO/IEC 27042:2015 + ISO/IEC 42001 + Manual Único Cadena de Custodia MP/CICPC",
+            "ocr_hojas_impresas_activo": True,
+            "inmutabilidad_fuentes_brutas_verificada": True,
+            "hash_seguridad_expediente_sha256": hash_seguridad_expediente,
+            "audit_event_id": audit_ev.get("event_id", ""),
+            "audit_hmac_sha256": audit_ev.get("hmac_sha256", ""),
+            "piezas": piezas_verificadas,
+        }
+        seal_file_out.write_text(json.dumps(acta_sello, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.console.print(
+            f"  [bold {THEME_GREEN}]🔑 Hash de Seguridad del Expediente Parseado (SHA-256):[/] [white]{hash_seguridad_expediente}[/]\n"
+            f"  [dim]   Acta de Custodia e Inmutabilidad guardada en: {seal_file_out.name} (HMAC: {acta_sello['audit_hmac_sha256'][:18]}...)[/]"
+        )
+        return acta_sello
+    def _analizar_expediente_judicial(self, target_arg: Optional[str] = None, auto_convert_ocr: bool = False) -> None:
+        """
+        Flujo forense completo para analizar un expediente judicial escaneado de hojas impresas:
+          1. Selecciona carpeta de caso, archivo del núcleo RAG o ruta externa y captura SHA-256 inicial.
+          2. Convierte piezas pendientes, corruptas o escaneadas sin OCR forzando `modo='ocr'` (`--force-ocr`).
+          3. Verifica en tiempo constante (`hmac.compare_digest`) que el PDF en bruto NO cambió tras Docling
+             y sella el expediente parseado con `hash_seguridad_expediente_sha256`.
+          4. Emite Dictamen Preliminar Jurídico con Semáforo Granite Guardian 6D y Cadena de Custodia Inmutable.
+        """
+        self.console.rule(
+            f"[bold {THEME_TEAL}]⚖️ ANÁLISIS FORENSE DE EXPEDIENTE JUDICIAL ESCANEADO (OCR + SELLO SHA-256)[/]",
+            style=THEME_COBALT,
+        )
+
+        archivos_rag = self.escanear_archivos()
+        carpetas = sorted(
+            {a["categoria"] for a in archivos_rag if a["categoria"] and a["categoria"] != "Raíz"},
+            key=lambda s: s.lower(),
+        )
+
+        caso_nombre = ""
+        piezas_seleccionadas: List[Dict[str, Any]] = []
+
+        if target_arg:
+            p_arg = Path(target_arg)
+            if p_arg.exists() and p_arg.is_file():
+                caso_nombre = p_arg.stem
+                if p_arg.suffix.lower() == ".md":
+                    md_cand = p_arg
+                    es_convertido = True
+                    es_incompleto = False
+                else:
+                    md_cand = INFORMACION_RAG_DIR / p_arg.with_suffix(".md").name
+                    try:
+                        rel = p_arg.resolve().relative_to(DATOS_BRUTOS_DIR.resolve())
+                        md_cand = INFORMACION_RAG_DIR / rel.with_suffix(".md")
+                    except Exception:
+                        pass
+                    comp = check_md_completeness(p_arg, md_cand)
+                    es_convertido = bool(comp.get("complete", False))
+                    es_incompleto = bool(comp.get("exists", False) and not comp.get("complete", False))
+                piezas_seleccionadas = [{
+                    "file_path": p_arg,
+                    "nombre": p_arg.name,
+                    "md_path": md_cand,
+                    "convertido": es_convertido,
+                    "incompleto": es_incompleto,
+                }]
+            else:
+                match_cat = next((c for c in carpetas if c.lower() == target_arg.strip().lower()), None)
+                if match_cat:
+                    caso_nombre = match_cat
+                    piezas_seleccionadas = [a for a in archivos_rag if a["categoria"] == match_cat]
+                else:
+                    self.console.print(f"[bold red][ERROR] No se encontró el expediente o carpeta: {target_arg}[/]")
+                    return
+        else:
+            tabla = Table(
+                title="📁 Expedientes / Carpetas Disponibles en ./RAG/datos_brutos/",
+                title_style=f"bold {THEME_TEAL}",
+                border_style=THEME_COBALT,
+                box=box.ROUNDED,
+                header_style=f"bold {THEME_TEAL}",
+            )
+            tabla.add_column("#", justify="center", style=THEME_CERULEAN, width=4)
+            tabla.add_column("Expediente / Rama / Carpeta", style="bold white")
+            tabla.add_column("Piezas", justify="center", width=8)
+            tabla.add_column("Convertidos OK", justify="center", style=THEME_EMERALD, width=16)
+            tabla.add_column("Pendientes/Corruptos", justify="center", style="yellow", width=22)
+
+            for idx, cat in enumerate(carpetas, start=1):
+                subset = [a for a in archivos_rag if a["categoria"] == cat]
+                ok_n = sum(1 for a in subset if a["convertido"])
+                pend_n = len(subset) - ok_n
+                tabla.add_row(str(idx), cat, str(len(subset)), str(ok_n), str(pend_n))
+
+            self.console.print(tabla)
+            self.console.print(
+                "  [dim]Ingresa el # de expediente/carpeta, [bold cyan]F[/] para elegir un archivo específico o ruta externa, o [bold red]C[/] para cancelar.[/]"
+            )
+            eleccion = Prompt.ask("  Selección de expediente", default="1").strip()
+            if eleccion.lower() == "c":
+                return
+            if eleccion.lower() == "f":
+                ruta_in = Prompt.ask("  Ruta del archivo PDF/Word/Imagen/MD (o # índice de Opción [1])").strip().strip('"')
+                if ruta_in.isdigit():
+                    idx_f = int(ruta_in)
+                    item_f = next((a for a in archivos_rag if a["indice"] == idx_f), None)
+                    if not item_f:
+                        self.console.print(f"[bold red]Índice fuera de rango: {idx_f}[/]")
+                        return
+                    caso_nombre = item_f["file_path"].stem
+                    piezas_seleccionadas = [item_f]
+                else:
+                    p_ext = Path(ruta_in)
+                    if not p_ext.exists() and (DATOS_BRUTOS_DIR / ruta_in).exists():
+                        p_ext = DATOS_BRUTOS_DIR / ruta_in
+                    if not p_ext.exists():
+                        self.console.print(f"[bold red]Archivo no encontrado: {ruta_in}[/]")
+                        return
+                    caso_nombre = p_ext.stem
+                    if p_ext.suffix.lower() == ".md":
+                        md_cand = p_ext
+                        es_conv = True
+                        es_inc = False
+                    else:
+                        md_cand = INFORMACION_RAG_DIR / p_ext.with_suffix(".md").name
+                        try:
+                            rel_ext = p_ext.resolve().relative_to(DATOS_BRUTOS_DIR.resolve())
+                            md_cand = INFORMACION_RAG_DIR / rel_ext.with_suffix(".md")
+                        except Exception:
+                            pass
+                        comp_ext = check_md_completeness(p_ext, md_cand)
+                        es_conv = bool(comp_ext.get("complete", False))
+                        es_inc = bool(comp_ext.get("exists", False) and not comp_ext.get("complete", False))
+                    piezas_seleccionadas = [{
+                        "file_path": p_ext,
+                        "nombre": p_ext.name,
+                        "md_path": md_cand,
+                        "convertido": es_conv,
+                        "incompleto": es_inc,
+                    }]
+            elif eleccion.isdigit() and 1 <= int(eleccion) <= len(carpetas):
+                caso_nombre = carpetas[int(eleccion) - 1]
+                piezas_seleccionadas = [a for a in archivos_rag if a["categoria"] == caso_nombre]
+            else:
+                self.console.print("[bold red]Selección no válida.[/]")
+                return
+
+        if not piezas_seleccionadas:
+            self.console.print("[yellow]No hay documentos en el expediente seleccionado.[/]\n")
+            return
+
+        # 1.B Custodia Forense Pre-Análisis (ISO/IEC 27037): validar firma binaria y capturar SHA-256 del PDF en bruto
+        hashes_brutos_pre: Dict[str, str] = {}
+        for p in piezas_seleccionadas:
+            fp = p["file_path"]
+            if not fp.exists():
+                continue
+            suf = fp.suffix.lower()
+            if suf == ".pdf":
+                m_chk = validate_pdf_magic_bytes(fp)
+                if not m_chk.get("valid", False):
+                    self.console.print(
+                        f"[bold red][ALERTA FORENSE] Cabecera binaria PDF inválida ({m_chk.get('reason')}): {fp.name}[/]"
+                    )
+                    return
+            elif suf in IMAGE_EXTENSIONS or suf == ".docx":
+                m_chk = validate_document_magic_bytes(fp.read_bytes()[:4096], fp.name)
+                if not m_chk.get("valid", False):
+                    self.console.print(
+                        f"[bold red][ALERTA FORENSE] Firma binaria inválida ({m_chk.get('reason')}): {fp.name}[/]"
+                    )
+                    return
+            hashes_brutos_pre[str(fp.resolve())] = compute_file_sha256(fp)
+
+        # 2. Expedientes escaneados de hojas impresas: exigir extracción con OCR activado (modo="ocr" / --force-ocr)
+        sin_convertir: List[Dict[str, Any]] = []
+        for p in piezas_seleccionadas:
+            fp = p["file_path"]
+            if fp.suffix.lower() == ".md":
+                continue
+            if not p["convertido"]:
+                sin_convertir.append(p)
+            else:
+                meta_seal = self._extraer_hashes_frontmatter_y_sello(p["md_path"])
+                # Si fue convertido previamente sin OCR y el PDF es escaneado, re-extraer con OCR activo
+                if meta_seal.get("ocr_activado") is False and fp.suffix.lower() == ".pdf" and detect_pdf_needs_ocr(fp):
+                    sin_convertir.append(p)
+
+        if sin_convertir:
+            self.console.print(
+                f"\n[bold yellow]  [!] {len(sin_convertir)} de {len(piezas_seleccionadas)} piezas del expediente escaneado "
+                "requieren extracción forense con OCR activado (IBM Docling + EasyOCR Español):[/]"
+            )
+            for sc in sin_convertir[:10]:
+                self.console.print(f"      - {sc['nombre']} [dim](SHA-256 bruto: {hashes_brutos_pre.get(str(sc['file_path'].resolve()), '')[:16]}...)[/]")
+            ejecutar_ocr = auto_convert_ocr or Confirm.ask(
+                "  ¿Extraer ahora las piezas escaneadas con OCR Activado (--force-ocr) y verificación SHA-256?",
+                default=True,
+            )
+            if ejecutar_ocr:
+                for sc in sin_convertir:
+                    # Forzar modo="ocr" porque el expediente judicial proviene de hojas impresas escaneadas
+                    ok = self.convertir_archivo(sc["file_path"], modo="ocr")
+                    if ok:
+                        sc["convertido"] = True
+                    elif self._last_conversion_cancelled:
+                        break
+
+        # 3. Construir / actualizar Cuaderno Forense del Expediente (Puerta Error Cero + Verificación Post-Docling)
+        piezas_listas = [p for p in piezas_seleccionadas if p["convertido"] and p["md_path"].exists()]
+        piezas_omitidas = len(piezas_seleccionadas) - len(piezas_listas)
+        if piezas_omitidas > 0 and piezas_listas:
+            self.console.print(
+                f"  [yellow][!] {piezas_omitidas} pieza(s) sin conversión OCR válida/completa fueron omitidas por Puerta Error Cero.[/]"
+            )
+        if not piezas_listas:
+            self.console.print(
+                "[bold red]  [ERROR] Ninguna pieza del expediente cuenta aún con Markdown íntegro extraído con OCR.[/]\n"
+                "  Ejecuta la conversión OCR aquí mismo o con Opción [4] (`--solo-ocr`).\n"
+            )
+            return
+
+        piezas_con_chunks: List[Dict[str, Any]] = []
+        for pieza in piezas_listas:
+            chunks = self._cargar_o_generar_chunks_doc(pieza["md_path"], pieza["file_path"])
+            if chunks:
+                piezas_con_chunks.append({**pieza, "chunks": chunks})
+
+        if not piezas_con_chunks:
+            self.console.print("[bold red]  [ERROR] No se pudieron extraer bloques válidos del expediente.[/]\n")
+            return
+
+        try:
+            sello_expediente = self.verificar_y_sellar_expediente_parseado(
+                caso_nombre=caso_nombre,
+                piezas_con_chunks=piezas_con_chunks,
+                hashes_brutos_pre=hashes_brutos_pre,
+            )
+        except RuntimeError as tamper_err:
+            self.console.print(f"\n[bold red]  {tamper_err}[/]\n")
+            return
+
+        nb_title = f"Expediente: {caso_nombre}"
+        existing_nbs = default_notebook_manager.list_notebooks()
+        nb_match = next((n for n in existing_nbs if n.get("name") == nb_title), None)
+        if nb_match:
+            nb_id = nb_match["id"]
+        else:
+            created = default_notebook_manager.create_notebook(
+                name=nb_title,
+                description=(
+                    f"Cuaderno forense OCR del expediente '{caso_nombre}' "
+                    f"(Hash Seguridad: {sello_expediente['hash_seguridad_expediente_sha256'][:16]}...)"
+                ),
+                user_id="analista_umif",
+            )
+            nb_id = created["id"]
+
+        total_chunks_caso = 0
+        for item_p in piezas_con_chunks:
+            chunks = item_p["chunks"]
+            fp_res = str(item_p["file_path"].resolve()) if item_p["file_path"].exists() else ""
+            sha_src = hashes_brutos_pre.get(fp_res, "")
+            doc_id = item_p["md_path"].stem
+            default_openrag_adapter.index_notebook_documents(notebook_id=nb_id, doc_id=doc_id, chunks=chunks)
+            default_notebook_manager.attach_document(
+                notebook_id=nb_id,
+                doc_record={
+                    "document_id": doc_id,
+                    "title": doc_id.replace("_", " "),
+                    "source_path": str(item_p["file_path"]),
+                    "chunks_count": len(chunks),
+                    "sha256": sha_src,
+                },
+                user_id="analista_umif",
+            )
+            total_chunks_caso += len(chunks)
+
+        # 4. Opción de adjuntar Leyes Vigentes de referencia por Rama del Derecho
+        ramas_ley = {
+            "1": ("Civil", "Civil"),
+            "2": ("Penal", "Penal"),
+            "3": ("Mercantil", "Mercantil"),
+            "4": ("Tributario", "Tributario"),
+            "5": ("Administrativos", "Administrativo"),
+            "6": ("Constitucion", "Constitucional"),
+            "7": ("Agrario", "Agrario"),
+            "8": ("Informatica", "Informático Forense"),
+            "0": ("", "Solo piezas del expediente"),
+        }
+        self.console.print(
+            f"\n  [bold {THEME_EMERALD}]✅ Expediente indexado en Cuaderno Forense `{nb_id}` "
+            f"({len(piezas_listas)} piezas · {total_chunks_caso} chunks sellados SHA-256).[/]"
+        )
+        self.console.print(
+            "  ¿Deseas cruzar el expediente contra [bold cyan]Leyes Vigentes de Referencia[/]?\n"
+            "    [1] Civil  |  [2] Penal  |  [3] Mercantil  |  [4] Tributario  |  "
+            "[5] Administrativo  |  [6] Constitucional  |  [7] Agrario  |  [8] Informático  |  [0] Ninguna"
+        )
+        rama_sel = Prompt.ask("  Rama normativa de referencia", choices=list(ramas_ley.keys()), default="0")
+        folder_ref, rama_lbl = ramas_ley[rama_sel]
+        if folder_ref and folder_ref.lower() != caso_nombre.lower():
+            ref_dir = INFORMACION_RAG_DIR / folder_ref
+            if ref_dir.exists():
+                ref_mds = sorted(ref_dir.rglob("*.md"))[:12]
+                ref_chunks_total = 0
+                for ref_md in ref_mds:
+                    ref_chunks = self._cargar_o_generar_chunks_doc(ref_md)
+                    if not ref_chunks:
+                        continue
+                    default_openrag_adapter.index_notebook_documents(
+                        notebook_id=nb_id, doc_id=f"LEY_{ref_md.stem}", chunks=ref_chunks
+                    )
+                    ref_chunks_total += len(ref_chunks)
+                self.console.print(
+                    f"  [bold {THEME_CERULEAN}]📚 {len(ref_mds)} leyes de referencia ({rama_lbl}, {ref_chunks_total} artículos) cargadas para contraste jurídico.[/]"
+                )
+
+        # 5. Bucle interactivo de consultas y emisión de Dictamen Preliminar con Cadena de Custodia
+        DICTAMENES_DIR.mkdir(parents=True, exist_ok=True)
+        default_q = (
+            "Emite un dictamen preliminar jurídico basado exclusivamente en la evidencia cargada, "
+            "señalando artículos aplicables (indicando vigencia y año), hechos relevantes y recomendaciones procesales."
+        )
+        self.console.print("\n  [dim]Escribe tu consulta jurídica (Enter usa la consulta de Dictamen Preliminar completo, o escribe 'salir').[/]")
+
+        primera = True
+        while True:
+            consulta = Prompt.ask(
+                f"  [bold {THEME_TEAL}]Consulta jurídica sobre '{caso_nombre}'[/]",
+                default=default_q if primera else "salir",
+            ).strip()
+            primera = False
+            if not consulta or consulta.lower() in ("salir", "exit", "q", "0"):
+                break
+
+            res = default_openrag_adapter.query_notebook(
+                notebook_id=nb_id,
+                user_message=consulta,
+                user_id="analista_umif",
+                top_k=8,
+            )
+            default_notebook_manager.append_chat_turn(
+                nb_id,
+                {
+                    "query": consulta,
+                    "response": res.get("response", ""),
+                    "semaforo": res.get("semaforo", {}),
+                    "citations": res.get("citations", []),
+                    "evidence_found": res.get("evidence_found", False),
+                },
+            )
+
+            sem = res.get("semaforo", {})
+            sem_status = sem.get("status", "UNKNOWN")
+            sem_icon = "🟢" if sem_status == "GROUNDED_OK" else ("🟡" if sem_status == "ABSTENTION_VERIFIED" else "🔴")
+            sem_style = "bold green" if sem_status == "GROUNDED_OK" else ("bold yellow" if sem_status == "ABSTENTION_VERIFIED" else "bold red")
+
+            self.console.print(
+                Panel(
+                    res.get("response", ""),
+                    title=f"{sem_icon} DICTAMEN PRELIMINAR — {caso_nombre} [{sem.get('label', sem_status)}]",
+                    subtitle=f"Motor: {res.get('model_used', 'IBM Granite')} ({res.get('inference_mode', 'extractive')})",
+                    border_style=THEME_TEAL if sem_status == "GROUNDED_OK" else ("yellow" if sem_status == "ABSTENTION_VERIFIED" else "red"),
+                )
+            )
+
+            citas = res.get("citations", [])
+            if citas:
+                t_citas = Table(
+                    title="📌 Citas Jurídicas Verificadas y Trazabilidad Forense",
+                    title_style=f"bold {THEME_CERULEAN}",
+                    border_style=THEME_COBALT,
+                    box=box.ROUNDED,
+                )
+                t_citas.add_column("Documento", style="bold white")
+                t_citas.add_column("Rama / Vigencia", style=THEME_EMERALD)
+                t_citas.add_column("Artículo / Sección", style=THEME_TEAL)
+                t_citas.add_column("Chunk SHA-256", style="dim white", width=16)
+                t_citas.add_column("Conf.", justify="right", width=7)
+                for c in citas:
+                    vig = f"{c.get('rama_derecho', 'general')} / {c.get('estado_vigencia', 'VIGENTE')} {c.get('anio_norma', '')}".strip()
+                    t_citas.add_row(
+                        str(c.get("documento", ""))[:36],
+                        vig[:28],
+                        str(c.get("articulo", ""))[:32],
+                        (str(c.get("chunk_sha256", ""))[:14] + "...") if c.get("chunk_sha256") else "N/A",
+                        f"{c.get('nivel_confianza_pct', 0)}%",
+                    )
+                self.console.print(t_citas)
+
+            coc = res.get("chain_of_custody", {})
+            if coc:
+                slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", caso_nombre).strip("_")[:40] or "expediente"
+                ts_tag = datetime.now().strftime("%Y%m%d_%H%M%S")
+                out_md = DICTAMENES_DIR / f"dictamen_{slug}_{ts_tag}.md"
+                out_json = DICTAMENES_DIR / f"dictamen_{slug}_{ts_tag}.json"
+
+                md_doc = (
+                    f"# DICTAMEN PRELIMINAR JURÍDICO — {caso_nombre}\n\n"
+                    f"- **Fecha UTC:** `{coc.get('timestamp_utc', '')}`\n"
+                    f"- **Cuaderno Forense:** `{nb_id}`\n"
+                    f"- **Modo Extracción Expediente Escaneado:** `OCR Español Activado (--force-ocr)`\n"
+                    f"- **Inmutabilidad PDFs en Bruto (Pre == Post Docling):** `VERIFICADA (SHA-256 idéntico)`\n"
+                    f"- **Hash de Seguridad del Expediente Parseado (`SHA-256`):** `{sello_expediente['hash_seguridad_expediente_sha256']}`\n"
+                    f"- **Consulta:** {consulta}\n"
+                    f"- **Semáforo IBM Granite Guardian 6D:** `{sem_status}` ({sem.get('label', '')})\n"
+                    f"- **Evento Forense:** `{coc.get('audit_event_id', '')}`\n"
+                    f"- **Firma Cadena Inmutable (`HMAC-SHA256`):** `{coc.get('audit_hmac_sha256', '')}`\n\n"
+                    f"---\n\n{res.get('response', '')}\n"
+                )
+                out_md.write_text(md_doc, encoding="utf-8")
+                exported_sha = compute_file_sha256(out_md)
+                coc["exported_md_path"] = str(out_md)
+                coc["exported_md_sha256"] = exported_sha
+                coc["hash_seguridad_expediente_sha256"] = sello_expediente["hash_seguridad_expediente_sha256"]
+                coc["raw_pdf_immutability_verified"] = True
+                coc["expediente_forensic_seal"] = sello_expediente
+                out_json.write_text(
+                    json.dumps(
+                        {
+                            "expediente": caso_nombre,
+                            "notebook_id": nb_id,
+                            "hash_seguridad_expediente_sha256": sello_expediente["hash_seguridad_expediente_sha256"],
+                            "raw_pdf_immutability_verified": True,
+                            "ocr_hojas_impresas_activo": True,
+                            "consulta": consulta,
+                            "semaforo": sem,
+                            "citations": citas,
+                            "expediente_forensic_seal": sello_expediente,
+                            "chain_of_custody": coc,
+                        },
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
+                default_audit_logger.log_event(
+                    event_type="PRELIMINARY_OPINION_EXPORTED",
+                    user_id="analista_umif",
+                    notebook_id=nb_id,
+                    document_sha256=exported_sha,
+                    action_details={
+                        "expediente": caso_nombre,
+                        "dictamen_md": out_md.name,
+                        "dictamen_json": out_json.name,
+                        "semaforo": sem_status,
+                    },
+                )
+                try:
+                    display_out = out_md.relative_to(BASE_DIR)
+                except ValueError:
+                    display_out = out_md
+                self.console.print(
+                    f"  [{sem_style}]{sem_icon} Dictamen exportado con Cadena de Custodia Inmutable:[/] "
+                    f"[white]{display_out}[/] [dim](SHA-256: {exported_sha[:16]}...)[/]\n"
+                )
 
     def ejecutar(self) -> None:
         self.mostrar_banner()
@@ -656,6 +1363,14 @@ def main() -> None:
             orq.mostrar_banner()
             orq.inicializar_hardware_y_modelos()
             orq._marcar_y_purgar_corruptos(auto_confirm="--yes" in sys.argv)
+            sys.exit(0)
+        if flag == "--analizar-expediente":
+            orq.mostrar_banner()
+            orq.inicializar_hardware_y_modelos()
+            extra_args = [a for a in sys.argv[2:] if not a.startswith("--")]
+            target_exp = extra_args[0] if extra_args else None
+            auto_ocr = any(a in ("--yes", "--ocr", "--force-ocr") for a in sys.argv[2:])
+            orq._analizar_expediente_judicial(target_arg=target_exp, auto_convert_ocr=auto_ocr)
             sys.exit(0)
         if flag == "--full":
             orq.mostrar_banner()

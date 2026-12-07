@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import subprocess
 import sys
 from collections import deque
@@ -29,6 +30,7 @@ from jullbrain.config import (
     CHUNKS_DIR,
     CONFIG_PATH,
     DATOS_BRUTOS_DIR,
+    DICTAMENES_DIR,
     INFORMACION_RAG_DIR,
     MODELS_VAULT_DIR,
     detect_runtime_env,
@@ -43,8 +45,14 @@ from jullbrain.granite.openrag_adapter import default_openrag_adapter
 from jullbrain.retrieval.hybrid_indexer import default_hybrid_indexer
 from jullbrain.retrieval.notebook_manager import NotebookIntegrityError, default_notebook_manager
 from jullbrain.runtime.cpu_profiler import analizar_computadora_host
-from jullbrain.security.audit_logger import default_audit_logger, validate_pdf_magic_bytes
+from jullbrain.security.audit_logger import (
+    compute_file_sha256,
+    default_audit_logger,
+    validate_document_magic_bytes,
+    validate_pdf_magic_bytes,
+)
 from jullbrain.security.guardian_guardrail import default_guardian_guardrail
+from jullbrain.transforms.docling_converter import check_md_completeness
 from jullbrain.transforms.legal_chunker import LegalArticleChunker
 from jullbrain.transforms.legalizer import legalize
 from jullbrain.transforms.metadata_extractor import extract_metadata
@@ -64,10 +72,11 @@ pipeline_logs.append(f"[{datetime.now().strftime('%H:%M:%S')}] [OK] OpenRAG Work
 
 app = FastAPI(
     title="JullBrain Enterprise Legal Platform API (IBM OpenRAG Workspace)",
-    description="Backend API REST Zero-Trust 100% IBM (Docling CPU + Granite 3.3 + Embedding R2 + Guardian 6D + OpenRAG)",
+    description="Backend API REST Zero-Trust 100% IBM (Docling Auto GPU/CPU + Granite 3.3 + Embedding R2 + Guardian 6D + OpenRAG)",
     version=__version__,
 )
 app.state.config_path = CONFIG_PATH
+app.state.dictamenes_dir = DICTAMENES_DIR
 
 app.add_middleware(
     CORSMiddleware,
@@ -113,6 +122,19 @@ class QueryRequest(BaseModel):
     user_id: str = Field("local_user", description="ID del usuario consultante")
     top_k: int = Field(10, ge=1, le=50, description="Número de chunks candidatos a recuperar")
     redact_pii: Optional[bool] = Field(None, description="Sobrescribe redacción automática de PII venezolano")
+    vigencia_filter: Optional[str] = Field(None, description="Filtro opcional: VIGENTE_O_CASO | VIGENTE | HISTORICO | EXPEDIENTE_CASO")
+    rama_filter: Optional[str] = Field(None, description="Filtro opcional por rama jurídica")
+
+
+class ExportDictamenRequest(BaseModel):
+    notebook_id: str = Field(..., description="ID del cuaderno forense")
+    expediente_name: str = Field("Expediente_Judicial", description="Nombre del expediente o causa")
+    query: str = Field("", description="Consulta realizada")
+    response: str = Field(..., description="Texto del dictamen preliminar verificado")
+    semaforo: Dict[str, Any] = Field(default_factory=dict)
+    citations: List[Dict[str, Any]] = Field(default_factory=list)
+    chain_of_custody: Dict[str, Any] = Field(default_factory=dict)
+    user_id: str = Field("local_user")
 
 
 class ActionRequest(BaseModel):
@@ -359,15 +381,23 @@ async def upload_document(
     client_sha256: Optional[str] = Form(None),
     notebook_id: Optional[str] = Form(None),
 ):
-    """Recibe un PDF, valida firma `%PDF-`, calcula SHA-256 y lo almacena en `RAG/datos_brutos/`."""
+    """Recibe un documento (PDF, DOCX o Imagen), valida firma binaria forense, calcula SHA-256 y lo almacena en `RAG/datos_brutos/`."""
+    allowed_exts = {".pdf", ".docx", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
     safe_filename = Path(file.filename or "").name
-    if not safe_filename.lower().endswith(".pdf") or ".." in safe_filename:
-        raise HTTPException(status_code=400, detail="Solo se permiten documentos legítimos en formato PDF.")
+    ext = Path(safe_filename).suffix.lower()
+    if ext not in allowed_exts or ".." in safe_filename:
+        raise HTTPException(
+            status_code=400,
+            detail="Formato no permitido. Use PDF, DOCX o Imagen forense (.png, .jpg, .tiff, .bmp, .webp).",
+        )
 
     content = await file.read()
-    magic_check = validate_pdf_magic_bytes(content)
+    magic_check = validate_pdf_magic_bytes(content) if ext == ".pdf" else validate_document_magic_bytes(content, safe_filename)
     if not magic_check.get("valid", False):
-        raise HTTPException(status_code=400, detail="El archivo no posee una firma binaria PDF válida (%PDF-).")
+        raise HTTPException(
+            status_code=400,
+            detail=f"El archivo no posee una firma binaria válida ({magic_check.get('reason', 'INVALID_SIGNATURE')}).",
+        )
 
     clean_cat = "".join(c for c in category if c.isalnum() or c in ("-", "_", " ")).strip() or "Otras"
     target_dir = DATOS_BRUTOS_DIR / clean_cat
@@ -409,29 +439,64 @@ async def upload_document(
 
 @app.get("/api/v1/documents")
 def list_documents():
-    """Lista PDFs brutos y normativas convertidas disponibles para vincular a cuadernos."""
+    """Lista documentos brutos y normativas íntegras disponibles (filtrando corruptos por Puerta Error Cero)."""
+    allowed_raw = {".pdf", ".docx", ".doc", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
     raw_docs: List[Dict[str, Any]] = []
+    raw_by_rel_stem: Dict[str, Path] = {}
     if DATOS_BRUTOS_DIR.exists():
-        for pdf_file in sorted(DATOS_BRUTOS_DIR.rglob("*.pdf")):
-            rel = pdf_file.relative_to(DATOS_BRUTOS_DIR)
+        for src_file in sorted(DATOS_BRUTOS_DIR.rglob("*")):
+            if not src_file.is_file() or src_file.suffix.lower() not in allowed_raw or src_file.name.startswith(("_", "~")):
+                continue
+            rel = src_file.relative_to(DATOS_BRUTOS_DIR)
+            raw_by_rel_stem[str(rel.with_suffix("")).replace("\\", "/")] = src_file
             cat = rel.parent.name if rel.parent.name else "Raíz"
-            md_exists = (INFORMACION_RAG_DIR / rel.with_suffix(".md")).exists()
+            md_target = INFORMACION_RAG_DIR / rel.with_suffix(".md")
+            comp = check_md_completeness(src_file, md_target)
             raw_docs.append({
                 "category": cat,
-                "filename": pdf_file.name,
-                "size_bytes": pdf_file.stat().st_size,
-                "is_converted": md_exists,
+                "filename": src_file.name,
+                "size_bytes": src_file.stat().st_size,
+                "is_converted": bool(comp.get("complete", False)),
+                "is_corrupt": bool(comp.get("exists", False) and not comp.get("complete", False)),
             })
 
     corpus_docs: List[Dict[str, Any]] = []
+    corrupt_count = 0
     if INFORMACION_RAG_DIR.exists():
         for md_file in sorted(INFORMACION_RAG_DIR.rglob("*.md")):
             rel_md = md_file.relative_to(INFORMACION_RAG_DIR)
+            rel_stem = str(rel_md.with_suffix("")).replace("\\", "/")
+            src_match = raw_by_rel_stem.get(rel_stem)
+            if src_match is not None:
+                comp_md = check_md_completeness(src_match, md_file)
+                if not comp_md.get("complete", False):
+                    corrupt_count += 1
+                    continue
+            elif md_file.stat().st_size < 120:
+                corrupt_count += 1
+                continue
+
+            rama = ""
+            vigencia = "VIGENTE"
+            try:
+                with open(md_file, "r", encoding="utf-8", errors="ignore") as fh:
+                    head = fh.read(900)
+                m_r = re.search(r"^rama_derecho:\s*['\"]?([^'\"\r\n]+)", head, re.MULTILINE)
+                m_v = re.search(r"^estado_vigencia:\s*['\"]?([^'\"\r\n]+)", head, re.MULTILINE)
+                if m_r:
+                    rama = m_r.group(1).strip()
+                if m_v:
+                    vigencia = m_v.group(1).strip()
+            except Exception:
+                pass
+
             chunks_file = CHUNKS_DIR / rel_md.with_suffix("") / "hierarchical_chunks.json"
             corpus_docs.append({
                 "document_id": md_file.stem,
                 "title": md_file.stem.replace("_", " "),
                 "category": rel_md.parent.name if rel_md.parent.name else "Raíz",
+                "rama_derecho": rama or (rel_md.parent.name.lower() if rel_md.parent.name else "general"),
+                "estado_vigencia": vigencia,
                 "source_md_path": str(rel_md).replace("\\", "/"),
                 "has_chunks": chunks_file.exists() or md_file.with_suffix(".json").exists(),
             })
@@ -441,6 +506,7 @@ def list_documents():
         "total": len(raw_docs),
         "corpus_ready": corpus_docs,
         "total_corpus_ready": len(corpus_docs),
+        "corrupt_excluded": corrupt_count,
     }
 
 
@@ -642,6 +708,8 @@ def execute_rag_query(req: QueryRequest):
         user_id=req.user_id,
         top_k=req.top_k,
         redact_pii=req.redact_pii,
+        vigencia_filter=req.vigencia_filter,
+        rama_filter=req.rama_filter,
     )
 
     if (Path(default_notebook_manager.storage_dir) / req.notebook_id / "metadata.json").exists():
@@ -652,11 +720,81 @@ def execute_rag_query(req: QueryRequest):
                 "response": result.get("response", ""),
                 "semaforo": result.get("semaforo", {}),
                 "citations": result.get("citations", []),
+                "chain_of_custody": result.get("chain_of_custody", {}),
                 "evidence_found": result.get("evidence_found", False),
             },
         )
 
     return result
+
+
+@app.post("/api/v1/dictamenes/export")
+def export_preliminary_opinion(req: ExportDictamenRequest):
+    """Exporta un Dictamen Preliminar Jurídico con Cadena de Custodia Inmutable en `RAG/dictamenes_preliminares/`."""
+    out_dir = Path(getattr(app.state, "dictamenes_dir", DICTAMENES_DIR))
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", req.expediente_name).strip("_")[:40] or "expediente"
+    ts_tag = datetime.now().strftime("%Y%m%d_%H%M%S")
+    out_md = out_dir / f"dictamen_{slug}_{ts_tag}.md"
+    out_json = out_dir / f"dictamen_{slug}_{ts_tag}.json"
+
+    coc = dict(req.chain_of_custody or {})
+    sem_status = str(req.semaforo.get("status", "GROUNDED_OK"))
+    sem_label = str(req.semaforo.get("label", sem_status))
+
+    md_doc = (
+        f"# DICTAMEN PRELIMINAR JURÍDICO — {req.expediente_name}\n\n"
+        f"- **Fecha UTC:** `{coc.get('timestamp_utc', datetime.now().isoformat())}`\n"
+        f"- **Cuaderno Forense:** `{req.notebook_id}`\n"
+        f"- **Consulta:** {req.query}\n"
+        f"- **Semáforo IBM Granite Guardian 6D:** `{sem_status}` ({sem_label})\n"
+        f"- **Evento Forense:** `{coc.get('audit_event_id', '')}`\n"
+        f"- **Firma Cadena Inmutable (`HMAC-SHA256`):** `{coc.get('audit_hmac_sha256', '')}`\n\n"
+        f"---\n\n{req.response}\n"
+    )
+    out_md.write_text(md_doc, encoding="utf-8")
+    exported_sha = compute_file_sha256(out_md)
+    coc["exported_md_path"] = str(out_md)
+    coc["exported_md_sha256"] = exported_sha
+
+    out_json.write_text(
+        json.dumps(
+            {
+                "expediente": req.expediente_name,
+                "notebook_id": req.notebook_id,
+                "consulta": req.query,
+                "semaforo": req.semaforo,
+                "citations": req.citations,
+                "chain_of_custody": coc,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    audit_ev = default_audit_logger.log_event(
+        event_type="PRELIMINARY_OPINION_EXPORTED",
+        user_id=req.user_id,
+        notebook_id=req.notebook_id,
+        document_sha256=exported_sha,
+        action_details={
+            "expediente": req.expediente_name,
+            "dictamen_md": out_md.name,
+            "dictamen_json": out_json.name,
+            "semaforo": sem_status,
+        },
+    )
+
+    return {
+        "status": "exported",
+        "filename": out_md.name,
+        "sha256": exported_sha,
+        "audit_event_id": audit_ev.get("event_id", ""),
+        "markdown_content": md_doc,
+        "chain_of_custody": coc,
+    }
 
 
 # ─── AUDITORÍA FORENSE HMAC-SHA256 ───

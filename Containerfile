@@ -20,7 +20,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     CUDA_VISIBLE_DEVICES="" \
     PYTORCH_ENABLE_MPS_FALLBACK=0 \
     JULLBRAIN_MODEL_VAULT=/app/RAG/modelos_ia \
-    DOCLING_ARTIFACTS_PATH=/app/RAG/modelos_ia/docling \
+    EASYOCR_MODULE_PATH=/app/RAG/modelos_ia/easyocr \
     HF_HOME=/app/RAG/modelos_ia/huggingface \
     TORCH_HOME=/app/RAG/modelos_ia/torch \
     OLLAMA_MODELS=/app/RAG/modelos_ia/ollama \
@@ -58,6 +58,7 @@ RUN mkdir -p \
     /app/RAG/Informacion_docling_rag \
     /app/RAG/normativas_chunks \
     /app/RAG/modelos_ia/docling \
+    /app/RAG/modelos_ia/easyocr \
     /app/RAG/modelos_ia/granite_embeddings \
     /app/RAG/modelos_ia/granite_llm \
     /app/RAG/modelos_ia/granite_guardian \
@@ -66,6 +67,7 @@ RUN mkdir -p \
     /app/RAG/modelos_ia/ollama \
     /app/RAG/notebooks_db \
     /app/RAG/lightrag_db \
+    /app/RAG/dictamenes_preliminares \
     /app/logs && \
     chown -R jullbrain:jullbrain /app && \
     chmod -R g+rwX /app/RAG /app/logs

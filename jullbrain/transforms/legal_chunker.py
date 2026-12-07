@@ -10,7 +10,9 @@ y `JullBrainLightRAG`, preservando jerarquía completa y hash SHA-256 del PDF.
 
 from __future__ import annotations
 
+import hashlib
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -66,9 +68,15 @@ class LegalArticleChunker:
         meta = dict(metadata or {})
         doc_stem = Path(document_id).stem or document_id
         instrument_type = str(meta.get("tipo_instrumento", "Instrumento Legal"))
+        rama_derecho = str(meta.get("rama_derecho", "general"))
+        estado_vigencia = str(meta.get("estado_vigencia", "VIGENTE"))
+        anio_norma = str(meta.get("anio_norma", ""))
         gaceta = str(meta.get("gaceta_oficial", ""))
         fecha = str(meta.get("fecha_publicacion", ""))
         pdf_sha256 = str(meta.get("hash_pdf_sha256", ""))
+        md_sha256 = str(meta.get("hash_md_sha256", ""))
+        estandar_forense = str(meta.get("estandar_forense", "ISO/IEC-27037:2012+ISO/IEC-27042:2015+ISO/IEC-42001"))
+        ingested_utc = datetime.now(timezone.utc).isoformat()
         page_map = docling_page_map or {}
 
         # Mapear contexto jerárquico por posición en el Markdown
@@ -115,14 +123,21 @@ class LegalArticleChunker:
             total_parts = len(sub_bodies)
             for idx, part_body in enumerate(sub_bodies, start=1):
                 clause_label = "Completo" if total_parts == 1 else f"Parte {idx}/{total_parts}"
-                contextual_text = f"[{doc_stem} | {hierarchy_str} | {art_label}]\n{part_body}"
+                vig_tag = f"{estado_vigencia} {anio_norma}".strip()
+                contextual_text = f"[{doc_stem} | {rama_derecho} | {vig_tag} | {hierarchy_str} | {art_label}]\n{part_body}"
+                chunk_sha256 = hashlib.sha256(part_body.encode("utf-8")).hexdigest()
                 chunks.append({
                     "id": f"{doc_stem}_art_{art_num}_{idx}",
                     "document_id": doc_stem,
                     "instrument_type": instrument_type,
+                    "rama_derecho": rama_derecho,
+                    "estado_vigencia": estado_vigencia,
+                    "anio_norma": anio_norma,
                     "gaceta_oficial": gaceta,
                     "fecha_publicacion": fecha,
                     "hash_pdf_sha256": pdf_sha256,
+                    "hash_md_sha256": md_sha256,
+                    "chunk_sha256": chunk_sha256,
                     "libro": ctx["libro"],
                     "titulo": ctx["titulo"],
                     "chapter": ctx["chapter"] or ctx["titulo"] or "General",
@@ -135,9 +150,23 @@ class LegalArticleChunker:
                     "text": contextual_text,
                     "legal_metadata": {
                         "instrumento": instrument_type,
+                        "rama_derecho": rama_derecho,
+                        "estado_vigencia": estado_vigencia,
+                        "anio_norma": anio_norma,
                         "gaceta_oficial": gaceta,
                         "fecha_publicacion": fecha,
                         "hash_pdf_sha256": pdf_sha256,
+                    },
+                    "chain_of_custody": {
+                        "source_sha256": pdf_sha256,
+                        "md_sha256": md_sha256,
+                        "chunk_sha256": chunk_sha256,
+                        "audit_hmac_sha256": str(meta.get("audit_hmac_sha256", "")),
+                        "rama_derecho": rama_derecho,
+                        "estado_vigencia": estado_vigencia,
+                        "anio_norma": anio_norma,
+                        "ingested_utc": ingested_utc,
+                        "standard": estandar_forense,
                     },
                 })
 
@@ -148,9 +177,15 @@ class LegalArticleChunker:
             markdown_text=markdown_text,
             doc_stem=doc_stem,
             instrument_type=instrument_type,
+            rama_derecho=rama_derecho,
+            estado_vigencia=estado_vigencia,
+            anio_norma=anio_norma,
             gaceta=gaceta,
             fecha=fecha,
             pdf_sha256=pdf_sha256,
+            md_sha256=md_sha256,
+            estandar_forense=estandar_forense,
+            ingested_utc=ingested_utc,
         )
 
     def _chunk_non_article_document(
@@ -158,9 +193,15 @@ class LegalArticleChunker:
         markdown_text: str,
         doc_stem: str,
         instrument_type: str,
+        rama_derecho: str,
+        estado_vigencia: str,
+        anio_norma: str,
         gaceta: str,
         fecha: str,
         pdf_sha256: str,
+        md_sha256: str,
+        estandar_forense: str,
+        ingested_utc: str,
     ) -> List[Dict[str, Any]]:
         """
         Chunking estructural por secciones/párrafos para expedientes penales, sentencias TSJ,
@@ -214,14 +255,21 @@ class LegalArticleChunker:
                     sec_idx += 1
                     clause_label = "Completo" if total_parts == 1 else f"Parte {p_idx}/{total_parts}"
                     sec_label = f"Sección {sec_idx} - {title}"
-                    contextual_text = f"[{doc_stem} | {instrument_type} | {sec_label}]\n{part_body}"
+                    vig_tag = f"{estado_vigencia} {anio_norma}".strip()
+                    contextual_text = f"[{doc_stem} | {rama_derecho} | {vig_tag} | {instrument_type} | {sec_label}]\n{part_body}"
+                    chunk_sha256 = hashlib.sha256(part_body.encode("utf-8")).hexdigest()
                     chunks.append({
                         "id": f"{doc_stem}_sec_{sec_idx}",
                         "document_id": doc_stem,
                         "instrument_type": instrument_type,
+                        "rama_derecho": rama_derecho,
+                        "estado_vigencia": estado_vigencia,
+                        "anio_norma": anio_norma,
                         "gaceta_oficial": gaceta,
                         "fecha_publicacion": fecha,
                         "hash_pdf_sha256": pdf_sha256,
+                        "hash_md_sha256": md_sha256,
+                        "chunk_sha256": chunk_sha256,
                         "libro": "",
                         "titulo": title,
                         "chapter": title,
@@ -234,9 +282,23 @@ class LegalArticleChunker:
                         "text": contextual_text,
                         "legal_metadata": {
                             "instrumento": instrument_type,
+                            "rama_derecho": rama_derecho,
+                            "estado_vigencia": estado_vigencia,
+                            "anio_norma": anio_norma,
                             "gaceta_oficial": gaceta,
                             "fecha_publicacion": fecha,
                             "hash_pdf_sha256": pdf_sha256,
+                        },
+                        "chain_of_custody": {
+                            "source_sha256": pdf_sha256,
+                            "md_sha256": md_sha256,
+                            "chunk_sha256": chunk_sha256,
+                            "audit_hmac_sha256": "",
+                            "rama_derecho": rama_derecho,
+                            "estado_vigencia": estado_vigencia,
+                            "anio_norma": anio_norma,
+                            "ingested_utc": ingested_utc,
+                            "standard": estandar_forense,
                         },
                     })
         finally:

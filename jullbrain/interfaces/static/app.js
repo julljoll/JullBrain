@@ -3,7 +3,9 @@
 
   const state = {
     activeNotebookId: null,
+    activeNotebookName: "Expediente_Judicial",
     notebooks: [],
+    corpusDocs: [],
   };
 
   const el = (id) => document.getElementById(id);
@@ -27,7 +29,8 @@
     try {
       const data = await apiFetch("/api/v1/ibm/models");
       el("status-env").textContent = `Entorno: ${String(data.runtime_env || "local").toUpperCase()}`;
-      el("status-cpu").textContent = `Docling CPU (${data.cpu.hilos_docling} hilos)`;
+      const devLabel = String((data.cpu && data.cpu.docling_device) || "cpu").toUpperCase();
+      el("status-cpu").textContent = `Docling ${devLabel} (${data.cpu.hilos_docling} hilos)`;
 
       const ollamaEl = el("status-ollama");
       if (data.openrag && data.openrag.ollama_online) {
@@ -108,6 +111,7 @@
     state.activeNotebookId = notebookId;
     const data = await apiFetch(`/api/v1/notebooks/${encodeURIComponent(notebookId)}`);
     const nb = data.notebook;
+    state.activeNotebookName = nb.name || "Expediente_Judicial";
     el("active-nb-title").textContent = nb.name;
     el("active-nb-sha").textContent = `SHA-256: ${nb.sha256_hash}`;
 
@@ -161,23 +165,38 @@
     });
   }
 
-  async function refreshCorpusLibrary() {
-    const data = await apiFetch("/api/v1/documents");
+  function renderCorpusList(filterText = "") {
     const list = el("corpus-docs-list");
     clearChildren(list);
-    const corpus = data.corpus_ready || [];
-    if (!corpus.length) {
+    const q = filterText.trim().toLowerCase();
+    const filtered = state.corpusDocs.filter((doc) => {
+      if (!q) return true;
+      const hay = `${doc.category} ${doc.title} ${doc.rama_derecho || ""} ${doc.estado_vigencia || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!filtered.length) {
       const li = document.createElement("li");
       li.className = "mono-dim";
-      li.textContent = "No hay normativas convertidas en RAG/Informacion_docling_rag/.";
+      li.textContent = state.corpusDocs.length
+        ? "Sin coincidencias para el filtro actual."
+        : "No hay normativas íntegras en RAG/Informacion_docling_rag/.";
       list.appendChild(li);
       return;
     }
-    corpus.slice(0, 30).forEach((doc) => {
+
+    filtered.forEach((doc) => {
       const li = document.createElement("li");
       li.className = "mini-item";
-      const span = document.createElement("span");
+      const infoWrap = document.createElement("div");
+      const span = document.createElement("div");
       span.textContent = `[${doc.category}] ${doc.title}`;
+      const meta = document.createElement("div");
+      meta.className = "mono-dim";
+      meta.textContent = `${doc.rama_derecho || "general"} · ${doc.estado_vigencia || "VIGENTE"}`;
+      infoWrap.appendChild(span);
+      infoWrap.appendChild(meta);
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn btn-primary btn-sm";
@@ -197,10 +216,17 @@
         });
         await selectNotebook(state.activeNotebookId);
       });
-      li.appendChild(span);
+      li.appendChild(infoWrap);
       li.appendChild(btn);
       list.appendChild(li);
     });
+  }
+
+  async function refreshCorpusLibrary() {
+    const data = await apiFetch("/api/v1/documents");
+    state.corpusDocs = data.corpus_ready || [];
+    const searchEl = el("corpus-search-input");
+    renderCorpusList(searchEl ? searchEl.value : "");
   }
 
   function renderNotes(notes) {
@@ -246,6 +272,9 @@
       bar.appendChild(badge);
 
       if (state.activeNotebookId && extra.evidence_found) {
+        const actionsWrap = document.createElement("div");
+        actionsWrap.className = "row-actions";
+
         const pinBtn = document.createElement("button");
         pinBtn.type = "button";
         pinBtn.className = "btn btn-ghost btn-sm";
@@ -262,7 +291,40 @@
           });
           await selectNotebook(state.activeNotebookId);
         });
-        bar.appendChild(pinBtn);
+
+        const expBtn = document.createElement("button");
+        expBtn.type = "button";
+        expBtn.className = "btn btn-secondary btn-sm";
+        expBtn.textContent = "⬇ Exportar Dictamen (.md)";
+        expBtn.addEventListener("click", async () => {
+          const exported = await apiFetch("/api/v1/dictamenes/export", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              notebook_id: state.activeNotebookId,
+              expediente_name: state.activeNotebookName || "Expediente_Judicial",
+              query: extra.query || "Dictamen Preliminar Jurídico",
+              response: text,
+              semaforo: extra.semaforo || {},
+              citations: extra.citations || [],
+              chain_of_custody: extra.chain_of_custody || {},
+            }),
+          });
+          const blob = new Blob([exported.markdown_content || text], { type: "text/markdown;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = exported.filename || "dictamen_preliminar.md";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          await refreshAudit();
+        });
+
+        actionsWrap.appendChild(pinBtn);
+        actionsWrap.appendChild(expBtn);
+        bar.appendChild(actionsWrap);
       }
       bubble.appendChild(bar);
     }
@@ -279,7 +341,9 @@
         const card = document.createElement("div");
         card.className = "citation-card";
         const hdr = document.createElement("strong");
-        hdr.textContent = `${c.documento} | Pág. ${c.pagina} | ${c.articulo} (${c.nivel_confianza_pct}%)`;
+        const vig = `${c.rama_derecho || "general"} · ${c.estado_vigencia || "VIGENTE"} ${c.anio_norma || ""}`.trim();
+        const csha = c.chunk_sha256 ? ` · SHA:${String(c.chunk_sha256).slice(0, 10)}...` : "";
+        hdr.textContent = `${c.documento} [${vig}] | Pág. ${c.pagina} | ${c.articulo} (${c.nivel_confianza_pct}%)${csha}`;
         const frag = document.createElement("div");
         frag.className = "mono-dim";
         frag.textContent = c.fragmento_literal || "";
@@ -315,7 +379,9 @@
   async function refreshAudit() {
     const data = await apiFetch("/api/v1/audit?limit=25");
     const integrity = data.chain_integrity || {};
-    el("audit-chain-status").textContent = `Estado: ${integrity.status || "N/A"} | Eventos: ${integrity.total_events || 0}`;
+    const auditStatusEl = el("audit-chain-status");
+    auditStatusEl.textContent = `Estado: ${integrity.status || "N/A"} | Eventos: ${integrity.total_events || 0}`;
+    auditStatusEl.className = integrity.valid ? "feedback-text" : "mono-dim";
     const list = el("audit-list");
     clearChildren(list);
     (data.audit_logs || []).forEach((ev) => {
@@ -380,19 +446,40 @@
       el("cfg-feedback").textContent = res.message || res.status;
     });
 
+    const searchInput = el("corpus-search-input");
+    if (searchInput) {
+      searchInput.addEventListener("input", () => renderCorpusList(searchInput.value));
+    }
+
+    const quickDictamenBtn = el("btn-quick-dictamen");
+    if (quickDictamenBtn) {
+      quickDictamenBtn.addEventListener("click", () => {
+        el("query-input").value =
+          "Emite un dictamen preliminar jurídico basado exclusivamente en la evidencia cargada, señalando artículos aplicables (indicando vigencia y año), hechos relevantes y recomendaciones procesales.";
+        el("query-form").requestSubmit();
+      });
+    }
+
     el("query-form").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const q = el("query-input").value.trim();
       if (!q) return;
       const nbId = state.activeNotebookId || "default_notebook";
+      const vigSel = el("query-vigencia-filter") ? el("query-vigencia-filter").value : "";
       el("query-input").value = "";
       appendChatBubble("user", q);
       try {
         const res = await apiFetch("/api/v1/query", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ notebook_id: nbId, user_message: q, top_k: 10 }),
+          body: JSON.stringify({
+            notebook_id: nbId,
+            user_message: q,
+            top_k: 10,
+            vigencia_filter: vigSel || null,
+          }),
         });
+        res.query = q;
         appendChatBubble("bot", res.response, res);
         await refreshAudit();
       } catch (err) {
