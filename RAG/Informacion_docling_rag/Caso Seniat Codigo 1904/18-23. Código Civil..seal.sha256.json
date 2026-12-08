@@ -1,15 +1,15 @@
 {
   "documento_fuente": "18-23. Código Civil..pdf",
   "ruta_fuente": "C:\\VS CODE\\CODIGO\\JullBrain\\RAG\\datos_brutos\\Caso Seniat Codigo 1904\\18-23. Código Civil..pdf",
-  "timestamp_utc": "2026-12-07T13:18:42.353967+00:00",
+  "timestamp_utc": "2026-12-08T01:10:53.398776+00:00",
   "estandar_forense": "ISO/IEC 27037:2012 + ISO/IEC 27042:2015 + Manual Único Cadena de Custodia MP/CICPC",
   "ocr_activado": true,
   "dispositivo_docling": "cpu",
   "hash_fuente_antes_docling_sha256": "6ea12673abf4b1d3314f9ed7af95b39a15977b78b232ad70e9b732047e5f306a",
   "hash_fuente_despues_docling_sha256": "6ea12673abf4b1d3314f9ed7af95b39a15977b78b232ad70e9b732047e5f306a",
   "inmutabilidad_fuente_verificada": true,
-  "hash_md_parseado_sha256": "6416e4a14d1343914c656911b1f8ae8a005afd53c0781e966866f293ed6e40db",
-  "hash_chunks_json_sha256": "0f36a2834d9bc167b6a720d18c9f14a5810e1147ed3f9af3ed4e61303eabb848",
-  "hash_seguridad_expediente_parseado_sha256": "836e244dc4fab4ff021449c59efeae991629a517bc31e34bae66a8e74d4fb1cd",
-  "audit_hmac_sha256": "5ebf1f7b609fba367412a7529c68d3d8e62a7dfa7852b0c2e89eaa75d93ee0a9"
+  "hash_md_parseado_sha256": "f98fda45cd2b5882919415b2896195d404e819fbf28cc6b963ecba89a8957441",
+  "hash_chunks_json_sha256": "31dad5e0cfd82c31a8739979d0d49b6ccf1a538190d83abdc0adffcaeed9c9ba",
+  "hash_seguridad_expediente_parseado_sha256": "f7840d664035a25b685cc88ef2162ac3932380da43af79870d1a8418b030af6b",
+  "audit_hmac_sha256": "4af259c0379059d00399aa643aebfa87cf7307c1fd4c19839be052ac6f7d00fa"
 }

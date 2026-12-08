@@ -1,0 +1,15 @@
+{
+  "rel_path": "Tributario/Aduanas/Decreto_4944_GOE_6804.pdf",
+  "file_path": "C:\\VS CODE\\CODIGO\\JullBrain\\RAG\\datos_brutos\\Tributario\\Aduanas\\Decreto_4944_GOE_6804.pdf",
+  "nombre": "Decreto_4944_GOE_6804.pdf",
+  "source_sha256": "b01f53af0ac69394526563794980db698b0eef776fb8e6c0d450af0cb441595d",
+  "effective_ocr": false,
+  "ocr_pages_count": 0,
+  "modo": "texto",
+  "total_pages": 376,
+  "completed_pages": 210,
+  "next_page": 211,
+  "percent": 55.9,
+  "status": "in_progress",
+  "updated_at_utc": "2026-12-08T13:04:27.677203+00:00"
+}

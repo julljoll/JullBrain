@@ -81,7 +81,12 @@ DEFAULT_PIPELINE_CONFIG: Dict[str, Any] = {
     "docling_cpu": {
         "device": "auto",
         "auto_tune_threads": True,
+        "modo_transformacion": "pdf_hibrido_auto_ocr",
+        "iniciar_siempre_en_pdf": True,
         "ocr_auto_detect": True,
+        "ocr_auto_en_imagenes": True,
+        "bitmap_area_threshold": 0.012,
+        "escalado_sin_perdida": True,
         "ocr_lang": ["es"],
         "table_mode": "accurate",
         "artifacts_path": "./RAG/modelos_ia/docling",

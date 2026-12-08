@@ -38,8 +38,8 @@
   "Caso Seniat Codigo 1904\\27a-04. Código Civil..pdf": {
     "sha256": "d02ba1178189f7b2b2a2a03897ac16efd5ef7b669c8bb7b82d8ed356741142d3",
     "md_file": "Caso Seniat Codigo 1904\\27a-04. Código Civil..md",
-    "articulos": 0,
-    "estado_val": "WARNING"
+    "articulos": 1138,
+    "estado_val": "ERROR"
   },
   "Caso Seniat Codigo 1904\\27a-05. Código de Procedimiento Civil..pdf": {
     "sha256": "ccfa1b8e49f83f3cc31dc49a42b6f41c8653f7458bdc3487b138ff41133855cd",
@@ -62,7 +62,7 @@
   "Caso Seniat Codigo 1904\\18-23. Código Civil..pdf": {
     "sha256": "6ea12673abf4b1d3314f9ed7af95b39a15977b78b232ad70e9b732047e5f306a",
     "md_file": "Caso Seniat Codigo 1904\\18-23. Código Civil..md",
-    "articulos": 1348,
+    "articulos": 1385,
     "estado_val": "ERROR"
   }
 }

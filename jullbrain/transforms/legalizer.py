@@ -108,20 +108,26 @@ def clean_noise(text: str) -> str:
 
 
 def _parse_article_number(raw_num: str) -> int:
-    """Convierte numeración legal venezolana con o sin punto de millar ('1.955' -> 1955)."""
-    return int(re.sub(r"[.,\s]", "", raw_num))
+    """Convierte numeración legal venezolana con o sin separador de millar ('1.955' / '1,209' -> 1955 / 1209)."""
+    cleaned = re.sub(r"[.,:\s]", "", raw_num.strip())
+    if cleaned and cleaned[0] in "lIiL!|":
+        cleaned = "1" + cleaned[1:]
+    return int(cleaned)
 
 
 def normalize_article_marker(text: str) -> str:
     """
     Normaliza marcadores de artículo al inicio de línea a `ARTICULO_N_SEP`
     para segmentación determinista sin capturar citas internas.
-    Soporta numeración venezolana >= 1.000 con punto de millar (`Art. 1.955`, `Artículo 1.001`)
+    Soporta numeración venezolana >= 1.000 con punto/coma/espacio de millar
+    (`Art. 1.955`, `Art. 1,209`, `Artículo 1.090,`, `Art. 1.169\\_`, `Art. L033.`)
     y formatos OCR compactos (`Art.32.`).
     """
-    num_re = r"(\d{1,2}\.\d{3}|\d{1,4})"
+    num_re = r"([1-9lIL]\s*[.,]\s*\d{3}|[lIL]\d{3}|\d{1,4})"
+    trail_lookahead = r"(?=\s|[°º\.,;:\-—\*\\_\)\]]|$)"
+
     range_pattern = re.compile(
-        rf"(^|\n)(\s*(?:#{{1,6}}\s+)?(?:\*\*|__)?)\b(?:Art[\xed\xcc\u00ed\u0131]?culos|Artic[uú]los|Art[i\xed]culos|Arts\.?)\s+{num_re}\s+(?:al?|a)\s+{num_re}\s*(?:[°\xba]|[-\u2013\.\s]*)?(?:\*\*|__)?",
+        rf"(^|\n)(\s*(?:#{{1,6}}\s+)?(?:\*\*|__)?)\b(?:Art[\xed\xcc\u00ed\u0131]?culos|Artic[uú]los|Art[i\xed]culos|Arts\.?)\s+{num_re}\s+(?:al?|a)\s+{num_re}\s*(?:[°\xba]|[-\u2013\.,;:\s]*)?(?:\*\*|__)?",
         re.IGNORECASE,
     )
 
@@ -135,8 +141,18 @@ def normalize_article_marker(text: str) -> str:
 
     text = range_pattern.sub(expand_range, text)
 
+    # También reconoce encabezados previos `###### Articulo N` al re-procesar Markdown existente
+    existing_hdr_pattern = re.compile(
+        rf"(^|\n)(\s*)#{{4,6}}\s+Art[ií]culo\s+{num_re}(?:\s*[-—]\s*[^\n]+)?\s*(?=\n|$)",
+        re.IGNORECASE,
+    )
+    text = existing_hdr_pattern.sub(
+        lambda m: f"{m.group(1)}{m.group(2)}ARTICULO_{_parse_article_number(m.group(3))}_SEP ",
+        text,
+    )
+
     pattern = re.compile(
-        rf"(^|\n)(\s*(?:#{{1,6}}\s+)?(?:\*\*|__)?)\b(?:Art[\xed\xcc\u00ed\u0131]?culo|Artic[uú]lo|Art[i\xed]culo|Art\.?)\s*(?:N[°º\.]\s*)?{num_re}(?=\s|[°º\.\-—:\*]|$)\s*(?:[°\xba]|[-\u2013\.\s]*)?(?:\*\*|__)?",
+        rf"(^|\n)(\s*(?:#{{1,6}}\s+)?(?:\*\*|__)?)\b(?:Art[\xed\xcc\u00ed\u0131]?culo|Artic[uú]lo|Art[i\xed]culo|Art\.?)\s*(?:N[°º\.]\s*)?{num_re}{trail_lookahead}\s*(?:\\?_)?\s*(?:[°\xba]|[-\u2013\.,;:\s]*)?(?:\*\*|__)?",
         re.IGNORECASE,
     )
     return pattern.sub(
@@ -186,9 +202,68 @@ def extract_preamble_metadata(text: str) -> Dict[str, str]:
     return meta
 
 
+_OCR_DIGIT_CANDIDATES: Dict[str, List[str]] = {
+    "0": ["0"], "1": ["1"], "2": ["2"], "3": ["3"], "4": ["4"],
+    "5": ["5"], "6": ["6"], "7": ["7"], "8": ["8"], "9": ["9"],
+    "o": ["0"], "O": ["0"], "u": ["0"], "U": ["0"], "Q": ["0"], "D": ["0"],
+    "l": ["1"], "I": ["1"], "i": ["1"], "L": ["1"], "!": ["1"], "|": ["1"],
+    "z": ["2"], "Z": ["2"],
+    "s": ["8", "5"], "S": ["8", "5"], "§": ["8", "5"], "$": ["8", "5"],
+    "(": ["6"],
+    "b": ["8"], "B": ["8"],
+}
+
+
+def _generate_thousand_candidates(prefix_digit: int, tok: str, prev_num: int, next_num: int) -> List[int]:
+    """Expande combinaciones OCR de 2 o 3 dígitos tras separador de millar y prioriza por contexto secuencial."""
+    pools: List[List[str]] = []
+    for ch in tok:
+        opts = _OCR_DIGIT_CANDIDATES.get(ch)
+        if not opts:
+            return []
+        pools.append(opts)
+
+    tails: List[str] = [""]
+    for opts in pools:
+        tails = [p + c for p in tails for c in opts]
+
+    raw_cands: List[int] = []
+    if len(tok) == 3:
+        raw_cands = [prefix_digit * 1000 + int(t) for t in tails]
+    elif len(tok) == 2 and prev_num >= prefix_digit * 1000:
+        # Recupera 1 dígito omitido por mancha de escaneo (ej. '05.' tras 1400 -> 1405; '47.' tras 1445 -> 1447)
+        for t in tails:
+            for pos in range(3):
+                for d in "0123456789":
+                    s3 = t[:pos] + d + t[pos:]
+                    raw_cands.append(prefix_digit * 1000 + int(s3))
+
+    if not raw_cands:
+        return []
+
+    unique_cands = sorted(set(raw_cands))
+    if prev_num >= 900 and next_num > prev_num and (next_num - prev_num) <= 40:
+        in_window = [c for c in unique_cands if prev_num < c < next_num]
+        if in_window:
+            return sorted(in_window, key=lambda c: abs(c - (prev_num + 1)))
+
+    if prev_num >= 900:
+        near_prev = [c for c in unique_cands if prev_num < c <= prev_num + 25]
+        if near_prev:
+            return sorted(near_prev, key=lambda c: c - prev_num)
+
+    if next_num >= 1000:
+        near_next = [c for c in unique_cands if next_num - 25 <= c < next_num]
+        if near_next:
+            return sorted(near_next, key=lambda c: next_num - c)
+
+    return unique_cands if len(tok) == 3 else []
+
+
 def split_into_articles(text: str) -> List[Tuple[int, str, str, int]]:
     """
     Divide el texto normalizado en bloques de artículos.
+    Incluye recuperación contextual anti-colapso para artículos >= 1.000 en escaneos históricos OCR.
     Retorna lista de tuplas: `(numero_articulo, hint_titulo, cuerpo_texto, start_pos)`.
     """
     positions = [
@@ -198,12 +273,56 @@ def split_into_articles(text: str) -> List[Tuple[int, str, str, int]]:
     if not positions:
         return []
 
-    articles: List[Tuple[int, str, str, int]] = []
+    raw_blocks: List[List[Any]] = []
     for i, (num, start, end) in enumerate(positions):
         next_start = positions[i + 1][1] if i + 1 < len(positions) else len(text)
         body = text[end:next_start].strip()
         body = re.sub(r"^ARTICULO_\d+_SEP\s*", "", body).strip()
+        raw_blocks.append([num, body, start])
 
+    # Pasada contextual para recomponer artículos >= 1.000 partidos por ruido OCR tras 'Art. 1.' / 'Art. 2.'
+    re_exact_3digits = re.compile(
+        r"^[,:.\\\s_]*(\d{3})(?:\s*\\?_|\s*[.,:;—\-°º]+|\s+|(?=[a-zA-ZáéíóúÁÉÍÓÚñÑ]{2,}))\s*"
+    )
+    re_ocr_digits = re.compile(
+        r"^[,:.\\\s_]*([0-9oOuUQDlIiL!|Ss§$(BbZz]{2,3})\s*(?:\\?_|[.,:;°º]+)\s*"
+    )
+
+    for idx in range(len(raw_blocks)):
+        num_cur, body_cur, _ = raw_blocks[idx]
+        if num_cur not in (1, 2) or not body_cur:
+            continue
+
+        prev_high = 0
+        for j in range(idx - 1, max(-1, idx - 8), -1):
+            if raw_blocks[j][0] >= 900:
+                prev_high = raw_blocks[j][0]
+                break
+
+        next_high = 0
+        for j in range(idx + 1, min(len(raw_blocks), idx + 8)):
+            if raw_blocks[j][0] >= 999:
+                next_high = raw_blocks[j][0]
+                break
+
+        if prev_high < 900 and next_high < 1000:
+            continue
+
+        m_tail = re_exact_3digits.match(body_cur)
+        if not m_tail:
+            m_cand = re_ocr_digits.match(body_cur)
+            if m_cand and any(ch.isdigit() for ch in m_cand.group(1)):
+                m_tail = m_cand
+
+        if m_tail:
+            tok = m_tail.group(1)
+            cands = _generate_thousand_candidates(num_cur, tok, prev_high, next_high)
+            if cands:
+                raw_blocks[idx][0] = cands[0]
+                raw_blocks[idx][1] = body_cur[m_tail.end() :].strip()
+
+    articles: List[Tuple[int, str, str, int]] = []
+    for num, body, start in raw_blocks:
         hint = ""
         first_line = body.splitlines()[0].strip() if body else ""
         hint_match = re.match(r"^([A-Za-záéíóúÁÉÍÓÚñÑ][^.]{3,65})\.\s+", first_line)
@@ -288,12 +407,23 @@ def generate_toc(articles_with_ctx: List[Dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def _strip_existing_generated_toc(markdown_text: str) -> str:
+    """Si el Markdown proviene de un post-procesado previo, remueve la tabla `## INDICE DE ARTICULOS` para idempotencia."""
+    cleaned = re.sub(
+        r"(?ms)^##\s+INDICE\s+DE\s+ARTICULOS\s*\n+\|\s*Art\.\s*\|.*?(?:\n+---\s*\n+|\Z)",
+        "\n",
+        markdown_text,
+    )
+    cleaned = re.sub(r"(?m)^##\s+PREAMBULO\s*$", "", cleaned)
+    return cleaned
+
+
 def legalize(raw_markdown: str, document_name: str = "") -> str:
     """
     Transforma Markdown crudo de IBM Docling en Markdown legal estructurado jerárquicamente.
-    Preserva integridad del texto jurídico (principio de espejo documental).
+    Preserva integridad del texto jurídico (principio de espejo documental) y es idempotente.
     """
-    text = clean_noise(raw_markdown)
+    text = clean_noise(_strip_existing_generated_toc(raw_markdown))
     _ = extract_preamble_metadata(text)
     _ = detect_instrument_type(text)
     text = normalize_article_marker(text)

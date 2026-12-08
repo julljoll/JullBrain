@@ -52,7 +52,7 @@ from jullbrain.security.audit_logger import (
     validate_pdf_magic_bytes,
 )
 from jullbrain.security.guardian_guardrail import default_guardian_guardrail
-from jullbrain.transforms.docling_converter import check_md_completeness
+from jullbrain.transforms.docling_converter import check_md_completeness, inspect_partial_conversion_progress
 from jullbrain.transforms.legal_chunker import LegalArticleChunker
 from jullbrain.transforms.legalizer import legalize
 from jullbrain.transforms.metadata_extractor import extract_metadata
@@ -138,7 +138,11 @@ class ExportDictamenRequest(BaseModel):
 
 
 class ActionRequest(BaseModel):
-    action: str = Field(..., description="Acción: convert, qa_validate, postprocess, embed, qa_test, clean_cache")
+    action: str = Field(
+        ...,
+        description="Acción: convert, convert_text, convert_ocr, resume, single_file, qa_validate, postprocess, embed, qa_test, clean_cache",
+    )
+    single_file: Optional[str] = Field(None, description="Ruta relativa o dentro de RAG/datos_brutos para parseo individual")
 
 
 class IBMConfigUpdateRequest(BaseModel):
@@ -167,22 +171,35 @@ class PinNoteRequest(BaseModel):
 # ─── SUBPROCESOS DE PIPELINE ───
 
 
-def run_pipeline_action_task(action: str) -> None:
+def run_pipeline_action_task(action: str, single_file: Optional[str] = None) -> None:
     """Ejecuta una acción del pipeline en segundo plano registrando la salida."""
     timestamp = datetime.now().strftime("%H:%M:%S")
     python_exe = sys.executable
 
     pipeline_logs.append(f"[{timestamp}] [START] Ejecutando acción: '{action}'...")
     cmd_map = {
-        "convert": [python_exe, "-m", "jullbrain.transforms.docling_converter"],
+        "convert": [python_exe, "convert_normativas.py"],
+        "convert_text": [python_exe, "convert_normativas.py", "--only-text"],
+        "convert_ocr": [python_exe, "convert_normativas.py", "--only-ocr"],
+        "resume": [python_exe, "convert_normativas.py", "--resume"],
         "qa_validate": [python_exe, "-m", "jullbrain.transforms.validator", str(INFORMACION_RAG_DIR)],
-        "postprocess": [python_exe, "-m", "jullbrain.transforms.docling_converter", "--post-process-only"],
+        "postprocess": [python_exe, "convert_normativas.py", "--post-process-only"],
         "embed": [python_exe, "convert_normativas.py", "--bootstrap-models"],
         "qa_test": [python_exe, "-m", "unittest", "discover", "tests"],
-        "clean_cache": [python_exe, "-c", "from jullbrain.runtime.cleanup import purge_conversion_cache, purge_pycache; print(purge_pycache(), purge_conversion_cache())"],
+        "clean_cache": [python_exe, "-c", "from jullbrain.runtime.cleanup import purge_conversion_cache, purge_pycache; print(purge_pycache(), purge_conversion_cache(preserve_in_progress=True))"],
     }
 
-    cmd = cmd_map.get(action)
+    if action == "single_file" and single_file:
+        cand = Path(single_file)
+        if not cand.is_absolute():
+            cand = DATOS_BRUTOS_DIR / cand
+        cand_resolved = cand.resolve()
+        if DATOS_BRUTOS_DIR.resolve() not in cand_resolved.parents or not cand_resolved.exists():
+            pipeline_logs.append(f"[{timestamp}] [ERROR] Ruta fuera de RAG/datos_brutos o inexistente: {single_file}")
+            return
+        cmd = [python_exe, "convert_normativas.py", "--single-file", str(cand_resolved)]
+    else:
+        cmd = cmd_map.get(action)
     if not cmd:
         pipeline_logs.append(f"[{timestamp}] [ERROR] Acción no reconocida: '{action}'")
         return
@@ -360,11 +377,24 @@ def update_ibm_config(req: IBMConfigUpdateRequest):
 @app.post("/api/v1/pipeline/action")
 def trigger_action(req: ActionRequest, background_tasks: BackgroundTasks):
     """Dispara acciones del pipeline de forma asíncrona."""
-    valid_actions = ["convert", "qa_validate", "postprocess", "embed", "qa_test", "clean_cache"]
+    valid_actions = [
+        "convert",
+        "convert_text",
+        "convert_ocr",
+        "resume",
+        "single_file",
+        "qa_validate",
+        "postprocess",
+        "embed",
+        "qa_test",
+        "clean_cache",
+    ]
     if req.action not in valid_actions:
         raise HTTPException(status_code=400, detail=f"Acción inválida. Debe ser una de: {valid_actions}")
+    if req.action == "single_file" and not req.single_file:
+        raise HTTPException(status_code=400, detail="single_file es requerido cuando action='single_file'.")
 
-    background_tasks.add_task(run_pipeline_action_task, req.action)
+    background_tasks.add_task(run_pipeline_action_task, req.action, req.single_file)
     return {"status": "dispatched", "action": req.action, "message": f"Acción '{req.action}' iniciada."}
 
 
@@ -452,12 +482,24 @@ def list_documents():
             cat = rel.parent.name if rel.parent.name else "Raíz"
             md_target = INFORMACION_RAG_DIR / rel.with_suffix(".md")
             comp = check_md_completeness(src_file, md_target)
+            is_conv = bool(comp.get("complete", False))
+            parcial = (
+                inspect_partial_conversion_progress(src_file, input_root=DATOS_BRUTOS_DIR)
+                if not is_conv
+                else {"has_progress": False, "completed_pages": 0, "total_pages": 1, "next_page": 1, "percent": 0.0}
+            )
             raw_docs.append({
                 "category": cat,
                 "filename": src_file.name,
+                "rel_path": str(rel).replace("\\", "/"),
                 "size_bytes": src_file.stat().st_size,
-                "is_converted": bool(comp.get("complete", False)),
+                "is_converted": is_conv,
                 "is_corrupt": bool(comp.get("exists", False) and not comp.get("complete", False)),
+                "is_paused": bool(parcial.get("has_progress", False)),
+                "completed_pages": parcial.get("completed_pages", 0),
+                "total_pages": parcial.get("total_pages", 1),
+                "next_page": parcial.get("next_page", 1),
+                "percent": parcial.get("percent", 0.0),
             })
 
     corpus_docs: List[Dict[str, Any]] = []

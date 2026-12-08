@@ -1,0 +1,47 @@
+{
+  "items": {
+    "Tributario/Aduanas/Decreto_4944_GOE_6804.pdf": {
+      "rel_path": "Tributario/Aduanas/Decreto_4944_GOE_6804.pdf",
+      "file_path": "C:\\VS CODE\\CODIGO\\JullBrain\\RAG\\datos_brutos\\Tributario\\Aduanas\\Decreto_4944_GOE_6804.pdf",
+      "nombre": "Decreto_4944_GOE_6804.pdf",
+      "source_sha256": "b01f53af0ac69394526563794980db698b0eef776fb8e6c0d450af0cb441595d",
+      "effective_ocr": false,
+      "ocr_pages_count": 0,
+      "modo": "texto",
+      "total_pages": 376,
+      "completed_pages": 210,
+      "next_page": 211,
+      "percent": 55.9,
+      "status": "in_progress",
+      "updated_at_utc": "2026-12-08T13:04:27.697561+00:00"
+    }
+  },
+  "last_queue": [
+    "Tributario/Aduanas/Decreto_4944_GOE_6804.pdf",
+    "Caso Seniat Codigo 1904/015 - ANH - La codificación de Páez. Tomo I.pdf",
+    "Caso Seniat Codigo 1904/27a-05. Código de Procedimiento Civil..pdf",
+    "Caso Seniat Codigo 1904/codificiacion paez.pdf",
+    "Caso Seniat Codigo 1904/Rafael Antonio 1900 Eugenio vende a rafael.pdf",
+    "Caso Seniat Codigo 1904/Rafael Antonio López - La Manga.pdf",
+    "Caso Seniat Codigo 1904/Rafael Antonio López 1901.pdf",
+    "Civil/codigo-civil.pdf",
+    "Formatos_Word/Rectificacion de partida nacimiento jull ortiz.doc",
+    "Mercantil/codigo-de-comercio.pdf",
+    "Tributario/Aduanas/GACETA-OFICIAL-N°-6.918.pdf",
+    "Tributario/Aduanas/Glosario-Tributario.pdf",
+    "Tributario/Aduanas/GORBV-6952.pdf",
+    "Tributario/Aduanas/GORBV_6952.pdf",
+    "Tributario/Aduanas/Instrucciones-beneficios-Arancel-de-Aduanas-4.944.pdf",
+    "Tributario/SIDUNEA/GUIA-RAPIDAS-DE-USUARIO-–-IMPLEMENTACION-PRUEBA-–-ADUANA-PILOTO-–-Integracion-Rapida-de-Carga-Consolidador-de-carga.pdf",
+    "Tributario/SIDUNEA/manual-de-usuario-Agente-de-Aduanas-Exportacion.pdf",
+    "Tributario/SIDUNEA/manual-de-usuario-Agente-de-Aduanas-Importacion.pdf",
+    "Tributario/SIDUNEA/manual-de-usuario-Almacen.pdf",
+    "Tributario/SIDUNEA/manual-de-usuario-Consolidador-de-Carga.pdf",
+    "Tributario/SIDUNEA/MANUAL-DE-USUARIO-DVA-al-28-de-Mayo.pdf",
+    "Tributario/SIDUNEA/MANUAL-DE-USUARIO-IMPORTACION-DE-ENVIOS-COURIER.pdf",
+    "Tributario/SIDUNEA/Manual-de-Usuario-Integracion-de-Carga-Rapida-Transportista.pdf",
+    "Varios Archivos para el estudio/Ciber Seguridad Venezuela/Regulation (EU Euratom) .pdf"
+  ],
+  "last_queue_mode": "auto",
+  "queue_updated_at_utc": "2026-12-08T12:36:57.688569+00:00"
+}

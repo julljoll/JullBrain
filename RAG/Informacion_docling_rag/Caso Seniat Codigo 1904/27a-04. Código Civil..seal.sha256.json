@@ -1,0 +1,15 @@
+{
+  "documento_fuente": "27a-04. Código Civil..pdf",
+  "ruta_fuente": "C:\\VS CODE\\CODIGO\\JullBrain\\RAG\\datos_brutos\\Caso Seniat Codigo 1904\\27a-04. Código Civil..pdf",
+  "timestamp_utc": "2026-12-08T01:11:17.641466+00:00",
+  "estandar_forense": "ISO/IEC 27037:2012 + ISO/IEC 27042:2015 + Manual Único Cadena de Custodia MP/CICPC",
+  "ocr_activado": true,
+  "dispositivo_docling": "cpu",
+  "hash_fuente_antes_docling_sha256": "d02ba1178189f7b2b2a2a03897ac16efd5ef7b669c8bb7b82d8ed356741142d3",
+  "hash_fuente_despues_docling_sha256": "d02ba1178189f7b2b2a2a03897ac16efd5ef7b669c8bb7b82d8ed356741142d3",
+  "inmutabilidad_fuente_verificada": true,
+  "hash_md_parseado_sha256": "091018d541623badd979068a56316ba1c80b2403024b119fd74818cc965a7520",
+  "hash_chunks_json_sha256": "16c4ba9b549aa6181e9c29a03fcebd661ab0c73b4f0ce25f019d4aba6a24ac6c",
+  "hash_seguridad_expediente_parseado_sha256": "7f43f525185e92052798e715bbf775fe0f6fc353867f32df03b8acdcca2d4d07",
+  "audit_hmac_sha256": "173d73519a06eef0e115042df80fdefaaed4ea1695bfbf271ec851f9453f1cac"
+}

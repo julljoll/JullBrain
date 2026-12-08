@@ -129,8 +129,22 @@
           <h3>Subir Evidencia Forense (PDF / DOCX / Imagen)</h3>
           <input id="pdf-upload-input" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp" />
           <input id="pdf-category-input" type="text" value="Penal" placeholder="Categoría o Expediente (Penal, Civil...)" />
+          <label class="field-check">
+            <input id="pdf-auto-parse" type="checkbox" checked />
+            <span>Parsear automáticamente con IBM Docling al subir</span>
+          </label>
           <button id="btn-upload-pdf" class="btn btn-secondary btn-sm" type="button">Subir y Sellar SHA-256</button>
           <p id="upload-feedback" class="feedback-text"></p>
+        </div>
+
+        <div class="card">
+          <h3>Parseo IBM Docling &amp; Reanudación</h3>
+          <div class="row-actions">
+            <button id="btn-parse-resume" class="btn btn-primary btn-sm" type="button">⏯ Reanudar Pausados</button>
+            <button id="btn-parse-text" class="btn btn-secondary btn-sm" type="button">⚡ Parsear Texto</button>
+            <button id="btn-parse-ocr" class="btn btn-ghost btn-sm" type="button">🔍 Parsear OCR</button>
+          </div>
+          <p id="pipeline-status-text" class="mono-dim">Listo para parsear documentos.</p>
         </div>
 
         <div class="card">

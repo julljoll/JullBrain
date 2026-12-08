@@ -268,8 +268,11 @@ class TestLegalParsingDPKAndSemVer(unittest.TestCase):
 
     def test_dpk_pipeline_and_cross_validation_against_pdf(self):
         import fitz
+        from unittest.mock import patch
+        import jullbrain.dpk_framework as dpk_mod
 
         with tempfile.TemporaryDirectory() as tmp:
+            tmp_audit = AuditLogger(log_dir=Path(tmp) / "logs")
             pdf_path = Path(tmp) / "ley_demo.pdf"
             md_path = Path(tmp) / "ley_demo.md"
 
@@ -285,8 +288,9 @@ class TestLegalParsingDPKAndSemVer(unittest.TestCase):
                 "Articulo 1. Objeto de la ley de prueba forense digital.\n\n"
                 "Articulo 2. Principios rectores de integridad documental."
             )
-            dpk = IBMDataPrepPipeline()
-            result = dpk.run(sample_raw, document_id="ley_demo.md", initial_metadata={"pdf_path": str(pdf_path)})
+            with patch.object(dpk_mod, "default_audit_logger", tmp_audit):
+                dpk = IBMDataPrepPipeline()
+                result = dpk.run(sample_raw, document_id="ley_demo.md", initial_metadata={"pdf_path": str(pdf_path)})
             self.assertEqual(result.status, "GUARDIAN_VERIFIED")
             self.assertEqual(len(result.stage_history), 5)
             self.assertEqual(len(result.chunks), 2)
@@ -591,6 +595,145 @@ class TestLegalParsingDPKAndSemVer(unittest.TestCase):
             ev_types = [e["event_type"] for e in tmp_audit.read_recent_events(limit=20)]
             self.assertIn("EXPEDIENTE_RAW_TAMPERING_DETECTED", ev_types)
             self.assertTrue(tmp_audit.verify_log_integrity()["valid"])
+
+    def test_ocr_1000plus_disambiguation_and_idempotency(self):
+        """Verifica reconstrucción contextual de artículos >= 1.000 con ruido OCR y re-legalización idempotente."""
+        noisy_ocr = (
+            "Código Civil Histórico 1904.\n\n"
+            "Art. 1.007. Disposición previa de colación hereditaria.\n"
+            "Art. 1.00S. Caso de haber enajenado el inmueble.\n"
+            "Art. 1.009. El descendiente obligado a colacionar.\n"
+            "Art. 1.032, Si en la partición no se han comprendido todos los bienes.\n"
+            "Art. L033. Es nula la partición en que no se han comprendido todos los hijos.\n"
+            "Art. 1.04L. Toda donación debe hacerse por escritura pública.\n"
+            "Art. 1,209. El acreedor no puede ser obligado a recibir una cosa distinta.\n"
+            "Art. 1.169\\_ El acreedor que recibe separadamente la parte de uno de los deudores.\n"
+        )
+        first_pass = legalize(noisy_ocr, document_name="cc_1904_test.md")
+        for expected_art in (1007, 1008, 1009, 1032, 1033, 1041, 1209, 1169):
+            self.assertIn(f"###### Articulo {expected_art}", first_pass)
+        self.assertNotIn("###### Articulo 1\n", first_pass)
+
+        # Segunda pasada sobre el Markdown ya legalizado: no debe duplicar INDICE DE ARTICULOS
+        second_pass = legalize(first_pass, document_name="cc_1904_test.md")
+        self.assertEqual(second_pass.count("## INDICE DE ARTICULOS"), 1)
+        self.assertIn("###### Articulo 1008", second_pass)
+
+    def test_resumable_page_checkpoints_batch_independent_and_cleanup(self):
+        """
+        Verifica que los archivos iniciados/pausados retomen exactamente en la página siguiente
+        incluso si cambió el tamaño de lote (`batch_size`) o si proviene de cachés previas,
+        y que `purge_conversion_cache(preserve_in_progress=True)` preserve los checkpoints activos.
+        """
+        from jullbrain.runtime.cleanup import purge_conversion_cache
+        from jullbrain.transforms.docling_converter import (
+            _build_page_execution_plan,
+            inspect_partial_conversion_progress,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            datos_dir = tmp_path / "datos_brutos"
+            cache_dir = tmp_path / "cache"
+            datos_dir.mkdir()
+            cache_dir.mkdir()
+
+            pdf_file = datos_dir / "Decreto_Prueba.pdf"
+            pdf_file.write_bytes(b"%PDF-1.7\n" + b"0" * 256)
+
+            doc_cache = cache_dir / "Decreto_Prueba"
+            doc_cache.mkdir()
+            # Simular 2 lotes previos de 15 páginas (págs 1..30 de 42 completadas antes de apagar la PC)
+            (doc_cache / "chunk_1_15.json").write_text('{"schema_name": "DoclingDocument", "pages": "' + ("x" * 200) + '"}', encoding="utf-8")
+            (doc_cache / "chunk_txt_16_30.json").write_text('{"schema_name": "DoclingDocument", "pages": "' + ("x" * 200) + '"}', encoding="utf-8")
+
+            empty_orphan = cache_dir / "Carpeta_Huerfana_Vacia"
+            empty_orphan.mkdir()
+
+            info = inspect_partial_conversion_progress(
+                pdf_file,
+                total_pages=42,
+                input_root=datos_dir,
+                cache_root=cache_dir,
+            )
+            self.assertTrue(info["has_progress"])
+            self.assertEqual(info["completed_pages"], 30)
+            self.assertEqual(info["next_page"], 31)
+            self.assertFalse(info["effective_ocr"])
+
+            # Al reanudar con un batch distinto (ej. batch=5), debe reutilizar 1..15 y 16..30 y crear 31..35, 36..40, 41..42
+            plan = _build_page_execution_plan(doc_cache, total_pages=42, effective_ocr=False, effective_batch=5)
+            self.assertEqual([(s, e, p is not None) for s, e, p in plan], [
+                (1, 15, True),
+                (16, 30, True),
+                (31, 35, False),
+                (36, 40, False),
+                (41, 42, False),
+            ])
+
+            # Purga segura: elimina huérfanas vacías pero preserva Decreto_Prueba en pausa
+            removed = purge_conversion_cache(cache_dir=cache_dir, preserve_in_progress=True)
+            self.assertEqual(removed, 1)
+            self.assertFalse(empty_orphan.exists())
+            self.assertTrue((doc_cache / "chunk_1_15.json").exists())
+
+    def test_hybrid_pdf_first_with_auto_image_ocr_classification(self):
+        """
+        Verifica que Docling inicie siempre en transformación PDF ('pdf_text') y active
+        automáticamente OCR de imagen ('pdf_image_ocr') o página completa ('ocr_full')
+        cuando detecta imágenes incrustadas o páginas escaneadas dentro del mismo PDF.
+        """
+        import pymupdf as fitz
+        from jullbrain.transforms.docling_converter import (
+            _build_hybrid_page_execution_plan,
+            classify_pdf_pages_ocr_modes,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            hybrid_pdf = tmp_path / "expediente_mixto.pdf"
+            cache_dir = tmp_path / "cache_mixto"
+            cache_dir.mkdir()
+
+            # Construir imagen PNG válida de prueba en memoria con PyMuPDF Pixmap
+            pix = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 220, 120), False)
+            pix.clear_with(240)
+            png_bytes = pix.tobytes("png")
+
+            doc = fitz.open()
+            # Página 1: 100% texto digital limpio sin imágenes -> 'pdf_text'
+            p1 = doc.new_page(width=595, height=842)
+            p1.insert_text((72, 100), "GACETA OFICIAL. Articulo 1. Texto digital nativo limpio sin imagenes incrustadas." * 3)
+
+            # Página 2: Texto digital nativo + imagen incrustada (anexo/sello/tabla) -> 'pdf_image_ocr'
+            p2 = doc.new_page(width=595, height=842)
+            p2.insert_text((72, 100), "Articulo 2. Pagina hibrida con texto digital y un sello o cuadro en imagen." * 3)
+            p2.insert_image(fitz.Rect(100, 220, 380, 420), stream=png_bytes)
+
+            # Página 3: Página escaneada de hoja completa sin texto digital -> 'ocr_full'
+            p3 = doc.new_page(width=595, height=842)
+            p3.insert_image(fitz.Rect(20, 20, 575, 820), stream=png_bytes)
+
+            doc.save(str(hybrid_pdf))
+            doc.close()
+
+            modes = classify_pdf_pages_ocr_modes(hybrid_pdf)
+            self.assertEqual(modes[1], "pdf_text")
+            self.assertEqual(modes[2], "pdf_image_ocr")
+            self.assertEqual(modes[3], "ocr_full")
+
+            plan = _build_hybrid_page_execution_plan(
+                file_cache_dir=cache_dir,
+                total_pages=3,
+                page_modes=modes,
+                text_batch_size=10,
+                ocr_batch_size=1,
+            )
+            self.assertEqual([(s, e, m, c is None) for s, e, m, c in plan], [
+                (1, 1, "pdf_text", True),
+                (2, 2, "pdf_image_ocr", True),
+                (3, 3, "ocr_full", True),
+            ])
 
 
 if __name__ == "__main__":

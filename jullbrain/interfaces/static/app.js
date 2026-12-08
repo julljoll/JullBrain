@@ -225,8 +225,65 @@
   async function refreshCorpusLibrary() {
     const data = await apiFetch("/api/v1/documents");
     state.corpusDocs = data.corpus_ready || [];
+    const rawDocs = data.documents || [];
+    const paused = rawDocs.filter((d) => d.is_paused);
+    const pending = rawDocs.filter((d) => !d.is_converted);
+    const statusEl = el("pipeline-status-text");
+    if (statusEl && !state.pollingPipeline) {
+      if (paused.length > 0) {
+        const p0 = paused[0];
+        statusEl.textContent = `${paused.length} en pausa (${p0.filename}: ${p0.completed_pages}/${p0.total_pages} págs, retoma en pág. ${p0.next_page}) · ${pending.length} pendientes.`;
+      } else {
+        statusEl.textContent = `${state.corpusDocs.length} convertidos OK · ${pending.length} pendientes de parseo.`;
+      }
+    }
     const searchEl = el("corpus-search-input");
     renderCorpusList(searchEl ? searchEl.value : "");
+  }
+
+  async function triggerPipelineParse(action, singleFile = null) {
+    const statusEl = el("pipeline-status-text");
+    try {
+      const payload = singleFile ? { action, single_file: singleFile } : { action };
+      const res = await apiFetch("/api/v1/pipeline/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (statusEl) {
+        statusEl.textContent = res.message || `Parseo '${action}' en ejecución...`;
+      }
+      startPipelineLogPoll();
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = `Error: ${err.message}`;
+      }
+    }
+  }
+
+  function startPipelineLogPoll() {
+    if (state.pollingPipeline) return;
+    state.pollingPipeline = true;
+    const timer = setInterval(async () => {
+      try {
+        const data = await apiFetch("/api/v1/pipeline/logs");
+        const logs = data.logs || [];
+        const last = logs.length ? logs[logs.length - 1] : "";
+        const statusEl = el("pipeline-status-text");
+        if (statusEl && last) {
+          statusEl.textContent = last.slice(0, 140);
+        }
+        if (last.includes("finalizada (código 0)") || last.includes("terminó con código") || last.includes("[FATAL]")) {
+          clearInterval(timer);
+          state.pollingPipeline = false;
+          await refreshCorpusLibrary();
+          await refreshAudit();
+        }
+      } catch (_e) {
+        clearInterval(timer);
+        state.pollingPipeline = false;
+      }
+    }, 3000);
   }
 
   function renderNotes(notes) {
@@ -508,17 +565,30 @@
     el("btn-upload-pdf").addEventListener("click", async () => {
       const fileInput = el("pdf-upload-input");
       if (!fileInput.files || !fileInput.files[0]) return;
+      const categoryVal = el("pdf-category-input").value.trim() || "Otras";
       const fd = new FormData();
       fd.append("file", fileInput.files[0]);
-      fd.append("category", el("pdf-category-input").value.trim() || "Otras");
+      fd.append("category", categoryVal);
       try {
         const res = await apiFetch("/api/v1/upload", { method: "POST", body: fd });
         el("upload-feedback").textContent = `OK: ${res.filename} (${res.sha256.slice(0, 12)}...)`;
-        await refreshCorpusLibrary();
+        const autoParse = el("pdf-auto-parse");
+        if (autoParse && autoParse.checked) {
+          await triggerPipelineParse("single_file", `${res.category}/${res.filename}`);
+        } else {
+          await refreshCorpusLibrary();
+        }
       } catch (err) {
         el("upload-feedback").textContent = err.message;
       }
     });
+
+    const btnResume = el("btn-parse-resume");
+    if (btnResume) btnResume.addEventListener("click", () => triggerPipelineParse("resume"));
+    const btnParseText = el("btn-parse-text");
+    if (btnParseText) btnParseText.addEventListener("click", () => triggerPipelineParse("convert_text"));
+    const btnParseOcr = el("btn-parse-ocr");
+    if (btnParseOcr) btnParseOcr.addEventListener("click", () => triggerPipelineParse("convert_ocr"));
 
     el("btn-save-note").addEventListener("click", async () => {
       if (!state.activeNotebookId) return;

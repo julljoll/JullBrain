@@ -26,7 +26,12 @@
   "docling_cpu": {
     "device": "auto",
     "auto_tune_threads": true,
+    "modo_transformacion": "pdf_hibrido_auto_ocr",
+    "iniciar_siempre_en_pdf": true,
     "ocr_auto_detect": true,
+    "ocr_auto_en_imagenes": true,
+    "bitmap_area_threshold": 0.012,
+    "escalado_sin_perdida": true,
     "ocr_lang": [
       "es"
     ],

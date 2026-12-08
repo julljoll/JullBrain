@@ -24,10 +24,10 @@ chcp 65001 >nul 2>nul
 cd /d "%~dp0"
 title JullBrain ^& UMIF v1.0.0 - Centro de Control Legal-RAG (100%% IBM Auto GPU/CPU)
 
-:: ── FASE 1: Auto-Elevación de Privilegios con Fallback Seguro ──
-if not "%~1"=="" goto SKIP_ELEVATION
+:: ── FASE 1: Inicio Directo en Consola Local [Elevacion UAC opcional solo con --admin] ──
+if /i not "%~1"=="--admin" goto SKIP_ELEVATION
 net session >nul 2>&1
-if %errorlevel% neq 0 (
+if errorlevel 1 (
     powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process cmd.exe -ArgumentList '/k \"\"%~f0\" ELEVATED\"' -Verb RunAs" 2>nul
     if not errorlevel 1 exit /b
     echo  [AVISO] Continuando en modo usuario estandar...
@@ -52,8 +52,8 @@ echo %COLOR_H1%    ╚════╝  ╚═════╝ ╚═════�
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
 echo %COLOR_TXT%   JullBrain ^& UMIF v1.0.0 - Pipeline Forense Legal-RAG [IBM Docling Auto GPU/CPU + IBM OpenRAG]%COLOR_RESET%
 echo %COLOR_CYAN%   Entorno Local Auto GPU/CPU ^| Boveda IA en .\RAG\modelos_ia ^| Workspace en http://127.0.0.1:8080/ui%COLOR_RESET%
-echo %COLOR_TXT%   Controles de conversion en vivo: [P] Pausar ^| [R] Reanudar ^| [C] Cancelar y guardar progreso%COLOR_RESET%
-echo %COLOR_CYAN%   Modos rapidos: --analizar-expediente ^| --solo-texto ^| --solo-ocr ^| --marcar-corruptos ^| --web%COLOR_RESET%
+echo %COLOR_TXT%   Modo Activo: Transformacion PDF Directa + Auto-OCR Espanol al detectar Imagenes [Sin Perdida]%COLOR_RESET%
+echo %COLOR_CYAN%   Controles: [P] Pausar ^| [R] Reanudar ^| [G] Guardar pausa y salir ^| Modos: --menu ^| --reanudar ^| --web%COLOR_RESET%
 echo %COLOR_H1%  =========================================================================================%COLOR_RESET%
 
 :: ── FASE 3: Detección y Autoconfiguración Adaptativa de Hardware (jullbrain/runtime/configuracion_hardware.py) ──
@@ -80,9 +80,14 @@ set "JULLBRAIN_HW_CPU=%PROCESSOR_IDENTIFIER%"
 set "JULLBRAIN_HW_RAM=Pendiente de deteccion Python"
 set "JULLBRAIN_HW_GPU=Probando compatibilidad GPU..."
 
+if not exist "logs" mkdir "logs"
 if exist "docling_env\Scripts\python.exe" (
-    for /f "usebackq tokens=1,* delims==" %%a in (`"docling_env\Scripts\python.exe" -m jullbrain.runtime.configuracion_hardware --emit-env 2^>nul`) do (
-        set "%%a=%%b"
+    "docling_env\Scripts\python.exe" -m jullbrain.runtime.configuracion_hardware --emit-env > "logs\.hw_env.tmp" 2>nul
+    if exist "logs\.hw_env.tmp" (
+        for /f "usebackq tokens=1,* delims==" %%a in ("logs\.hw_env.tmp") do (
+            set "%%a=%%b"
+        )
+        del /q "logs\.hw_env.tmp" >nul 2>nul
     )
 )
 
@@ -164,25 +169,39 @@ chcp 65001 >nul 2>nul
 
 :: Si docling_env fue recien creado, aplicar ahora la autoconfiguracion de hardware
 if "%VENV_VALID%"=="0" (
-    for /f "usebackq tokens=1,* delims==" %%a in (`"docling_env\Scripts\python.exe" -m jullbrain.runtime.configuracion_hardware --emit-env 2^>nul`) do (
-        set "%%a=%%b"
+    "docling_env\Scripts\python.exe" -m jullbrain.runtime.configuracion_hardware --emit-env > "logs\.hw_env.tmp" 2>nul
+    if exist "logs\.hw_env.tmp" (
+        for /f "usebackq tokens=1,* delims==" %%a in ("logs\.hw_env.tmp") do (
+            set "%%a=%%b"
+        )
+        del /q "logs\.hw_env.tmp" >nul 2>nul
     )
 )
 
-:: ── FASE 4: Instalación de Dependencias IBM y Ejecución ──
+:: ── FASE 4: Verificación Rápida de Dependencias IBM y Ejecución ──
 echo %COLOR_CYAN%  [3/4] [██████████████████░░░░░░]  75%% - Verificando dependencias IBM Docling, EasyOCR, Granite y OpenRAG Workspace...%COLOR_RESET%
-"docling_env\Scripts\python.exe" -c "import docling, rich, pymupdf, pypdf, yaml, fastapi" 2>nul
+"docling_env\Scripts\python.exe" -c "import importlib.util as u, sys; req=('docling','rich','pypdf','yaml','fastapi'); ok=all(u.find_spec(m) for m in req) and bool(u.find_spec('pymupdf') or u.find_spec('fitz')); sys.exit(0 if ok else 1)" 2>nul
 if errorlevel 1 (
     echo %COLOR_H1%        Descargando e instalando paquetes desde requirements.txt...%COLOR_RESET%
     "docling_env\Scripts\python.exe" -m pip install --upgrade pip
     "docling_env\Scripts\python.exe" -m pip install -r requirements.txt
 )
 
-echo %COLOR_CYAN%  [4/4] [████████████████████████] 100%% - Iniciando Orquestador Principal JullBrain v1.0.0...%COLOR_RESET%
+echo %COLOR_CYAN%  [4/4] [████████████████████████] 100%% - Iniciando Transformacion PDF + Auto-OCR Inteligente JullBrain v1.0.0...%COLOR_RESET%
 echo.
-if "%~1"=="ELEVATED" (
+if "%~1"=="" (
+    "docling_env\Scripts\python.exe" orquestador.py --iniciar-pdf-auto
+) else if /i "%~1"=="ELEVATED" (
     "docling_env\Scripts\python.exe" orquestador.py
+) else if /i "%~1"=="--admin" (
+    "docling_env\Scripts\python.exe" orquestador.py --iniciar-pdf-auto
 ) else (
     "docling_env\Scripts\python.exe" orquestador.py %*
 )
-exit /b %errorlevel%
+set "JB_EXIT=%errorlevel%"
+if not "%JB_EXIT%"=="0" (
+    echo.
+    echo %COLOR_ERR%  [!] El proceso finalizo con codigo %JB_EXIT%. Revise los mensajes anteriores.%COLOR_RESET%
+    pause
+)
+exit /b %JB_EXIT%

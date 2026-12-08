@@ -66,9 +66,14 @@ from jullbrain.security.audit_logger import (
 from jullbrain.transforms.docling_converter import (
     CONVERSION_CANCELLED_EXIT_CODE,
     IMAGE_EXTENSIONS,
+    RESUME_JOURNAL_PATH,
+    _atomic_write_json,
     check_md_completeness,
     detect_pdf_needs_ocr,
     get_pdf_page_count,
+    inspect_partial_conversion_progress,
+    load_resume_journal,
+    resolve_file_cache_dir,
 )
 from jullbrain.transforms.legal_chunker import LegalArticleChunker
 from jullbrain.transforms.metadata_extractor import extract_metadata, load_manifest, save_manifest
@@ -137,12 +142,18 @@ class JullBrainOrquestador:
 
     def mostrar_menu(self) -> str:
         """Muestra el menú de operaciones y solicita opción al usuario."""
+        iniciados = self.obtener_archivos_iniciados()
+        badge_reanudar = (
+            f" [bold #FECF06]({len(iniciados)} archivo(s) listos para retomar)[/]"
+            if iniciados
+            else ""
+        )
         self.console.print(f"[bold {THEME_TEAL}]  SELECCIONE UNA OPCIÓN DEL CENTRO DE OPERACIONES JULLBRAIN:[/]\n")
-        self.console.print(f"    [bold {THEME_EMERALD}][1][/] [white]Ver Estado del Núcleo ./RAG/ (Convertidos OK vs No Convertidos / Corruptos)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][1][/] [white]Ver Estado del Núcleo ./RAG/ (Convertidos OK vs En Pausa vs Corruptos)[/]")
         self.console.print(f"    [bold {THEME_EMERALD}][2][/] [white]Convertir UN Archivo Específico (Elegir: Auto / PDF Texto / OCR Imágenes)[/]")
         self.console.print(f"    [bold {THEME_EMERALD}][3][/] [white]Convertir SOLO PDFs de Texto / Word Pendientes (Sin OCR — Máxima Velocidad)[/]")
-        self.console.print(f"    [bold {THEME_EMERALD}][4][/] [white]Convertir SOLO Imágenes y PDFs Escaneados (Con OCR Auto GPU/CPU)[/]")
-        self.console.print(f"    [bold {THEME_EMERALD}][5][/] [white]Convertir TODOS los Pendientes / Corruptos (Modo Automático Inteligente)[/]")
+        self.console.print(f"    [bold {THEME_EMERALD}][4][/] [white]Convertir SOLO Imágenes y PDFs Escaneados (Forzar OCR Completo)[/]")
+        self.console.print(f"    [bold #00FF41][5][/] [bold white]🚀 Transformación PDF + Auto-OCR al Detectar Imágenes (Sin Pérdida de Datos)[/]")
         self.console.print(f"    [bold red][6][/] [white]Marcar y Restablecer Archivos Corruptos / con Errores como No Convertidos[/]")
         self.console.print(f"    [bold {THEME_EMERALD}][7][/] [white]Verificación QA de Integridad Cruzada (PDF vs Markdown)[/]")
         self.console.print(f"    [bold {THEME_EMERALD}][8][/] [white]Verificar / Generar Embeddings IBM Granite Multilingual R2 (768d)[/]")
@@ -152,14 +163,17 @@ class JullBrainOrquestador:
         self.console.print(f"    [bold {THEME_CERULEAN}][12][/] [white]Ver Registro Forense Criptográfico (logs/audit_forensic.jsonl)[/]")
         self.console.print(f"    [bold {THEME_TEAL}][13][/] [{THEME_TEAL}]Iniciar Interfaz Web OpenRAG Workspace (Cuadernos estilo AnythingLLM :8080/ui)[/]")
         self.console.print(f"    [bold #00FF41][14][/] [bold white]⚖️ Analizar Expediente Judicial Escaneado (OCR Activo + Sello SHA-256 + Dictamen)[/]")
+        self.console.print(f"    [bold #FECF06][15][/] [bold white]⏯️ Reanudar Archivos Iniciados / en Pausa (Continuar justo donde quedó){badge_reanudar}[/]")
         self.console.print(f"    [bold {THEME_COBALT}][0][/] [dim white]Salir[/]\n")
         self.console.print(f"[bold {THEME_TEAL}]  =========================================================================================[/]")
 
-        return Prompt.ask(
-            f"  [bold {THEME_TEAL}]Ingrese el número de la opción deseada [0-14][/]",
-            choices=[str(i) for i in range(15)],
-            default="14",
+        default_opt = "15" if iniciados else "5"
+        raw_choice = Prompt.ask(
+            f"  [bold {THEME_TEAL}]Ingrese el número de la opción deseada [0-15][/]",
+            choices=[str(i) for i in range(16)] + ["r", "R"],
+            default=default_opt,
         )
+        return "15" if raw_choice.lower() == "r" else raw_choice
 
     def escanear_archivos(self) -> List[Dict[str, Any]]:
         """Escanea recursivamente `RAG/datos_brutos/` y comprueba su estado en `RAG/Informacion_docling_rag/`."""
@@ -211,6 +225,18 @@ class JullBrainOrquestador:
                 self._scan_cache[cache_key] = {"sig": sig, "paginas": paginas, "comp": comp}
                 cache_dirty = True
 
+            es_convertido = bool(comp.get("complete", False))
+            es_incompleto = bool(comp.get("exists", False) and not comp.get("complete", False))
+            parcial = (
+                inspect_partial_conversion_progress(
+                    file_path,
+                    total_pages=paginas if isinstance(paginas, int) else None,
+                    input_root=DATOS_BRUTOS_DIR,
+                )
+                if not es_convertido
+                else {"has_progress": False, "completed_pages": 0, "total_pages": paginas, "next_page": 1, "percent": 0.0}
+            )
+
             resultados.append({
                 "indice": idx,
                 "file_path": file_path,
@@ -220,8 +246,10 @@ class JullBrainOrquestador:
                 "tipo": tipo,
                 "paginas": paginas,
                 "md_path": md_path,
-                "convertido": bool(comp.get("complete", False)),
-                "incompleto": bool(comp.get("exists", False) and not comp.get("complete", False)),
+                "convertido": es_convertido,
+                "incompleto": es_incompleto,
+                "en_pausa": bool(parcial.get("has_progress", False)),
+                "progreso_parcial": parcial,
                 "estado_detalle": comp.get("reason", ""),
             })
 
@@ -252,14 +280,21 @@ class JullBrainOrquestador:
         tabla.add_column("Documento Fuente", style="white")
         tabla.add_column("Tipo", justify="center", style=THEME_EMERALD, width=8)
         tabla.add_column("Págs", justify="center", style="dim white", width=6)
-        tabla.add_column("Estado de Conversión", justify="center", width=28)
+        tabla.add_column("Estado de Conversión", justify="center", width=32)
 
         total_convertidos = 0
         corruptos: List[Dict[str, Any]] = []
+        en_pausa_list: List[Dict[str, Any]] = []
         for item in archivos:
             if item["convertido"]:
                 total_convertidos += 1
                 estado_str = f"[bold {THEME_GREEN}]🟢 Convertido [OK][/]"
+            elif item.get("en_pausa"):
+                en_pausa_list.append(item)
+                pp = item["progreso_parcial"]
+                estado_str = (
+                    f"[bold #FECF06]🟠 En Pausa [{pp['completed_pages']}/{pp['total_pages']}p · {pp['percent']:.0f}%][/]"
+                )
             elif item.get("incompleto"):
                 corruptos.append(item)
                 estado_str = "[bold red]🔴 No convertido [Corrupto][/]"
@@ -280,10 +315,23 @@ class JullBrainOrquestador:
         resumen.append("\n  Resumen del Núcleo RAG: ", style="bold")
         resumen.append(f"{len(archivos)} documentos totales  |  ", style="white")
         resumen.append(f"{total_convertidos} convertidos OK  |  ", style=f"bold {THEME_EMERALD}")
+        if en_pausa_list:
+            resumen.append(f"{len(en_pausa_list)} iniciados/en pausa  |  ", style="bold #FECF06")
         if corruptos:
             resumen.append(f"{len(corruptos)} corruptos/error (No convertidos)  |  ", style="bold red")
         resumen.append(f"{pendientes} pendientes totales\n", style="bold yellow" if pendientes > 0 else f"bold {THEME_GREEN}")
         self.console.print(resumen)
+        if en_pausa_list:
+            self.console.print("[bold #FECF06]  [⏯️] Archivos iniciados con progreso guardado en disco (listos para reanudar):[/]")
+            for p_item in en_pausa_list:
+                pp = p_item["progreso_parcial"]
+                modo_p = str(pp.get("modo_sugerido", "auto")).upper()
+                self.console.print(
+                    f"      - #{p_item['indice']} {p_item['rel_path']} -> "
+                    f"[bold cyan]{pp['completed_pages']}/{pp['total_pages']} págs ({pp['percent']}%)[/] "
+                    f"• retomará en [bold white]pág. {pp['next_page']}[/] [dim](Modo {modo_p})[/]"
+                )
+            self.console.print("[dim]      Usa Opción [15] (o `orquestador_JullBrain.bat --reanudar`) para continuar justo donde quedó.[/]\n")
         if corruptos:
             self.console.print("[bold red]  [!] Archivos marcados como NO CONVERTIDOS por error/corrupción:[/]")
             for c in corruptos:
@@ -314,9 +362,9 @@ class JullBrainOrquestador:
         dev_activo = str(self.host_info.get("docling_device", "cpu")).upper()
         etiqueta_modo = {
             "texto": f"PDF Texto / Sin OCR (Rápido {dev_activo})",
-            "ocr": f"OCR Imágenes / Escaneados ({dev_activo})",
-            "auto": f"Automático Inteligente ({dev_activo})",
-        }.get(modo, f"Automático ({dev_activo})")
+            "ocr": f"OCR Completo Imágenes / Escaneados ({dev_activo})",
+            "auto": f"Transformación PDF + Auto-OCR en Imágenes ({dev_activo})",
+        }.get(modo, f"Transformación PDF + Auto-OCR ({dev_activo})")
 
         self.console.print(f"\n[bold {THEME_TEAL}]─── Conversión Forense IBM Docling [{etiqueta_modo}]: {archivo.name} ───[/]")
         sha_antes = compute_file_sha256(archivo)
@@ -360,9 +408,16 @@ class JullBrainOrquestador:
             self.console.print("[bold red]  [ALERTA FORENSE CRÍTICA] El archivo fuente fue alterado.[/]")
             return False
         if cancelado:
+            parcial_now = inspect_partial_conversion_progress(archivo, input_root=DATOS_BRUTOS_DIR)
+            extra_pg = (
+                f" ({parcial_now['completed_pages']}/{parcial_now['total_pages']} págs aseguradas; "
+                f"continuará en pág. {parcial_now['next_page']})"
+                if parcial_now.get("has_progress")
+                else ""
+            )
             self.console.print(
-                f"  [bold yellow]⏹ Conversión cancelada por el usuario tras {duracion:.1f}s. "
-                "Progreso parcial guardado en .conversion_cache/ (vuelve a ejecutar para reanudar).[/]\n"
+                f"  [bold yellow]⏸ Conversión guardada en pausa tras {duracion:.1f}s{extra_pg}. "
+                "Al volver a la computadora usa Opción [15] o `--reanudar` para continuar justo donde quedó.[/]\n"
             )
             return False
         if returncode == 0:
@@ -429,19 +484,30 @@ class JullBrainOrquestador:
             )
             return
 
+        # Priorizar siempre primero cualquier archivo que ya tenga progreso parcial guardado en disco
+        pendientes.sort(key=lambda a: (0 if a.get("en_pausa") else 1, a["indice"]))
+
         etiqueta = {
             "texto": "SOLO PDF Texto / Word (Sin OCR — Máxima Velocidad)",
-            "ocr": "SOLO Imágenes y PDFs Escaneados (Con OCR Auto GPU/CPU)",
-            "auto": "TODOS los Pendientes / Corruptos (Automático)",
+            "ocr": "SOLO Imágenes y PDFs Escaneados (Forzar OCR Completo)",
+            "auto": "Transformación PDF Directa + Auto-OCR en Imágenes (Sin Pérdida de Datos)",
         }.get(modo, modo)
 
+        iniciados_en_cola = sum(1 for a in pendientes if a.get("en_pausa"))
         corruptos_en_cola = sum(1 for a in pendientes if a.get("incompleto"))
-        extra_corr = f" (incluye {corruptos_en_cola} corruptos marcados para reconversión)" if corruptos_en_cola else ""
+        detalles_extra: List[str] = []
+        if iniciados_en_cola:
+            detalles_extra.append(f"{iniciados_en_cola} iniciados que retomarán donde quedaron")
+        if corruptos_en_cola:
+            detalles_extra.append(f"{corruptos_en_cola} corruptos marcados para reconversión")
+        extra_corr = f" ({', '.join(detalles_extra)})" if detalles_extra else ""
         if not auto_confirm:
             if not Confirm.ask(
                 f"Modo [bold {THEME_CERULEAN}]{etiqueta}[/]: se procesarán [bold {THEME_TEAL}]{len(pendientes)}[/] archivos{extra_corr}. ¿Continuar?"
             ):
                 return
+
+        self._guardar_cola_sesion([str(a["rel_path"]).replace("\\", "/") for a in pendientes], modo=modo)
 
         total = len(pendientes)
         exitos = fallos = 0
@@ -450,7 +516,8 @@ class JullBrainOrquestador:
 
         self.console.print(
             f"\n  [bold {THEME_CERULEAN}]Controles durante la conversión: "
-            f"[bold cyan][P][/] Pausar  |  [bold green][R][/] Reanudar  |  [bold red][C][/] Cancelar y guardar progreso[/]\n"
+            f"[bold cyan][P][/] Pausar  |  [bold green][R][/] Reanudar  |  "
+            f"[bold yellow][G][/] Guardar pausa y salir (continuar al volver a la PC)  |  [bold red][C][/] Cancelar[/]\n"
         )
 
         for idx, item in enumerate(pendientes, start=1):
@@ -468,14 +535,28 @@ class JullBrainOrquestador:
                 f"[bold {THEME_TEAL}]  Lote [{barra}] {procesados}/{total} ({pct:.1f}%)  •  "
                 f"Transcurrido: {self._format_duration(transcurrido)}  •  ETA lote: ~{eta_str}[/]"
             )
+            pp_info = item.get("progreso_parcial") or {}
+            resume_note = (
+                f" | ♻️ Retoma desde pág. {pp_info['next_page']}/{pp_info['total_pages']}"
+                if item.get("en_pausa")
+                else ""
+            )
             self.console.print(
-                f"  [dim]Archivo {idx}/{total}: {item['nombre']} ({item['paginas']} págs) | Modo: {modo.upper()}[/]"
+                f"  [dim]Archivo {idx}/{total}: {item['nombre']} ({item['paginas']} págs) | Modo: {modo.upper()}{resume_note}[/]"
             )
 
-            if self.convertir_archivo(item["file_path"], modo=modo):
+            modo_item = modo
+            if modo_item == "auto" and item.get("en_pausa") and pp_info.get("modo_sugerido") in ("ocr", "texto"):
+                modo_item = str(pp_info["modo_sugerido"])
+
+            if self.convertir_archivo(item["file_path"], modo=modo_item):
                 exitos += 1
+                restantes_keys = [str(a["rel_path"]).replace("\\", "/") for a in pendientes[idx:]]
+                self._guardar_cola_sesion(restantes_keys, modo=modo)
             elif self._last_conversion_cancelled:
                 cancelado_lote = True
+                restantes_keys = [str(a["rel_path"]).replace("\\", "/") for a in pendientes[idx - 1 :]]
+                self._guardar_cola_sesion(restantes_keys, modo=modo)
                 break
             else:
                 fallos += 1
@@ -484,14 +565,167 @@ class JullBrainOrquestador:
         if cancelado_lote:
             restantes = total - exitos - fallos
             self.console.print(
-                f"\n[bold yellow]⏹ Lote pausado/cancelado tras {total_tiempo}: "
-                f"{exitos} exitosos, {fallos} errores, {restantes} pendientes. "
-                "Vuelve a ejecutar esta opción para reanudar exactamente donde quedó.[/]\n"
+                f"\n[bold yellow]⏸ Lote guardado en pausa tras {total_tiempo}: "
+                f"{exitos} completados, {fallos} errores, {restantes} pendientes en cola. "
+                "Al volver a la computadora usa Opción [15] (o `orquestador_JullBrain.bat --reanudar`) para continuar exactamente donde quedó.[/]\n"
             )
         else:
+            self._guardar_cola_sesion([], modo=modo)
             self.console.print(
                 f"\n[bold {THEME_EMERALD}]✅ Proceso finalizado en {total_tiempo}: "
                 f"{exitos} exitosos, {fallos} errores.[/]\n"
+            )
+
+    def _guardar_cola_sesion(self, rel_keys: List[str], modo: str = "auto") -> None:
+        """Persiste en `resume_journal.json` la cola de archivos pendientes de la sesión actual."""
+        try:
+            journal = load_resume_journal(RESUME_JOURNAL_PATH)
+            journal["last_queue"] = rel_keys
+            journal["last_queue_mode"] = modo
+            journal["queue_updated_at_utc"] = datetime.now(timezone.utc).isoformat()
+            _atomic_write_json(RESUME_JOURNAL_PATH, journal)
+        except Exception:
+            pass
+
+    def obtener_archivos_iniciados(self) -> List[Dict[str, Any]]:
+        """Retorna la lista de archivos aún no finalizados que poseen progreso parcial guardado en disco."""
+        return [a for a in self.escanear_archivos() if (not a["convertido"]) and a.get("en_pausa")]
+
+    def mostrar_aviso_conversiones_pausadas(self) -> None:
+        """Si existen conversiones iniciadas/pausadas en `.conversion_cache/`, informa al usuario al abrir JullBrain."""
+        iniciados = self.obtener_archivos_iniciados()
+        journal = load_resume_journal(RESUME_JOURNAL_PATH)
+        cola_guardada = journal.get("last_queue") or []
+        if not iniciados and not cola_guardada:
+            return
+
+        lineas: List[str] = []
+        for it in iniciados[:6]:
+            pp = it["progreso_parcial"]
+            modo_lbl = str(pp.get("modo_sugerido", "auto")).upper()
+            lineas.append(
+                f"• [bold white]{it['rel_path']}[/] — [bold #FECF06]{pp['completed_pages']}/{pp['total_pages']} págs "
+                f"({pp['percent']}%)[/] → continuará en [bold cyan]pág. {pp['next_page']}[/] [dim]({modo_lbl})[/]"
+            )
+        if len(iniciados) > 6:
+            lineas.append(f"• [dim]... y {len(iniciados) - 6} archivo(s) adicional(es) con progreso guardado.[/]")
+        if cola_guardada and not iniciados:
+            lineas.append(
+                f"• Cola de lote guardada: [bold white]{len(cola_guardada)} archivo(s)[/] pendientes "
+                f"(modo `{str(journal.get('last_queue_mode', 'auto')).upper()}`)."
+            )
+        lineas.append(
+            "\nSelecciona [bold #FECF06][15][/] (o ejecuta `orquestador_JullBrain.bat --reanudar`) "
+            "para retomar exactamente desde donde quedó."
+        )
+        self.console.print(
+            Panel(
+                "\n".join(lineas),
+                title="⏯️ Sesiones de Conversión Iniciadas / en Pausa Detectadas",
+                border_style="#FECF06",
+            )
+        )
+
+    def _reanudar_conversiones_iniciadas(self, auto_confirm: bool = False) -> None:
+        """
+        Reanuda exactamente desde la última página guardada todos los archivos que fueron iniciados
+        y quedaron en pausa o interrumpidos al salir/apagar la computadora, además de ofrecer continuar
+        la cola pendiente de la sesión si existía un lote en curso.
+        """
+        todos = self.escanear_archivos()
+        iniciados = [a for a in todos if (not a["convertido"]) and a.get("en_pausa")]
+        journal = load_resume_journal(RESUME_JOURNAL_PATH)
+        cola_keys = set(journal.get("last_queue") or [])
+        modo_cola = str(journal.get("last_queue_mode", "auto") or "auto")
+        en_cola_extra = [
+            a
+            for a in todos
+            if (not a["convertido"])
+            and (not a.get("en_pausa"))
+            and (str(a["rel_path"]).replace("\\", "/") in cola_keys)
+        ]
+
+        if not iniciados and not en_cola_extra:
+            self.console.print(
+                f"[bold {THEME_GREEN}]✅ No hay archivos iniciados a medias ni sesiones en pausa pendientes de reanudar.[/]\n"
+                "  [dim]Si deseas iniciar archivos nuevos usa Opción [3] (Texto), [4] (OCR) o [5] (Todos).[/]\n"
+            )
+            return
+
+        if iniciados:
+            self.console.print(
+                f"\n[bold #FECF06]  ⏯️ Archivos iniciados listos para retomar exactamente donde quedaron ({len(iniciados)}):[/]"
+            )
+            for item in iniciados:
+                pp = item["progreso_parcial"]
+                modo_p = str(pp.get("modo_sugerido", "auto")).upper()
+                self.console.print(
+                    f"    - #{item['indice']} [bold white]{item['rel_path']}[/] -> "
+                    f"[bold cyan]{pp['completed_pages']}/{pp['total_pages']} págs ({pp['percent']}%)[/] "
+                    f"• reinicia en [bold #00FF41]página {pp['next_page']}[/] [dim](Modo: {modo_p})[/]"
+                )
+
+        objetivos: List[Dict[str, Any]] = list(iniciados)
+        if en_cola_extra:
+            self.console.print(
+                f"  [dim]Además hay {len(en_cola_extra)} archivo(s) restantes de la última cola de lote pausada (modo {modo_cola.upper()}).[/]"
+            )
+            if auto_confirm or Confirm.ask(
+                f"  ¿Continuar también los {len(en_cola_extra)} archivo(s) restantes de la cola al terminar los iniciados?",
+                default=True,
+            ):
+                objetivos.extend(en_cola_extra)
+
+        if not auto_confirm and iniciados and not en_cola_extra:
+            if not Confirm.ask(
+                f"\n  ¿Reanudar ahora los [bold #FECF06]{len(objetivos)}[/] archivo(s) iniciados desde la página exacta donde quedaron?",
+                default=True,
+            ):
+                return
+
+        total = len(objetivos)
+        exitos = fallos = 0
+        inicio_reanudacion = datetime.now()
+        cancelado = False
+
+        for idx, item in enumerate(objetivos, start=1):
+            pp = item.get("progreso_parcial") or {}
+            if item.get("en_pausa") and pp.get("modo_sugerido") in ("ocr", "texto"):
+                modo_item = str(pp["modo_sugerido"])
+            else:
+                modo_item = modo_cola if modo_cola in ("ocr", "texto", "auto") else "auto"
+
+            nota_pag = (
+                f"retomando en pág. {pp['next_page']} de {pp['total_pages']}"
+                if item.get("en_pausa")
+                else f"{item['paginas']} págs"
+            )
+            self.console.print(
+                f"\n  [bold #FECF06]▶ [{idx}/{total}] Reanudando:[/] [white]{item['nombre']}[/] ({nota_pag} | Modo {modo_item.upper()})"
+            )
+            if self.convertir_archivo(item["file_path"], modo=modo_item):
+                exitos += 1
+                restantes_keys = [str(a["rel_path"]).replace("\\", "/") for a in objetivos[idx:]]
+                self._guardar_cola_sesion(restantes_keys, modo=modo_cola)
+            elif self._last_conversion_cancelled:
+                cancelado = True
+                restantes_keys = [str(a["rel_path"]).replace("\\", "/") for a in objetivos[idx - 1 :]]
+                self._guardar_cola_sesion(restantes_keys, modo=modo_cola)
+                break
+            else:
+                fallos += 1
+
+        dur_str = self._format_duration((datetime.now() - inicio_reanudacion).total_seconds())
+        if cancelado:
+            self.console.print(
+                f"\n[bold yellow]⏸ Reanudación guardada nuevamente en pausa tras {dur_str} ({exitos} completados). "
+                "El nuevo avance quedó asegurado en disco.[/]\n"
+            )
+        else:
+            if not self.obtener_archivos_iniciados():
+                self._guardar_cola_sesion([], modo="auto")
+            self.console.print(
+                f"\n[bold {THEME_EMERALD}]✅ Reanudación completada en {dur_str}: {exitos} exitosos, {fallos} errores.[/]\n"
             )
 
     def _marcar_y_purgar_corruptos(self, auto_confirm: bool = False) -> int:
@@ -527,7 +761,7 @@ class JullBrainOrquestador:
             md_path: Path = item["md_path"]
             json_path = md_path.with_suffix(".json")
             chunk_dir = CHUNKS_DIR / item["rel_path"].parent / item["file_path"].stem
-            cache_dir = CACHE_DIR / item["file_path"].stem.strip()
+            cache_dir = resolve_file_cache_dir(item["file_path"], input_root=DATOS_BRUTOS_DIR)
 
             for p in (md_path, json_path):
                 if p.exists():
@@ -670,14 +904,19 @@ class JullBrainOrquestador:
                 titulo="Sellado SHA-256 de Modelos IBM en RAG/modelos_ia",
             )
             pyc = cleanup.purge_pycache()
-            cc = cleanup.purge_conversion_cache()
-            self.console.print(f"[{THEME_EMERALD}][OK] Caché depurada: {pyc} __pycache__, {cc} artefactos temporales.[/]\n")
+            cc = cleanup.purge_conversion_cache(preserve_in_progress=True)
+            self.console.print(
+                f"[{THEME_EMERALD}][OK] Caché depurada: {pyc} __pycache__, {cc} artefactos temporales "
+                "(checkpoints de archivos en pausa preservados).[/]\n"
+            )
         elif opcion == "12":
             self._ver_audit_log(ultimas=25)
         elif opcion == "13":
             self._iniciar_workspace_web()
         elif opcion == "14":
             self._analizar_expediente_judicial()
+        elif opcion == "15":
+            self._reanudar_conversiones_iniciadas()
         elif opcion == "0":
             self.console.print(f"[bold {THEME_EMERALD}]  Sesión de JullBrain finalizada de forma segura.[/]")
             sys.exit(0)
@@ -1327,9 +1566,72 @@ class JullBrainOrquestador:
                     f"[white]{display_out}[/] [dim](SHA-256: {exported_sha[:16]}...)[/]\n"
                 )
 
+    def ejecutar_inicio_pdf_auto(self, force_run: bool = False) -> None:
+        """
+        Modo por defecto al abrir `orquestador_JullBrain.bat`:
+        Inicia siempre en Transformación PDF Nativa con detección automática de imágenes y Auto-OCR
+        en español sin pérdida de datos (retomando primero los archivos pausados desde su última página).
+        """
+        import time
+
+        self.mostrar_banner()
+        self.inicializar_hardware_y_modelos()
+        self.mostrar_aviso_conversiones_pausadas()
+
+        pendientes_all = [a for a in self.escanear_archivos() if not a["convertido"]]
+        iniciados = [a for a in pendientes_all if a.get("en_pausa")]
+        is_tty = bool(sys.stdin and sys.stdin.isatty())
+
+        if pendientes_all and (is_tty or force_run):
+            ir_menu = False
+            self.console.print(
+                Panel(
+                    f"• Motor activo: [bold #00FF41]Transformación PDF Directa + Auto-OCR Español al detectar Imágenes[/]\n"
+                    f"• Documentos por procesar: [bold white]{len(pendientes_all)}[/] "
+                    f"([bold #FECF06]{len(iniciados)} iniciados retomarán donde quedaron[/])\n"
+                    "• Garantía Forense: extrae 100% del texto PDF nativo y activa OCR automáticamente sobre cualquier imagen o página escaneada sin pérdida de datos.",
+                    title="🚀 Inicio Automático de Transformación PDF + Auto-OCR",
+                    border_style=THEME_TEAL,
+                )
+            )
+            if is_tty and sys.platform == "win32" and not force_run:
+                try:
+                    import msvcrt
+
+                    self.console.print(
+                        "  [bold #29A99F]▶ Iniciando en 3 segundos...[/] "
+                        "[dim](Presiona [bold white][Enter][/] para iniciar ya, o [bold yellow][M][/] para abrir solo el Menú)[/]"
+                    )
+                    deadline = time.time() + 3.0
+                    while time.time() < deadline:
+                        if msvcrt.kbhit():
+                            ch = msvcrt.getwch()
+                            if ch.lower() in ("m", "0", "\x1b"):
+                                ir_menu = True
+                                break
+                            if ch in ("\r", "\n", " "):
+                                break
+                        time.sleep(0.08)
+                except Exception:
+                    pass
+
+            if not ir_menu:
+                self._convertir_todos_pendientes(modo="auto", auto_confirm=True)
+
+        while True:
+            try:
+                opcion = self.mostrar_menu()
+                self.despachar(opcion)
+            except KeyboardInterrupt:
+                self.console.print("\n[yellow]Operación cancelada por el usuario.[/]")
+                break
+            except Exception as exc:
+                self.console.print(f"[bold red]Error en orquestador: {exc}[/]")
+
     def ejecutar(self) -> None:
         self.mostrar_banner()
         self.inicializar_hardware_y_modelos()
+        self.mostrar_aviso_conversiones_pausadas()
         while True:
             try:
                 opcion = self.mostrar_menu()
@@ -1346,8 +1648,34 @@ def main() -> None:
         flag = sys.argv[1].lower()
         orq = JullBrainOrquestador()
 
+        if flag in ("-h", "--help"):
+            orq.mostrar_banner()
+            orq.console.print(
+                "  [bold #29A99F]Uso de orquestador_JullBrain.bat / orquestador.py:[/]\n"
+                "    (sin argumentos)         Inicia Transformación PDF + Auto-OCR en Imágenes (sin pérdida)\n"
+                "    --menu                   Abre directamente el menú interactivo completo [0-15]\n"
+                "    --reanudar               Reanuda conversiones iniciadas/pausadas justo donde quedaron\n"
+                "    --solo-texto             Convierte rápido PDFs digitales y Word (sin OCR)\n"
+                "    --solo-ocr               Convierte imágenes y PDFs escaneados forzando OCR completo\n"
+                "    --analizar-expediente    Analiza expediente judicial escaneado + Dictamen con SHA-256\n"
+                "    --marcar-corruptos       Purga .md corruptos para reconversión limpia\n"
+                "    --web                    Inicia la interfaz web OpenRAG Workspace (:8080/ui)\n"
+                "    --audit                  Muestra la cadena forense HMAC-SHA256\n"
+            )
+            sys.exit(0)
+        if flag == "--menu":
+            orq.ejecutar()
+            sys.exit(0)
+        if flag == "--iniciar-pdf-auto":
+            orq.ejecutar_inicio_pdf_auto(force_run="--yes" in sys.argv)
+            sys.exit(0)
         if flag == "--web":
             orq._iniciar_workspace_web()
+            sys.exit(0)
+        if flag in ("--reanudar", "--resume"):
+            orq.mostrar_banner()
+            orq.inicializar_hardware_y_modelos()
+            orq._reanudar_conversiones_iniciadas(auto_confirm="--yes" in sys.argv)
             sys.exit(0)
         if flag == "--solo-texto":
             orq.mostrar_banner()

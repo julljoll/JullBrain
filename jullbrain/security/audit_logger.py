@@ -90,7 +90,7 @@ class AuditLogger:
         self._last_hash = self._recover_last_hash()
 
     def _recover_last_hash(self) -> str:
-        """Recupera en O(1) el último hash de la cadena existente o retorna `GENESIS_HASH`."""
+        """Recupera el último hash de la cadena existente (escalando ventana si la última línea > 32 KB)."""
         if not self.log_file.exists():
             return GENESIS_HASH
         try:
@@ -99,14 +99,25 @@ class AuditLogger:
                 size = f.tell()
                 if size == 0:
                     return GENESIS_HASH
-                chunk_size = min(size, 32768)
-                f.seek(size - chunk_size)
-                tail_text = f.read(chunk_size).decode("utf-8", errors="ignore")
-            lines = [ln.strip() for ln in tail_text.splitlines() if ln.strip()]
-            for raw in reversed(lines):
-                if raw.startswith("{") and raw.endswith("}"):
-                    last_entry = json.loads(raw)
-                    return str(last_entry.get("hmac_sha256") or last_entry.get("signature_hash") or GENESIS_HASH)
+                chunk_size = min(size, 65536)
+                while True:
+                    f.seek(size - chunk_size)
+                    tail_text = f.read(chunk_size).decode("utf-8", errors="ignore")
+                    lines = [ln.strip() for ln in tail_text.splitlines() if ln.strip()]
+                    for raw in reversed(lines):
+                        if raw.startswith("{") and raw.endswith("}"):
+                            try:
+                                last_entry = json.loads(raw)
+                                return str(
+                                    last_entry.get("hmac_sha256")
+                                    or last_entry.get("signature_hash")
+                                    or GENESIS_HASH
+                                )
+                            except Exception:
+                                continue
+                    if chunk_size >= size:
+                        break
+                    chunk_size = min(size, chunk_size * 4)
             return GENESIS_HASH
         except Exception:
             return GENESIS_HASH

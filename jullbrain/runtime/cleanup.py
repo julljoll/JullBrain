@@ -31,15 +31,27 @@ def purge_pycache(root_dir: Path = BASE_DIR) -> int:
     return removed
 
 
-def purge_conversion_cache(cache_dir: Path = CACHE_DIR) -> int:
-    """Limpia archivos temporales de conversión por lotes en `.conversion_cache`."""
+def purge_conversion_cache(cache_dir: Path = CACHE_DIR, preserve_in_progress: bool = True) -> int:
+    """
+    Limpia archivos temporales de conversión en `.conversion_cache`.
+    Si `preserve_in_progress=True` (por defecto), conserva los checkpoints de archivos iniciados/pausados
+    que aún tienen lotes de páginas guardados para reanudación.
+    """
     removed = 0
     if not cache_dir.exists():
         return 0
+    protected_files = {"manifest.json", "scan_index_cache.json"}
+    if preserve_in_progress:
+        protected_files.add("resume_journal.json")
+
     for item in cache_dir.iterdir():
-        if item.name == "manifest.json":
+        if item.name in protected_files:
             continue
         if item.is_dir():
+            if preserve_in_progress and item.name != "_docx_staging":
+                has_chunks = any(item.glob("chunk_*.json")) or any(item.glob("page_*.json"))
+                if has_chunks:
+                    continue
             shutil.rmtree(item, ignore_errors=True)
             removed += 1
         elif item.is_file():
